@@ -91,7 +91,11 @@ class EmojiPanelExtension : OmakeyExtension {
     @Composable
     override fun PanelContent(host: ExtensionHost) {
         val recentsRepository = extensionContext?.emojiRecents
-        var recentEmojis by remember { mutableStateOf(recentsRepository?.recent() ?: emptyList()) }
+        // Read once per opening of the panel and never refreshed while it stays open: a tap
+        // records the use, but reordering the grid under the user's finger made the emoji they
+        // just tapped jump to the front and every other one shift. The new order shows next time
+        // the panel opens (closing it removes this composition, so `remember` reads afresh).
+        val recentEmojis = remember { recentsRepository?.recent() ?: emptyList() }
         // Always present as the first category (even when empty) rather than only appearing once
         // something's been used — inserting it into the list later would shift every other
         // category's index out from under `categoryIndex`, which is remembered across recompositions.
@@ -117,6 +121,35 @@ class EmojiPanelExtension : OmakeyExtension {
         var dragAccumX by remember { mutableStateOf(0f) }
 
         Column(Modifier.fillMaxSize()) {
+            // Looks like a search box, but is a button: tapping it hands over to the keyboard's
+            // own emoji search (the letter keys type into the search, not the app), since a real
+            // text field here would need a keyboard to type into — which is us.
+            if (SEARCH_ENTRY == SearchEntry.BOX) {
+                val searchSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                val searchPressed by searchSource.collectIsPressedAsState()
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(SEARCH_BOX_HEIGHT_DP.dp)
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                        .background(
+                            if (searchPressed) theme.keyBackgroundPressed.toComposeColor() else textColor.copy(alpha = SEARCH_BOX_ALPHA),
+                            androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                        )
+                        .clickable(interactionSource = searchSource, indication = null) {
+                            host.keyFeedback()
+                            host.openEmojiSearch()
+                        }
+                        .semantics { role = androidx.compose.ui.semantics.Role.Button },
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        val hint = if (searchPressed) pressedTextColor else theme.fadedLabelOn(panelSurface, 0.6f, dev.omakey.core.theme.ThemeDerivation.MIN_UI_CONTRAST).toComposeColor()
+                        Icon(dev.omakey.core.icons.OmakeyIcons.Search, contentDescription = null, tint = hint, modifier = Modifier.size(16.dp))
+                        Text(text = "Search emoji", color = hint, fontSize = 14.sp, modifier = Modifier.padding(start = 8.dp))
+                    }
+                }
+            }
             Box(
                 Modifier
                     .fillMaxWidth()
@@ -217,7 +250,6 @@ class EmojiPanelExtension : OmakeyExtension {
                                         host.keyFeedback()
                                         host.insertText(emoji)
                                         recentsRepository?.recordUse(emoji)
-                                        recentEmojis = recentsRepository?.recent() ?: recentEmojis
                                     }
                                     // Filled with keyboardBackground (Grid mode's single
                                     // "Background" field), solid-filling with keyBackgroundPressed
@@ -303,6 +335,41 @@ class EmojiPanelExtension : OmakeyExtension {
                 // row not following along at all.
                 androidx.compose.runtime.LaunchedEffect(categoryIndex) {
                     categoryTabsState.animateScrollToItem(categoryIndex.coerceIn(0, categories.lastIndex))
+                }
+                // The search entry as a tab of its own, first in the bar, when it isn't the
+                // box above the grid (see SEARCH_ENTRY).
+                if (SEARCH_ENTRY == SearchEntry.TAB) {
+                    val searchSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                    val searchPressed by searchSource.collectIsPressedAsState()
+                    Box(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .width(44.dp)
+                            .clickable(interactionSource = searchSource, indication = null) {
+                                host.keyFeedback()
+                                host.openEmojiSearch()
+                            }
+                            .let { m ->
+                                val fill = when {
+                                    searchPressed -> theme.keyBackgroundPressed.toComposeColor()
+                                    isGridMode -> theme.keyboardBackground.toComposeColor()
+                                    else -> Color.Transparent
+                                }
+                                if (isGridMode) {
+                                    m.background(fill).gridCellBorder(gridBorderColor, theme.gridBorderWidth.toDp())
+                                } else {
+                                    m.padding(horizontal = 2.dp).normalModeFill(fill)
+                                }
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            dev.omakey.core.icons.OmakeyIcons.Search,
+                            contentDescription = "Search emoji",
+                            tint = if (searchPressed) pressedTextColor else textColor,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
                 }
                 LazyRow(Modifier.weight(1f).fillMaxHeight(), state = categoryTabsState) {
                     lazyRowItems(categories) { cat ->
@@ -409,8 +476,17 @@ class EmojiPanelExtension : OmakeyExtension {
         }
     }
 
+    /** Where the panel offers emoji search: a search box above the grid, or a magnifier tab first
+     * in the bottom bar (which leaves the grid its full height). Both open the same search; the
+     * developer is comparing the two on the phone, and this picks the one built. */
+    private enum class SearchEntry { BOX, TAB }
+
     private companion object {
+        val SEARCH_ENTRY = SearchEntry.TAB
         const val SWIPE_THRESHOLD_PX = 80f
+        const val SEARCH_BOX_HEIGHT_DP = 40
+        /** The search box's fill: a faint tint of the panel's label colour, like the open tab. */
+        const val SEARCH_BOX_ALPHA = 0.10f
         const val BACKSPACE_REPEAT_DELAY_MS = 400L
         const val BACKSPACE_REPEAT_INTERVAL_MS = 60L
     }

@@ -291,7 +291,9 @@ class OmakeyInputMethodService :
         autocorrectPreferences = AutocorrectPreferences(applicationContext)
         predictionPreferences = PredictionPreferences(applicationContext)
         textEditor = TextEditor(
-            connectionProvider = { currentInputConnection },
+            // The emoji search box while it is open (see KeyboardViewModel.searchConnection),
+            // otherwise the app's field.
+            connectionProvider = { keyboardViewModel?.searchConnection ?: currentInputConnection },
             // Read per call; the manager is created a few lines below, before any input arrives.
             profile = { localeManager.active.value.profile },
         )
@@ -480,6 +482,8 @@ class OmakeyInputMethodService :
             openSnippetEditor = ::openSnippetEditor,
             isDeviceLockedNow = ::isDeviceLocked,
             ownPackage = packageName,
+            loadEmojiSearch = { dev.omakey.core.emoji.EmojiSearch.load(applicationContext) },
+            recordEmojiUse = { emojiRecentsPreferences.recordUse(it) },
         )
         keyboardViewModel = viewModel
         viewModel.setDeviceLocked(isDeviceLocked())

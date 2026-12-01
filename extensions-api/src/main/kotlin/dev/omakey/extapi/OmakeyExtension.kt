@@ -103,6 +103,11 @@ interface ExtensionHost {
     /** The keyboard's key-press vibration and sound, as the user set them. Call it on every tap a
      * panel handles, so a panel feels like the keys around it. */
     fun keyFeedback() {}
+
+    /** Swaps the panel for the letter keys with an emoji search bar above them: what is typed
+     * goes into the search, not the app, until the search is closed. The emoji panel's search box
+     * calls it. A no-op by default. */
+    fun openEmojiSearch() {}
 }
 
 /**

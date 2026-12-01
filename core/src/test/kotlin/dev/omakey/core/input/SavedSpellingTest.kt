@@ -7,8 +7,15 @@ import org.junit.Test
 
 class SavedSpellingTest {
 
-    private fun saved(word: String, before: String, autoCapitalize: Boolean = true) =
-        SavedSpelling.of(word, before, LanguageProfile.English, FieldMode.SENTENCES, autoCapitalize)
+    private fun saved(word: String, before: String, autoCapitalize: Boolean = true, known: Boolean = true) =
+        SavedSpelling.of(word, before, LanguageProfile.English, FieldMode.SENTENCES, autoCapitalize, known)
+
+    @Test
+    fun `a new word saved at a sentence start keeps its capital`() {
+        // The report: a name typed after a full stop, auto-capitalised, saved in small letters.
+        assertEquals("Bibek", saved("Bibek", "I went home. Bibek ", known = false))
+        assertEquals("Bibek", saved("Bibek", "Bibek", known = false))
+    }
 
     @Test
     fun `a capital the keyboard added at a sentence start is not saved`() {
