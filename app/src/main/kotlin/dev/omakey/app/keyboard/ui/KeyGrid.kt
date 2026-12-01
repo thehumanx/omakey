@@ -108,6 +108,7 @@ internal val EXTENDED_POPUP_SYMBOLS = listOf(
 private val POPUP_PADDING = 8.dp
 private val POPUP_MIN_CELL = 36.dp
 private val POPUP_MAX_CELL = 56.dp
+private val POPUP_STRIP_HEIGHT = 56.dp
 
 @Composable
 internal fun KeyGrid(
@@ -188,6 +189,9 @@ internal fun KeyGrid(
     // since [accentDragState] itself already goes back to null the instant the finger lifts (see
     // the UP branch below) but the overlay still needs something to render while animating away.
     var lastAccentDragState by remember { mutableStateOf<AccentDragState?>(null) }
+    // The symbols page's key bounds while a held letter peeks at it (SymbolPeekOverlay), in the
+    // same coordinates as the finger, so the symbol drawn under it is the one picked.
+    val peekBounds = remember { mutableStateOf<Map<Int, Pair<KeyDefinition, Rect>>>(emptyMap()) }
     if (accentDragState != null) lastAccentDragState = accentDragState
     val symbolModeAlpha = remember { androidx.compose.animation.core.Animatable(0f) }
     androidx.compose.runtime.LaunchedEffect(accentDragState != null) {
@@ -344,6 +348,30 @@ internal fun KeyGrid(
                                         trackpadSelectedAll = false
                                         trackpadFinger.value = lastPointer
                                         trackpadShown = true
+                                    } else if (gestureSettings.showKeyPopup && heldKey != null && heldKey.popupChars.isNotEmpty() &&
+                                        layoutSettings.popupSymbols.isEmpty() && heldKey.keyType == dev.omakey.core.layout.KeyType.CHARACTER &&
+                                        heldKey.label.firstOrNull()?.isLetter() == true &&
+                                        heldKey.popupChars.none { option -> option.any { it.isLetter() } }
+                                    ) {
+                                        // A letter whose long-press holds only symbols: the keys
+                                        // turn into the ?123 page while it is held. Slide to any
+                                        // symbol and lift to type it; the letters come back on
+                                        // lift. A letter with accents (é on e) keeps its strip
+                                        // below, and so does every key when the user set their own
+                                        // long-press symbols — those are the whole popup.
+                                        feedback.onKeyPress()
+                                        accentMoved = false
+                                        tapPreview.hide()
+                                        peekBounds.value = emptyMap()
+                                        accentDragState = AccentDragState(
+                                            key = heldKey,
+                                            options = emptyList(),
+                                            highlightedIndex = 0,
+                                            peekPage = viewModel.symbolsPage(),
+                                            // The key in the held letter's place on the page:
+                                            // what the letter's corner hint advertises.
+                                            peekText = heldKey.secondarySymbol,
+                                        )
                                     } else if (gestureSettings.showKeyPopup && heldKey != null && heldKey.popupChars.isNotEmpty()) {
                                         // Enters accent-drag mode instead of the generic
                                         // KeyLongPress fallback below — see AccentDragState's doc
@@ -363,6 +391,7 @@ internal fun KeyGrid(
                                             key = heldKey,
                                             options = listOf(heldKey.label) + heldKey.popupChars,
                                             highlightedIndex = hintIndex ?: 0,
+                                            heldRect = keyEntryAt(down.position.x, down.position.y)?.let { keyBoundsState.value[it]?.second },
                                         )
                                     } else {
                                         handleGestureEvent(
@@ -459,9 +488,14 @@ internal fun KeyGrid(
                                     } else if (dragState != null) {
                                         // Commits whichever option is selected: the one the finger
                                         // slid onto, or — if it never moved — the plain letter, or
-                                        // the hint when hints are shown on keys.
-                                        dragState.options.getOrNull(dragState.highlightedIndex)
-                                            ?.let { viewModel.onAccentSelected(it) }
+                                        // the hint when hints are shown on keys. In a peek, the
+                                        // symbol under the finger (nothing over ABC and the like).
+                                        if (dragState.peekPage != null) {
+                                            dragState.peekText?.let { viewModel.onAccentSelected(it) }
+                                        } else {
+                                            dragState.options.getOrNull(dragState.highlightedIndex)
+                                                ?.let { viewModel.onAccentSelected(it) }
+                                        }
                                         accentDragState = null
                                         machine.onTouch(TouchSample(change.position.x, change.position.y, now, TouchAction.UP))
                                         settled = true
@@ -532,6 +566,18 @@ internal fun KeyGrid(
                                     val dy = change.position.y - down.position.y
                                     if (!accentMoved && kotlin.math.abs(dx) < touchSlopPx && kotlin.math.abs(dy) < touchSlopPx) {
                                         // Still resting where the long-press landed.
+                                    } else if (dragState.peekPage != null) {
+                                        accentMoved = true
+                                        val hit = peekBounds.value.entries.firstOrNull { it.value.second.contains(change.position) }
+                                        if (hit != null && hit.key != dragState.peekEntry) {
+                                            val key = hit.value.first
+                                            // Type first: a special key's code is negative, and
+                                            // asking it for its text throws (the crash sliding
+                                            // over ABC or backspace).
+                                            val text = if (key.keyType == dev.omakey.core.layout.KeyType.CHARACTER) key.committedText else null
+                                            if (text != null && text != dragState.peekText) feedback.onKeyPress()
+                                            accentDragState = dragState.copy(peekEntry = hit.key, peekText = text)
+                                        }
                                     } else {
                                         accentMoved = true
                                         val widthPx = size.width.toFloat()
@@ -674,7 +720,20 @@ internal fun KeyGrid(
         }
 
         if (symbolModeAlpha.value > 0f) {
-            lastAccentDragState?.let { state ->
+            lastAccentDragState?.takeIf { it.peekPage != null }?.let { state ->
+                SymbolPeekOverlay(
+                    state = state,
+                    alpha = symbolModeAlpha.value,
+                    theme = theme,
+                    fontFamily = fontFamily,
+                    gridHeightDp = gridHeightDp,
+                    layoutSettings = layoutSettings,
+                    enterAction = uiState.enterAction,
+                    ancestorCoordinates = ancestorCoordinatesStable,
+                    peekBounds = peekBounds,
+                )
+            }
+            lastAccentDragState?.takeIf { it.peekPage == null }?.let { state ->
                 SymbolModeOverlay(
                     state = state,
                     uppercase = uiState.shiftOn,
@@ -765,6 +824,73 @@ private fun TrackpadOverlay(
     }
 }
 
+/**
+ * A held letter's peek at the ?123 page ([AccentDragState.peekPage]): the real symbols page,
+ * drawn with the same key views over the whole grid, fading in over the letters. The symbol under
+ * the finger lights up as pressed and is what lifting types; KeyGrid's gesture loop does the
+ * picking, against the [peekBounds] this measures in the grid's own coordinates.
+ */
+@Composable
+private fun SymbolPeekOverlay(
+    state: AccentDragState,
+    alpha: Float,
+    theme: OmakeyTheme,
+    fontFamily: androidx.compose.ui.text.font.FontFamily?,
+    gridHeightDp: Int,
+    layoutSettings: dev.omakey.core.layout.LayoutSettings,
+    enterAction: Int,
+    ancestorCoordinates: () -> androidx.compose.ui.layout.LayoutCoordinates?,
+    peekBounds: androidx.compose.runtime.MutableState<Map<Int, Pair<KeyDefinition, Rect>>>,
+) {
+    val page = state.peekPage ?: return
+    val isGridMode = dev.omakey.core.theme.LocalKeyboardLayoutMode.current == dev.omakey.core.theme.LayoutMode.GRID
+    val rowHeightDp = gridHeightDp / page.rows.size.coerceAtLeast(1)
+    // Before the finger moves, the key typing the held letter's own symbol is the pressed one.
+    val currentState = androidx.compose.runtime.rememberUpdatedState(state)
+    val highlighted: () -> Int? = remember {
+        {
+            val s = currentState.value
+            s.peekEntry ?: peekBounds.value.entries.firstOrNull { (_, value) ->
+                value.first.keyType == dev.omakey.core.layout.KeyType.CHARACTER && value.first.committedText == s.peekText
+            }?.key
+        }
+    }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .height(gridHeightDp.dp)
+            .alpha(alpha)
+            .background(theme.keyboardBackground.toComposeColor())
+            // The same side gutter as the letters, so each symbol sits where the keys do.
+            .let { m -> if (isGridMode) m else m.padding(PaddingValues(horizontal = 4.dp)) },
+    ) {
+        page.rows.forEachIndexed { rowIndex, row ->
+            KeyRowView(
+                rowKeys = row.keys,
+                rowHeightDp = rowHeightDp,
+                shiftOn = false,
+                theme = theme,
+                accessibleMode = false,
+                showKeyBackgrounds = layoutSettings.showKeyBackgrounds,
+                isHomeRow = rowIndex == page.homeRow,
+                homeRowTinted = layoutSettings.showMiddleRowStripe,
+                onKeyTap = {},
+                ancestorCoordinates = ancestorCoordinates,
+                onBoundsMeasured = { measured ->
+                    val rowEntries = measured.associate { (keyIndex, key, rect) -> (rowIndex * 1000 + keyIndex) to (key to rect) }
+                    val next = peekBounds.value.filterKeys { it / 1000 != rowIndex } + rowEntries
+                    if (next != peekBounds.value) peekBounds.value = next
+                },
+                fontFamily = fontFamily,
+                pressedKeyEntry = highlighted,
+                rowIndex = rowIndex,
+                enterAction = enterAction,
+                stripeBleed = if (isGridMode) 0.dp else 4.dp,
+            )
+        }
+    }
+}
+
 /** Full-width symbol-mode overlay for [AccentDragState] — supersedes the old small floating
  * popup/tooltip (real user feedback: "instead of a popup or tooltip, fade into symbol mode").
  * Rendered over the *entire* key grid (not anchored above the held key) and cross-fades against
@@ -791,10 +917,19 @@ private fun SymbolModeOverlay(
             .height(gridHeightDp.dp)
             .alpha(alpha)
             .background(theme.keyboardBackground.toComposeColor()),
-        contentAlignment = Alignment.Center,
+        contentAlignment = if (state.heldRect == null) Alignment.Center else Alignment.TopStart,
     ) {
-        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val density = androidx.compose.ui.platform.LocalDensity.current
+        // On the held key's row, centred on it, where the finger already is; the middle of the
+        // keyboard when the key's bounds aren't known. Kept inside the keyboard at the edges.
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val stripTopPx = state.heldRect?.let { rect ->
+            with(density) {
+                (rect.center.y - POPUP_STRIP_HEIGHT.toPx() / 2f).coerceIn(0f, (gridHeightDp.dp - POPUP_STRIP_HEIGHT).toPx().coerceAtLeast(0f))
+            }
+        }
+        androidx.compose.foundation.layout.BoxWithConstraints(
+            Modifier.fillMaxWidth().let { m -> if (stripTopPx == null) m else m.offset { androidx.compose.ui.unit.IntOffset(0, stripTopPx.toInt()) } },
+        ) {
             val widthPx = with(density) { maxWidth.toPx() }
             // state.options[0] is always the held key's own base label (see AccentDragState's
             // doc) — kept in the underlying list so the drag-distance math and "release without
@@ -839,7 +974,7 @@ private fun SymbolModeOverlay(
                     Box(
                         modifier = Modifier
                             .width(cellWidthDp)
-                            .height(56.dp)
+                            .height(POPUP_STRIP_HEIGHT)
                             .let { m -> if (isGridModeOverlay) m else m.padding(3.dp) }
                             .alpha(optionAlpha)
                             .let {

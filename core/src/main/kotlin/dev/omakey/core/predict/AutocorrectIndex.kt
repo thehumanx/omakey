@@ -62,6 +62,10 @@ class AutocorrectIndex(
     @Volatile private var correctionFloor: Float = Float.NEGATIVE_INFINITY
     @Volatile private var strictFloor: Float = Float.NEGATIVE_INFINITY
 
+    /** Which letter each digit is the long-press of on the keyboard in use; see [DigitSlips]. Set
+     * by the keyboard when the layout changes. */
+    @Volatile var digitLetters: Map<Char, Char> = DigitSlips.QWERTY
+
     /**
      * The letters a word can start with, and which of them sit next to each other on the keyboard —
      * what [forEachCandidate]'s first-letter routes iterate over.
@@ -310,6 +314,14 @@ class AutocorrectIndex(
         }
         val lower = word.toLookupForm()
         if (limit <= 0 || lower.isEmpty()) return emptyList()
+        digitSlipForms(lower).takeIf { it.isNotEmpty() }?.let { forms ->
+            // The readings that are words first ("h3llo" → "hello"), then the keyboard reading's
+            // own fixes.
+            val readings = LinkedHashSet<String>()
+            forms.filterTo(readings, ::isKnown)
+            readings += alternatives(forms.first(), limit, context, null)
+            return readings.take(limit)
+        }
         if (!profile.isWord(lower)) return emptyList()
 
         val results = LinkedHashSet<String>()
@@ -365,6 +377,7 @@ class AutocorrectIndex(
         }
         val lower = typed.toLookupForm()
         if (lower in profile.keepAsTyped) return null
+        digitSlipForms(lower).takeIf { it.isNotEmpty() }?.let { return correctDigitSlip(it, context) }
         // Before the length gate: "im" and "id" are shorter than MIN_LENGTH. A two-letter word in
         // capitals ("IM", "ID") is an abbreviation, not a shouted "I'm".
         if (!isAbbreviation(typed)) contractionOnSpace(lower)?.let { return it }
@@ -381,6 +394,31 @@ class AutocorrectIndex(
             return null
         }
         return best.text
+    }
+
+    /** [lower]'s readings with its stray inner digits as letters ([DigitSlips]), keyboard reading
+     * first; empty when it has none, or is itself a word the user taught, which is never
+     * second-guessed. Look-alikes ("0" for "o") are Latin letters, so only for Latin languages. */
+    private fun digitSlipForms(lower: String): List<String> {
+        if (lower.none { it.isDigit() } || isKnown(lower)) return emptyList()
+        val lookAlikes = if (profile.script == dev.omakey.core.locale.Script.LATIN) DigitSlips.LOOK_ALIKES else emptyMap()
+        return DigitSlips.letterForms(lower, digitLetters, profile::isWordChar, lookAlikes)
+    }
+
+    /**
+     * The correction for a word with a stray digit, given its letter readings [forms]: the first
+     * reading that is a word, else the ordinary correction of the keyboard reading, held to the
+     * same confidence gates. Taps are dropped: they describe the digit's key, not the letter's.
+     *
+     * The second step needs a longer word ([DIGIT_SLIP_FIX_MIN_LENGTH]): reading a digit as a
+     * letter is already one guess, and a short word left unknown after it ("h8ers" → "hiers") is
+     * more likely slang than a second typo, which would turn it into something unrelated.
+     */
+    private fun correctDigitSlip(forms: List<String>, context: Context): String? {
+        forms.firstOrNull(::isKnown)?.let { return it }
+        val form = forms.first()
+        if (form.length < DIGIT_SLIP_FIX_MIN_LENGTH) return null
+        return correct(form, context, null)?.takeIf { ' ' !in it }
     }
 
     /**
@@ -738,6 +776,9 @@ class AutocorrectIndex(
 
     private companion object {
         const val MIN_LENGTH = 3
+
+        /** See [correctDigitSlip]. */
+        const val DIGIT_SLIP_FIX_MIN_LENGTH = 7
         const val MAX_LENGTH = 24
         const val MIN_SPLIT_WORD_LENGTH = 2
         const val MIN_SPLIT_LENGTH = MIN_SPLIT_WORD_LENGTH * 2

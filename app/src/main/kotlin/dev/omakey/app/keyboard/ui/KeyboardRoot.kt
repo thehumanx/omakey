@@ -299,6 +299,13 @@ fun KeyboardRoot(
                     // Clear space above the keys for popups to rise into (the number row's above
                     // all). Not reserved from the app and not touchable: see onComputeInsets.
                     Modifier.wrapContentHeight().padding(top = POPUP_HEADROOM_DP.dp)
+                        // One-handed: the gutter beside the keys is keyboard, not a hole. The app
+                        // is already kept out of that band (onComputeInsets reserves it full
+                        // width), so it showed as an empty strip instead of matching docked.
+                        // After the headroom padding, so the space above the keys stays clear.
+                        .then(
+                            if (placement.isOneHanded) Modifier.background(theme.keyboardBackground.toComposeColor()) else Modifier,
+                        )
                 },
             ),
     ) {
@@ -368,9 +375,11 @@ fun KeyboardRoot(
             // right edge-gesture insets too — invisible in Normal mode (no border to reveal it)
             // but a very visible dark gutter down both sides once Grid mode's bordered cells make
             // "the keyboard isn't actually full-width" obvious.
-            // Docked only: floating and one-handed keyboards are positioned by the user, and a
-            // system-inset gap under a keyboard sitting in the middle of the screen is just a
-            // stray band of keyboard colour.
+            // Docked and one-handed, which both sit on the bottom edge: one-handed is docked with
+            // a narrower width, and nothing else about it should differ (real report: its bottom
+            // row sat against the nav bar where docked leaves a band). Floating is positioned by
+            // the user, and a system-inset gap under a keyboard in the middle of the screen is
+            // just a stray band of keyboard colour.
             // The navigation-bar inset alone is only the gesture pill's strip. When the system
             // also shows its keyboard buttons there (hide-keyboard chevron, keyboard switcher —
             // Samsung's "Show button to hide keyboard", Android 13+ gesture nav), that taller
@@ -379,7 +388,7 @@ fun KeyboardRoot(
             // Reserving the largest of the three gives them their own band, as Samsung's own
             // keyboard does.
             .then(
-                if (placement == KeyboardPlacement.DOCKED) {
+                if (placement == KeyboardPlacement.DOCKED || placement.isOneHanded) {
                     Modifier.windowInsetsPadding(
                         WindowInsets.navigationBars
                             .union(WindowInsets.captionBar)
@@ -458,7 +467,11 @@ fun KeyboardRoot(
                 fontFamily = fontFamily,
             )
         } else if (bottomContentMode != null) {
-            when (bottomContentMode) {
+            val emojiSearch = uiState.emojiSearch
+            if (emojiSearch != null) {
+                // Emoji search: the keys below type into the search, shown in this bar.
+                EmojiSearchBar(viewModel = viewModel, search = emojiSearch, theme = theme, fontFamily = fontFamily, feedback = feedback)
+            } else when (bottomContentMode) {
                 // The emoji panel already has its own alphabet-switch (ABC) and category tabs at
                 // its bottom, so the extension switcher's own header row (clipboard/emoji/
                 // keyboard icons) is redundant here — keep the normal suggestions/tools/numbers
@@ -627,12 +640,13 @@ fun KeyboardRoot(
         // than a plain height slider — raises the whole keyboard for easier one-handed thumb
         // reach. Zero by default (no visual change for anyone who hasn't opted in).
         //
-        // Docked only: floating and one-handed keyboards are already positioned by the user, and
-        // a second, invisible offset fighting with that position is how "I moved it and it didn't
+        // Docked and one-handed (the resize overlay sets it for both, and one-handed is docked
+        // with a narrower width). Not floating: it is already positioned by the user, and a
+        // second, invisible offset fighting with that position is how "I moved it and it didn't
         // go where I put it" bugs happen.
         // place.bottomOffsetDp, not layoutSettings — the former tracks a drag in progress, so the
         // keyboard rises under the finger instead of jumping when the drag ends.
-        if (place.bottomOffsetDp > 0 && placement == KeyboardPlacement.DOCKED) {
+        if (place.bottomOffsetDp > 0 && (placement == KeyboardPlacement.DOCKED || placement.isOneHanded)) {
             Box(
                 Modifier
                     .fillMaxWidth()
@@ -679,6 +693,18 @@ internal data class AccentDragState(
     val options: List<String>,
     val highlightedIndex: Int,
     val baseOptionCount: Int = options.size,
+    /** The held key's bounds, in the key grid's coordinates: the option strip is drawn on its row,
+     * where the finger already is, rather than in the middle of the keyboard. */
+    val heldRect: Rect? = null,
+    /** Set instead of a strip: the whole symbols page shown while the letter is held (a letter
+     * with no accents and no custom symbols). [options] is then unused. */
+    val peekPage: dev.omakey.core.layout.KeyboardLayout? = null,
+    /** In peek: the page's key-bounds entry under the finger, null before the finger moves. */
+    val peekEntry: Int? = null,
+    /** In peek: what a lift types — the symbol under the finger, or at first the held letter's
+     * own long-press symbol (the key in the same place on the page). Null over a key that types
+     * nothing (ABC, backspace…): lifting there cancels. */
+    val peekText: String? = null,
 )
 
 @Composable

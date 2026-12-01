@@ -110,7 +110,12 @@ data class KeyboardUiState(
     /** A short code was just typed: the suggestion bar offers this snippet in front of the words.
      * See KeyboardViewModel.acceptSnippetOffer. */
     val snippetOffer: SnippetOffer? = null,
+    /** Emoji search is open: the search bar replaces the top strip and typing fills it. */
+    val emojiSearch: EmojiSearchUi? = null,
 )
+
+/** What the emoji search bar shows: the query as typed and the emoji it found, best first. */
+data class EmojiSearchUi(val query: String = "", val results: List<String> = emptyList())
 
 /** One enabled language, as the picker lists it. */
 data class LanguageOption(

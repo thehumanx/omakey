@@ -131,6 +131,10 @@ class KeyboardViewModel(
     // omakey's own package: its screens (the snippet form) are never learned from. See
     // isSensitiveField.
     private val ownPackage: String? = null,
+    // Reads the bundled emoji keyword table for emoji search, on first use, off the main thread.
+    private val loadEmojiSearch: () -> dev.omakey.core.emoji.EmojiSearch? = { null },
+    // Records an emoji picked from search in the panel's Recent list.
+    private val recordEmojiUse: (String) -> Unit = {},
 ) {
     private fun locale(): KeyboardLocale = localeController.active.value
 
@@ -435,6 +439,78 @@ class KeyboardViewModel(
             onDeleteCharacter()
             return canDeleteBackward()
         }
+        override fun openEmojiSearch() = this@KeyboardViewModel.openEmojiSearch()
+    }
+
+    // --- emoji search ------------------------------------------------------------------------------
+
+    /**
+     * The emoji search box, while it is open. [TextEditor] reads its connection through the
+     * service, which hands it this instead of the app's field ([searchConnection]) — so every way
+     * of typing (taps, swipe typing, backspace, word deletion, the cursor drag) fills the search
+     * without each path needing its own "am I searching?" branch.
+     *
+     * Opening it is treated like focusing a new field: the word tracker, undo history and shift
+     * state belong to the app's field and are reset, and closing it resets again from the app's
+     * field ([realFieldInfo]), as when focus returns to it. The box is described to the rest of the
+     * view model as a no-suggestions text field ([SEARCH_FIELD_INFO]), which turns autocorrect off
+     * (a search for "lol" must not become "lot") and keeps what is typed out of learning.
+     */
+    private var searchField: dev.omakey.core.input.BufferInputConnection? = null
+
+    /** The field [TextEditor] should type into while searching, or null for the app's own. */
+    val searchConnection: android.view.inputmethod.InputConnection? get() = searchField
+
+    /** The app's field as last focused, to restore when the search closes. */
+    private var realFieldInfo: EditorInfo? = null
+
+    private var emojiIndex: dev.omakey.core.emoji.EmojiSearch? = null
+
+    fun openEmojiSearch() {
+        if (searchField != null) return
+        searchField = dev.omakey.core.input.BufferInputConnection(onChange = ::onSearchQueryChanged)
+        resetFieldState(SEARCH_FIELD_INFO, restarting = false)
+        _uiState.update { it.copy(emojiSearch = EmojiSearchUi()) }
+        if (emojiIndex == null) {
+            scope.launch {
+                emojiIndex = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    runCatching(loadEmojiSearch).getOrNull()
+                }
+                // Anything typed while the table was loading gets its results now.
+                searchField?.let { onSearchQueryChanged(it.content) }
+            }
+        }
+    }
+
+    /** Back to the emoji panel ([backToPanel]) or straight to the keys, typing into the app again. */
+    fun closeEmojiSearch(backToPanel: Boolean = true) {
+        if (searchField == null) return
+        searchField = null
+        resetFieldState(realFieldInfo, restarting = true)
+        _uiState.update {
+            it.copy(emojiSearch = null, activeExtensionId = if (backToPanel) PREFERRED_EXTENSION_ID else null)
+        }
+    }
+
+    /** A search result goes into the app's field; the search stays open for another, as the
+     * panel does. Written to the app's field directly: undo history and the word tracker describe
+     * the search box right now, and are rebuilt from the app's field when the search closes. */
+    fun onEmojiSearchResult(emoji: String) {
+        val field = searchField ?: return
+        val toned = emojiSkinTone().apply(emoji)
+        searchField = null
+        try {
+            textEditor.insertText(toned)
+        } finally {
+            searchField = field
+        }
+        recordEmojiUse(toned)
+    }
+
+    private fun onSearchQueryChanged(query: String) {
+        val tone = emojiSkinTone()
+        val results = emojiIndex?.search(query).orEmpty().map(tone::apply)
+        _uiState.update { if (it.emojiSearch == null) it else it.copy(emojiSearch = EmojiSearchUi(query, results)) }
     }
 
     /** Something other than text went into the field (an image from the clipboard panel): the
@@ -561,6 +637,15 @@ class KeyboardViewModel(
      * field also has to match the last one by package, id and input type.
      */
     fun resetForNewField(info: EditorInfo? = null, restarting: Boolean = false) {
+        // A real field took focus (or the keyboard reopened): any emoji search belonged to the
+        // moment before, and typing goes to this field again.
+        searchField = null
+        realFieldInfo = info
+        _uiState.update { it.copy(emojiSearch = null) }
+        resetFieldState(info, restarting)
+    }
+
+    private fun resetFieldState(info: EditorInfo?, restarting: Boolean) {
         // Engaged before anything else, so no word from this field can be learned even if the very
         // first keystroke arrives immediately. This is the case that actually matters: a user
         // typing a password or a recovery phrase will never think to reach for a toggle, and words
@@ -726,6 +811,7 @@ class KeyboardViewModel(
     }
 
     fun onCut() {
+        lastDeletionAtMs = android.os.SystemClock.uptimeMillis()
         val cut = textEditor.selectedText()
         cut?.let(onClipboardCopy)
         textEditor.cutSelection()
@@ -777,7 +863,9 @@ class KeyboardViewModel(
             SpecialKeyCode.SHIFT -> toggleShift()
             SpecialKeyCode.BACKSPACE -> onDeleteCharacter()
             SpecialKeyCode.SPACE -> onSpace()
-            SpecialKeyCode.ENTER -> onEnter()
+            // In the emoji search box, Enter (drawn as Done) returns to the panel: there is
+            // nothing to submit, and a newline in a search box would only be a stray space.
+            SpecialKeyCode.ENTER -> if (searchField != null) closeEmojiSearch() else onEnter()
             SpecialKeyCode.SYMBOLS -> {
                 // Entering symbols mode fresh (from letters) starts a new "haven't typed a
                 // symbol yet this visit" session for symbolTypedInSymbolsMode; toggling between
@@ -795,7 +883,7 @@ class KeyboardViewModel(
                 symbolTypedInSymbolsMode = false
                 switchLayout(locale().letterLayout)
             }
-            SpecialKeyCode.EXTENSIONS -> toggleExtensionPanel()
+            SpecialKeyCode.EXTENSIONS -> if (searchField != null) closeEmojiSearch() else toggleExtensionPanel()
             SpecialKeyCode.LANGUAGE -> nextLanguage()
             else -> onCharacter(code)
         }
@@ -978,14 +1066,15 @@ class KeyboardViewModel(
         // Either branch below decides this word's fate explicitly; the staged implicit learn would
         // only duplicate or contradict it.
         discardPendingLearn()
-        // Saved exactly as written ("iPhone"), minus a capital the keyboard added itself at a
-        // sentence start; see SavedSpelling.
+        // Saved exactly as written ("iPhone", "Bibek"), minus a capital the keyboard added itself
+        // at a sentence start to a word it already knows; see SavedSpelling.
         val spelling = SavedSpelling.of(
             original,
             textEditor.textBeforeCursor(AUTO_CAP_CONTEXT_CHARS + original.length + 2),
             profile,
             fieldCapsMode,
             autocorrectPreferences.settings.value.autoCapitalizeEnabled,
+            known = autocorrectIndex.isKnown(original),
         )
         when {
             autocorrectIndex.isUserAdded(original) -> {
@@ -1182,6 +1271,19 @@ class KeyboardViewModel(
      * composing region.
      */
     fun onSelectionChanged(selectionStart: Int, selectionEnd: Int, composingEnd: Int) {
+        // The app's field reporting its own cursor (a search result just went in) says nothing
+        // about the search box typing is going to; the state is rebuilt when the search closes.
+        if (searchField != null) return
+        // The app emptied the field — a chat's own Send button, which never reaches the keyboard
+        // as an editor action. Back to the letters for the next message, as Enter-to-send does.
+        // Not when this keyboard emptied it (backspacing a number away stays on the numbers).
+        val deletedByUs = android.os.SystemClock.uptimeMillis() - lastDeletionAtMs < OWN_DELETION_WINDOW_MS
+        if (selectionStart == 0 && selectionEnd == 0 && !deletedByUs &&
+            _uiState.value.layout.id in SYMBOLS_LAYOUT_IDS &&
+            textEditor.textBeforeCursor(1).isEmpty() && textEditor.textAfterCursor(1).isEmpty()
+        ) {
+            returnToLetters()
+        }
         selectionActive = selectionStart != selectionEnd
         // A cursor move or a selection makes the text before the cursor something else.
         updateSnippetOffer()
@@ -1280,7 +1382,13 @@ class KeyboardViewModel(
         } else {
             rawText
         }
-        val isWordText = profile.isWord(text)
+        // A digit typed inside a word stays part of it ("autocorr3ction"), so the word is
+        // corrected as one — the digit is usually a long-press slip off a letter key (DigitSlips).
+        // It used to end the word, and both halves were then judged as words of their own:
+        // neither got fixed, and the half after the digit could be "corrected" into nonsense.
+        // A word that only ends in digits ("covid19", "user123") is left as typed by correction.
+        val digitInWord = words.isBufferNotEmpty && text.all { it.isDigit() } && !transliterating()
+        val isWordText = profile.isWord(text) || digitInWord
         // With "Space after punctuation" on, the mark and its space are one separator throughout:
         // the correction, the undo step and the word tracker all see what is really on screen.
         val autoSpaced = !isWordText && autoSpaceAfterPunctuationApplies() &&
@@ -1552,7 +1660,28 @@ class KeyboardViewModel(
             // (rather than calling it without the contextual check) also avoids a pointless
             // query racing whatever the action itself triggers.
             textEditor.sendEditorAction(action)
+            // Sent: the next message starts on the letters, as it would in a fresh field. Apps
+            // that send keep the same field open, so nothing else brings the letters back.
+            returnToLetters()
         }
+    }
+
+    /**
+     * When this keyboard last removed text (backspace, word delete, cut, undo, redo). A field that
+     * empties within [OWN_DELETION_WINDOW_MS] of it was emptied by the user; otherwise the app
+     * emptied it, which is what sending from a chat's own Send button looks like. A time rather
+     * than a flag consumed by the next selection update: those arrive asynchronously, and two
+     * quick backspaces would have used the flag up on the first. See [onSelectionChanged].
+     */
+    private var lastDeletionAtMs = 0L
+
+    /** From a symbols page back to the letters — for a message just sent, which [onEnter] and
+     * [onSelectionChanged] detect. The letters are where the next message starts. */
+    private fun returnToLetters() {
+        if (_uiState.value.layout.id !in SYMBOLS_LAYOUT_IDS) return
+        symbolTypedInSymbolsMode = false
+        switchLayout(locale().letterLayout)
+        reevaluateAutoCapitalize()
     }
 
     /** Checked before every word-boundary commit (space/punctuation/enter). Replaces the
@@ -1579,6 +1708,11 @@ class KeyboardViewModel(
         if (typed.isEmpty()) return
         // A web address, an email, a password: changing a word there breaks it. See [AutocorrectPolicy].
         if (!fieldAllowsAutocorrect) return
+        // Letters glued after a number ("24hrs", "10mins", "3rd") are a unit or an ordinal, not a
+        // word to correct on its own: "hrs" would become "his". The digits end the buffer, so the
+        // word is read off the text to see what sits right before it.
+        val before = textEditor.textBeforeCursor(typed.length + 1)
+        if (before.length == typed.length + 1 && before.endsWith(typed) && before.first().isDigit()) return
         val settings = autocorrectPreferences.settings.value
         // A learned word with a saved spelling ("bibek" → "Bibek", "iphone" → "iPhone") is written
         // that way once finished, before a full stop too. Recorded as an autocorrect, so backspace
@@ -1613,6 +1747,7 @@ class KeyboardViewModel(
     }
 
     private fun onDeleteCharacter() {
+        lastDeletionAtMs = android.os.SystemClock.uptimeMillis()
         autoSpacePending = false
         if (translit.isComposing && translit.backspace(::translitCandidates)) {
             if (translit.isComposing) showTranslitStrip() else refreshSuggestions()
@@ -1698,6 +1833,7 @@ class KeyboardViewModel(
         translit.isComposing || textEditor.hasSelection() || textEditor.textBeforeCursor(1).isNotEmpty()
 
     private fun onDeleteWord() {
+        lastDeletionAtMs = android.os.SystemClock.uptimeMillis()
         autoSpacePending = false
         discardPendingLearn()
         forgetCorrectionMemory()
@@ -1880,6 +2016,7 @@ class KeyboardViewModel(
      * separator/whitespace involved), so undo/redo round-trip losslessly instead of the old
      * scheme's hardcoded-space assumption. */
     fun undo() {
+        lastDeletionAtMs = android.os.SystemClock.uptimeMillis()
         // A word still being typed is not on the undo stack yet: record it first, or undo would
         // skip over it and apply an older step at the wrong place in the text.
         if (translit.isComposing) {
@@ -1895,6 +2032,7 @@ class KeyboardViewModel(
     }
 
     fun redo() {
+        lastDeletionAtMs = android.os.SystemClock.uptimeMillis()
         val event = undoHistory.redo() ?: return
         textEditor.replaceBackward(event.removed.length, event.inserted)
         afterUndoOrRedo()
@@ -2081,6 +2219,9 @@ class KeyboardViewModel(
      * into a language it was never typed in. Text already committed is left alone.
      */
     private fun applyLocale(locale: KeyboardLocale) {
+        // Which letter each long-press digit belongs to on this keyboard, for reading a digit
+        // typed inside a word as the slip it usually is (DigitSlips).
+        autocorrectIndex.digitLetters = dev.omakey.core.predict.DigitSlips.digitLettersOf(locale.letterLayout)
         translit.abandon()
         discardPendingLearn()
         resetTypingState()
@@ -2198,6 +2339,10 @@ class KeyboardViewModel(
         fieldNumberPad?.let { NumberPads.build(it, locale.letterLayout, locale.profile.digits) }
             ?: display(locale.letterLayout)
 
+    /** The first symbols page exactly as the ?123 key would show it (Fleksy or classic, the
+     * language's digits) — what a held letter peeks at (KeyGrid's symbol peek). */
+    fun symbolsPage(): KeyboardLayout = display(Layouts.Symbols1)
+
     private fun display(layout: KeyboardLayout): KeyboardLayout {
         val locale = locale()
         val fleksy = layoutPreferences.settings.value.fleksySymbols
@@ -2283,15 +2428,16 @@ class KeyboardViewModel(
             return
         }
         if (source != null && words.isBufferEmpty) {
-            val separator = textEditor.replaceLastWord(source, emoji)
-            if (separator != null) {
-                // The word was "accepted" by surviving to here; replacing it says otherwise.
-                discardPendingLearn()
-                pushUndo(TextEdit(removed = source + separator, inserted = emoji + separator))
-                activeCorrection = null
-                forgetCorrectionMemory()
-                return
-            }
+            // The word is finished (a space or punctuation already followed it): the emoji goes
+            // after it, not over it — "love ❤️ ", not "❤️ ". Only a word still being typed is
+            // swapped for its emoji, above. Followed by a space, as the swap is, so typing goes
+            // on from a clean break.
+            val inserted = "$emoji "
+            textEditor.insertText(inserted)
+            pushUndo(TextEdit(inserted = inserted))
+            activeCorrection = null
+            forgetCorrectionMemory()
+            return
         }
         textEditor.insertText(emoji)
         // An emoji is often a surrogate pair, so "just backspace it" is not reliably one keypress.
@@ -2430,11 +2576,23 @@ class KeyboardViewModel(
 
     private companion object {
         const val PREFERRED_EXTENSION_ID = "builtin.emoji"
+
+        /** How the emoji search box describes itself: plain text with no suggestions, which is what
+         * turns autocorrect and learning off for it (AutocorrectPolicy, isSensitiveField), and a
+         * Done action, which [onKeyTap] turns into "back to the emoji panel". */
+        val SEARCH_FIELD_INFO: EditorInfo by lazy {
+            EditorInfo().apply {
+                inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+                imeOptions = EditorInfo.IME_ACTION_DONE
+            }
+        }
         // Three, not six: the strip now shares its row with the quick-access and language buttons,
         // and more than three words don't fit without scrolling.
         const val SUGGESTION_LIMIT = 3
 
         const val DOUBLE_TAP_SHIFT_MS = 350L
+        /** See [lastDeletionAtMs]: long enough for a held backspace's last update to arrive. */
+        const val OWN_DELETION_WINDOW_MS = 1000L
         // Enough to see past trailing spaces, a closing quote and the full stop before them.
         const val AUTO_CAP_CONTEXT_CHARS = 16
         // Matches the ~500ms window most mainstream keyboards use for double-tap-space-for-period.

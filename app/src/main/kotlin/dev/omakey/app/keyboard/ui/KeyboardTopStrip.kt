@@ -683,58 +683,40 @@ private fun ToolsTabContent(
         }
         return
     }
-    LazyRow(
-        Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp),
-    ) {
-        // Group 1: Undo / Redo.
-        item {
-            ToolButton(
-                description = "Undo",
-                icon = PhosphorUndo,
-                enabled = canUndo && !clipboardModeActive,
-                theme = theme,
-                onClick = { feedback.onKeyPress(); viewModel.undo() },
-                showKeyBackgrounds = showKeyBackgrounds,
-            )
-        }
-        item {
-            ToolButton(
-                description = "Redo",
-                icon = PhosphorRedo,
-                enabled = canRedo && !clipboardModeActive,
-                theme = theme,
-                onClick = { feedback.onKeyPress(); viewModel.redo() },
-                showKeyBackgrounds = showKeyBackgrounds,
-            )
-        }
-        item { ToolGroupDivider(theme) }
-        // Group 2: Select all / Copy / Cut / Paste.
-        items(editTools) { (description, icon, action) ->
+    // Every tool shares the strip's width, so all seven are always on screen. It was a scrolling
+    // row of fixed-size buttons, about 400dp wide, so on most phones the first or last tool sat
+    // just off the edge and the strip had to be nudged to reach it (real user report).
+    @Composable
+    fun androidx.compose.foundation.layout.RowScope.Tool(description: String, icon: ImageVector, enabled: Boolean, onClick: () -> Unit) {
+        Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
             ToolButton(
                 description = description,
                 icon = icon,
-                enabled = !clipboardModeActive,
+                enabled = enabled,
                 theme = theme,
-                onClick = { feedback.onKeyPress(); action() },
+                onClick = onClick,
                 showKeyBackgrounds = showKeyBackgrounds,
+                compact = true,
             )
         }
-        item { ToolGroupDivider(theme) }
+    }
+    Row(
+        Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // Group 1: Undo / Redo.
+        Tool("Undo", PhosphorUndo, canUndo && !clipboardModeActive) { feedback.onKeyPress(); viewModel.undo() }
+        Tool("Redo", PhosphorRedo, canRedo && !clipboardModeActive) { feedback.onKeyPress(); viewModel.redo() }
+        ToolGroupDivider(theme)
+        // Group 2: Select all / Copy / Cut / Paste.
+        editTools.forEach { (description, icon, action) ->
+            Tool(description, icon, !clipboardModeActive) { feedback.onKeyPress(); action() }
+        }
+        ToolGroupDivider(theme)
         // Group 3: Clipboard — always enabled, since it's also how clipboard mode is exited.
-        item {
-            ToolButton(
-                description = if (clipboardModeActive) "Close clipboard" else "Clipboard",
-                icon = PhosphorClipboardHistory,
-                enabled = true,
-                theme = theme,
-                onClick = {
-                    feedback.onKeyPress()
-                    if (clipboardModeActive) viewModel.extensionHost.close() else viewModel.selectExtension("builtin.clipboard")
-                },
-                showKeyBackgrounds = showKeyBackgrounds,
-            )
+        Tool(if (clipboardModeActive) "Close clipboard" else "Clipboard", PhosphorClipboardHistory, true) {
+            feedback.onKeyPress()
+            if (clipboardModeActive) viewModel.extensionHost.close() else viewModel.selectExtension("builtin.clipboard")
         }
     }
 }
@@ -763,13 +745,16 @@ private fun ToolButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     showKeyBackgrounds: Boolean = false,
+    /** Narrower side padding, for a strip whose buttons share its width (Normal mode's tools). */
+    compact: Boolean = false,
 ) {
     val isGridMode = dev.omakey.core.theme.LocalKeyboardLayoutMode.current == dev.omakey.core.theme.LayoutMode.GRID
+    val pillPadding = if (compact) 10.dp else 12.dp
     val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     Box(
         modifier
-            .let { m -> if (isGridMode) m.fillMaxHeight() else m.padding(horizontal = 4.dp) }
+            .let { m -> if (isGridMode) m.fillMaxHeight() else m.padding(horizontal = if (compact) 0.dp else 4.dp) }
             .let { m ->
                 if (enabled) {
                     m.clickable(
@@ -803,10 +788,10 @@ private fun ToolButton(
                     m.background(
                         if (isPressed) theme.keyBackgroundPressed.toComposeColor() else theme.keySpecialBackground.toComposeColor(),
                         androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
-                    ).padding(horizontal = 12.dp, vertical = 8.dp)
+                    ).padding(horizontal = pillPadding, vertical = 8.dp)
                 } else {
                     // Borderless, but still fills with the key tap colour while held.
-                    m.background(if (isPressed) theme.keyBackgroundPressed.toComposeColor() else androidx.compose.ui.graphics.Color.Transparent, androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 8.dp)
+                    m.background(if (isPressed) theme.keyBackgroundPressed.toComposeColor() else androidx.compose.ui.graphics.Color.Transparent, androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).padding(horizontal = pillPadding, vertical = 8.dp)
                 }
             }
             .semantics { contentDescription = description },

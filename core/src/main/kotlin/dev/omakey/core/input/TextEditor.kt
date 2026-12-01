@@ -36,6 +36,16 @@ class TextEditor(
     /** Word deletion groups digits with letters ("abc123" is one swipe), as it always has. */
     private fun isWordOrDigit(c: Char): Boolean = isWordChar(c) || c.isDigit()
 
+    /** [isWordOrDigit] for a code point. Outside the BMP nothing is a word character here, as
+     * before: each half of a surrogate pair was never a letter. */
+    private fun isWordOrDigit(cp: Int): Boolean = Character.isBmpCodePoint(cp) && isWordOrDigit(cp.toChar())
+
+    /** Characters with no kind of their own, joined to whatever they follow: emoji variation
+     * selectors, the zero-width joiner, the keycap mark, skin tones and flag tag characters. */
+    private fun isAttached(cp: Int): Boolean =
+        cp == 0xFE0E || cp == 0xFE0F || cp == 0x200D || cp == 0x20E3 ||
+            cp in 0x1F3FB..0x1F3FF || cp in 0xE0020..0xE007F
+
     fun commitCharacter(char: Char) {
         ic?.commitText(char.toString(), 1)
     }
@@ -171,9 +181,22 @@ class TextEditor(
         // emoji/punctuation run right up against the cursor is its own swipe, and the word itself
         // is a separate swipe after that, matching how those two "things" read as distinct even
         // though there's no whitespace separating them.
-        if (index > 0) {
-            val isWord = isWordOrDigit(textBefore[index - 1])
-            while (index > 0 && !textBefore[index - 1].isWhitespace() && isWordOrDigit(textBefore[index - 1]) == isWord) index--
+        //
+        // Scanned by code point, with emoji joiners and modifiers ([isAttached]) belonging to the
+        // run they sit in. Real bug, fixed: U+FE0F (the variation selector ending ❤️ ✌️ ☺️ and
+        // every keycap) is a non-spacing mark, which counts as a letter so Devanagari vowel signs
+        // stay in their word — so the scan saw "❤️" as a one-letter word, removed only the
+        // invisible selector, and the heart stayed on screen. A ZWJ, a word character in
+        // Devanagari, split 👩‍💻 the same way.
+        var runIsWord: Boolean? = null
+        while (index > 0) {
+            val cp = Character.codePointBefore(textBefore, index)
+            if (Character.isWhitespace(cp)) break
+            if (!isAttached(cp)) {
+                val isWord = isWordOrDigit(cp)
+                if (runIsWord == null) runIsWord = isWord else if (isWord != runIsWord) break
+            }
+            index -= Character.charCount(cp)
         }
         val before = textBefore.substring(index, end)
 
@@ -185,10 +208,18 @@ class TextEditor(
         // matching [wordAtCursor]'s "touching the cursor on both sides" definition of a word.
         var after = ""
         if (!trimmedTrailingWhitespace && before.isNotEmpty()) {
-            val isWord = isWordOrDigit(before.last())
             val textAfter = ic?.getTextAfterCursor(MAX_CURSOR_CONTEXT_CHARS, 0)?.toString() ?: ""
             var afterEnd = 0
-            while (afterEnd < textAfter.length && !textAfter[afterEnd].isWhitespace() && isWordOrDigit(textAfter[afterEnd]) == isWord) afterEnd++
+            while (afterEnd < textAfter.length) {
+                val cp = Character.codePointAt(textAfter, afterEnd)
+                if (Character.isWhitespace(cp)) break
+                if (!isAttached(cp)) {
+                    val isWord = isWordOrDigit(cp)
+                    // A run of only joiners before the cursor takes its kind from what follows.
+                    if (runIsWord == null) runIsWord = isWord else if (isWord != runIsWord) break
+                }
+                afterEnd += Character.charCount(cp)
+            }
             after = textAfter.substring(0, afterEnd)
         }
 

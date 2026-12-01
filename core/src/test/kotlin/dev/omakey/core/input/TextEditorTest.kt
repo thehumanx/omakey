@@ -166,6 +166,43 @@ class TextEditorTest {
         assertEquals("my  is", connection.content)
     }
 
+    // Emoji ending in a variation selector (❤️ ✌️ ☺️), a keycap or a skin tone: U+FE0F is a
+    // non-spacing mark, which counts as a letter for Devanagari's sake, so the word scan used to
+    // stop after it and remove only the invisible selector, leaving the emoji on screen.
+    @Test
+    fun `swipe delete takes an emoji with a variation selector whole`() {
+        for (emoji in listOf("❤️", "✌️", "☺️", "1️⃣", "👍🏽", "👩🏽‍💻", "🏳️‍🌈", "🇳🇵")) {
+            val connection = FakeInputConnection("hello $emoji")
+            editorOver(connection).deleteWordBackward()
+            assertEquals("for $emoji", "hello ", connection.content)
+        }
+    }
+
+    @Test
+    fun `swipe delete takes an emoji glued to a word on its own`() {
+        val connection = FakeInputConnection("love❤️")
+        val editor = editorOver(connection)
+        editor.deleteWordBackward()
+        assertEquals("love", connection.content)
+        editor.deleteWordBackward()
+        assertEquals("", connection.content)
+    }
+
+    @Test
+    fun `swipe delete takes a run of emoji with a space`() {
+        val connection = FakeInputConnection("ok ❤️❤️😂 ")
+        editorOver(connection).deleteWordBackward()
+        assertEquals("ok ", connection.content)
+    }
+
+    @Test
+    fun `swipe delete mid-emoji-run takes the whole run`() {
+        val text = "ok ❤️😂 yes"
+        val connection = FakeInputConnection(text, selectionStart = 5, selectionEnd = 5)
+        editorOver(connection).deleteWordBackward()
+        assertEquals("ok  yes", connection.content)
+    }
+
     @Test
     fun `replaceLastWord swaps a finished word and keeps its separator`() {
         val connection = FakeInputConnection("light the fire ")
