@@ -47,6 +47,7 @@ ever leaves your phone.
 
 ## App Updates / Plans and PSA
 - I've publicly shared this keyboard only on Reddit threads (besides my website) and few kind volunteers have tried and provided feedback on fixes/improvements and features. 
+- **6.1.0** adds emoji search, a peek at the symbols page while you hold a letter, and autocorrect that fixes a digit hit by mistake inside a word ("h3llo"), plus fixes: swipe left deletes ❤️-style emoji whole, recent emoji hold still, the keyboard returns to letters after you send, and one-handed mode matches the normal keyboard.
 - **6.0.1** fixes a crash when opening emoji, deletes emoji in one press, pastes copied images from clipboard history, and lets you try your settings on the keyboard preview in Settings.
 - **6.0.0** is the biggest update yet: a new look, snippets (saved text and passwords a tap away), split and compact keyboards, hold space to select all, and autocorrect that leaves names and slang alone. Earlier: more languages from 5.0.0 (Spanish, French, Portuguese, Nepali, then Italian and Russian), a number pad, password-manager logins, search in Settings, and many rounds of fixes from testers. The full story is in the [changelog](CHANGELOG.md). More to come.
 - The next build will also be released on the Google Play Store. If you'd like to help test it, reach out to omakey@iambishistha.com.
@@ -109,18 +110,19 @@ ever leaves your phone.
 - Full QWERTY with shift, caps lock, two pages of symbols, and long-press accents (à, é, ñ, and
   more — hold a key like `e` or `a` to see its variants).
 - The symbols page is laid out like Fleksy's, with sentence punctuation right where your thumb
-  already is — and holding a letter gives you the symbol sitting in the same spot on that page.
-  Prefer omakey's original symbols page? Settings → Keyboard → Symbols.
+  already is. Hold a letter and the keys turn into that page while you hold: slide to any symbol
+  and lift to type it, or lift without moving for the symbol in that letter's spot. Prefer
+  omakey's original symbols page? Settings → Keyboard → Symbols.
 - Optional secondary symbols on the keys — the digit or symbol each key types when held, shown
   small above its letter, so you can type `1` or `@` without leaving the letters. Off by default.
 - Your own long-press symbols: list up to 10 you use most (`@ # $ _ &`, say) and holding any letter
-  shows exactly those, in your order. Settings → Keyboard → Symbols.
+  shows exactly those, in your order, on the row you're holding. Settings → Keyboard → Symbols.
 - Pick the keys on both sides of the spacebar. On the right: your language's own (a full stop, or
   "।" in Nepali), a comma, or any single character you like; what it replaces moves to its
   long-press. On the left: emoji, the language switch, or any single character; emoji then moves
   to the bar above the keys. Settings → Keyboard → Buttons.
 - Type a symbol, then hit space — it drops you straight back into letters, no manual switch back
-  needed.
+  needed. Send a message from the symbols page and the next one starts on letters too.
 - A number pad opens by itself in boxes that only take numbers: prices, codes from a text
   message, phone numbers, dates and times. Delete and Enter stay right where they are on the
   letters. You can switch it off, or switch it off for just one kind of box, in Settings → Keyboard
@@ -150,7 +152,7 @@ menus involved:
 
 | Gesture | What it does |
 |---|---|
-| **Swipe left** on any key | Deletes the entire last word, not just a character — its own "swoosh" sound, a thud you can feel, and a shimmer across the home row so it's unmistakably not a normal tap. A space after the word goes with it and the space before it stays: "hello my name is" becomes "hello my name ", ready for the next word. An emoji or punctuation mark glued to a word with no space (`hahaha😂`) is its own swipe. Prefer the space to take a swipe of its own? Settings → Gestures. |
+| **Swipe left** on any key | Deletes the entire last word, not just a character — its own "swoosh" sound, a thud you can feel, and a shimmer across the home row so it's unmistakably not a normal tap. A space after the word goes with it and the space before it stays: "hello my name is" becomes "hello my name ", ready for the next word. An emoji or punctuation mark glued to a word with no space (`hahaha😂`) is its own swipe, and a run of emoji goes whole, ❤️ and 👩🏽‍💻 included. Prefer the space to take a swipe of its own? Settings → Gestures. |
 | **Swipe right** on any key | Inserts a space (off by default, one tap to turn on). Swipe right twice quickly for a period instead, if "Double-tap space for period" is on. |
 | **Swipe up** | If autocorrect or a swipe down changed your word, puts back exactly what you typed. Undoing autocorrect this way teaches the keyboard the word once you carry on typing. On the word as you typed it, saves it to your personal dictionary so it's never flagged again. Swipe up on an already-learned word to un-learn it. |
 | **Swipe down** on the suggestion strip | Cycles backward through alternatives — the mirror of swipe up. |
@@ -159,7 +161,7 @@ menus involved:
 | **Tap and hold Shift** | Locks in caps lock. A quick tap just capitalizes the next letter, then releases. |
 | **Long-press and drag the spacebar** | The keys clear away into a trackpad. Slide sideways to move the cursor without needing to tap precisely inside your text — fixes a typo three words back without losing your place. Slide up onto "Select all" and everything is selected the moment you reach it. |
 | **Swipe left/right on the spacebar** | With two or more languages, switches to the next or previous one. Off by default; turn it on in Settings → Gestures. Holding and dragging the spacebar still moves the cursor. |
-| **Long-press a letter key** with accent variants | Fades into a full-width picker for that key's variants (à, á, â, ä...) — keep holding and slide onto the one you want, lift to type it. Slide past the end for a few extra everyday symbols. Set your own long-press symbols and every letter offers exactly those instead. |
+| **Long-press a letter key** | The keys turn into the symbols page while you hold — slide onto any symbol and lift to type it. A letter with accent variants (à, á, â, ä...) shows those instead, in a row where your finger is; slide past the end for a few extra everyday symbols. Set your own long-press symbols and every letter offers exactly those instead. |
 | **Swipe left/right in the emoji panel** | Slides between emoji categories. |
 | Adjustable swipe sensitivity | A Settings slider tunes how far a swipe has to travel before it registers. |
 
@@ -174,7 +176,8 @@ moment, while looking at whatever you're typing into:
   behind it stays visible *and* usable: tapping outside the keyboard reaches the app, and the app
   isn't shoved upward the way a docked keyboard shoves it.
 - **One-handed** — shrink it to the left or right so your thumb reaches everything, with buttons
-  alongside to switch sides, go back to full width, or resize.
+  alongside to switch sides, go back to full width, or resize. Only the width changes: height,
+  the space above the navigation bar and a raised position stay as on the normal keyboard.
 - **Size & position** — drag the corners to resize, in whichever mode you're in, and drag the grip
   in the middle to raise a normal or one-handed keyboard off the bottom edge for easier thumb
   reach. Floating, one-handed and normal each remember their own size, so changing one doesn't
@@ -249,6 +252,9 @@ learned, in case you add it back.
   stays in the strip next to its closest matches, instead of three unrelated guesses.
 - Shows you the fix *before* you finish typing — "corrcet" shows "correct" mid-word.
 - Missing a space between two words ("thisis") gets split back apart automatically.
+- A digit hit by mistake inside a word is fixed too — "h3llo" becomes "hello", "c0ffee"
+  "coffee" — while words meant to have digits ("mp3", "covid19", "2nd") and units after a number
+  ("24hrs") are left alone.
 - Full contraction support (im → I'm, weve → we've, shoudve → should've) with fuzzy matching for
   typos of contractions too. "dont" or "youre" fixes itself when you press space; a real word like
   "well" or "its" stays as typed, with the contraction offered in the bar. Chat shorthand ("pls",
@@ -265,12 +271,14 @@ learned, in case you add it back.
 - Optional next-word prediction, off by default.
 - Optional auto-capitalize, off by default: new sentences, new lines, and "i" as "I". Never in
   email, web address or password fields.
+- Save a name with a swipe up and it keeps its capital, even at the start of a sentence.
 - A "Learned words" screen — view, search, edit, or remove anything your typing has taught the
   keyboard, individually or all at once. And a Settings switch to turn learning off entirely.
 - The inline calculator mentioned above — `12+7=` shows `12+7=19` right in the strip, and tapping
   it leaves just the answer, `19`.
 - A few matching emoji show up as extra chips next to word suggestions for words like "fire" or
-  "happy" — tap one and it takes the word's place: "fire" becomes 🔥.
+  "happy" — tap one while typing the word and it takes the word's place ("fire" becomes 🔥); tap
+  one after the space and it's added after the word ("love ❤️").
 
 ### Undo, redo, and text tools — one tab away
 
@@ -278,7 +286,8 @@ Swipe to the Tools tab for:
 
 - **Undo / Redo** for your last several typed or deleted words. A paste, a cut or a deleted
   selection counts as one step, however much text it moved.
-- **Select all / Copy / Cut / Paste**, without leaving the keyboard.
+- **Select all / Copy / Cut / Paste**, without leaving the keyboard. Every tool fits across the
+  bar, nothing to scroll for.
 - **Clipboard history** — every recent copy, text and images, one tap away — including something
   you copied with the keyboard closed, like "Select all" and Copy on a web page. Tap an image to
   paste it into apps that accept pictures, like most chat apps. Long-press an entry to
@@ -292,7 +301,10 @@ Swipe to the Tools tab for:
 
 ### A full, modern emoji picker
 
-- A "Recent" category up front, so you're not hunting for the same one over and over.
+- **Search** — tap the magnifier, type "lol", "cat" or "india", and pick from the matches above the
+  keys. Works offline, in English, from Unicode's own emoji names and keywords.
+- A "Recent" category up front, so you're not hunting for the same one over and over. It holds
+  still while you're picking, and catches up next time you open the panel.
 - Thousands of emoji across every standard category.
 - A dedicated kaomoji category — `(^_^)`, `ヽ(´▽\`)/`, sized properly instead of squeezed into the
   same grid as single-character emoji.
@@ -387,16 +399,11 @@ Neither sends anything you type, or any other data about you.
 
 ## Status
 
-omakey is on release 5.3.1, which stops autocorrect changing a word as you press Search or Send
-and fixes stray letters a correction could leave in some search boxes. 5.3.0 brought Fleksy's symbols page, swipe left that takes the space with the word,
-swipe up that puts your word back before saving it, closer suggestions, per-layout language
-switches, haptics and sounds reworked, and a full pass over auto-capitalise and clipboard history.
-5.2.0 added optional secondary symbols on the keys, Nepali digits and swiping back after
-autocorrect. 5.1.0
-added Italian and Russian (with ЙЦУКЕН, phonetic and translit keyboards) and a theme builder that
-works out a whole matching theme from one background colour. 5.0.0 before it was the languages release: Spanish, French, Brazilian Portuguese and Nepali as
-optional downloads, with a globe button to switch between them and their layouts, a reorganised
-strip above the keys, Settings split into pages, and a floating keyboard that follows your finger.
+omakey is on release 6.1.0: emoji search, a peek at the symbols page while you hold a letter,
+autocorrect that sees past a stray digit, and a round of fixes. 6.0.0 before it was the biggest
+update yet: a new look, snippets, split and compact keyboards, holding the spacebar to select all,
+and autocorrect that leaves names and slang alone; 6.0.1 fixed a crash opening emoji and added
+image paste from clipboard history.
 
 Typing, gestures, autocorrect, prediction, both layout styles, the clipboard manager, and the emoji
 panel are all working today and getting updated regularly — see [CHANGELOG.md](CHANGELOG.md) for the
@@ -422,5 +429,8 @@ Enjoying omakey? [Support the work here](https://ko-fi.com/thehumanx). Thank you
 
 [GPL-3.0](LICENSE). Fork it, modify it, ship your own version — just keep it open, the same way
 this one is.
+
+Emoji search uses emoji names and keywords from [Unicode CLDR](https://cldr.unicode.org/),
+© Unicode, Inc., under the [Unicode License v3](https://www.unicode.org/license.txt).
 
 

@@ -3,6 +3,44 @@
 All notable changes to omakey are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/).
 
+## [6.1.0] — 2026-12-01
+
+Emoji search, a peek at the symbols page while you hold a letter, autocorrect that sees past a
+stray digit, and a round of fixes.
+
+### Added
+- **Search emoji.** Tap the magnifier in the emoji panel's bottom bar, type a word ("lol", "cat",
+  "india") and pick from the matches in the bar above the keys. The search runs on your phone,
+  from Unicode's own emoji names and keywords. Your skin tone applies, and what you pick goes into
+  Recent. ✕ closes it and returns to the letters.
+- **Hold a letter to peek at the symbols page.** The keys turn into the ?123 page while you hold:
+  slide to any symbol and lift to type it, and the letters come back. Hold and lift without moving
+  to type that letter's own symbol. Letters with accents (é, ñ…) keep their row of variants, and
+  so does every letter when you've set your own long-press symbols.
+
+### Fixed
+- **A digit typed inside a word is corrected**: "h3llo" becomes hello, "c0ffee" coffee,
+  "p30ple" people. Words that are meant to have digits ("mp3", "covid19", "2nd", "user123") are
+  left alone, and so are letters right after a number ("24hrs" no longer becomes "24his").
+- **Swipe left deletes emoji like ❤️, ✌️, 1️⃣ and 👩🏽‍💻 in one go.** It used to remove only an
+  invisible part, leaving the emoji on screen.
+- **Recent emoji stay put while the panel is open.** Tapping one no longer jumps it to the front
+  and shifts the rest; the new order shows next time you open the panel.
+- **A name saved at the start of a sentence keeps its capital** ("Bibek", not "bibek").
+- **After sending a message, the keyboard is back on letters**, whether you sent with the
+  keyboard's Send key or the app's own send button.
+- **One-handed mode matches the normal keyboard** apart from its width: the same space above the
+  navigation bar, the same raised position if you've set one, and the side strip in the
+  keyboard's colour.
+- **All the text tools fit across the bar** without scrolling to reach the first or last one.
+
+### Changed
+- **An emoji suggestion after a finished word is added after it.** While you're still typing a
+  word, its emoji replaces it, as before; once you've typed a space, "love" plus ❤️ gives
+  "love ❤️".
+- **Holding a letter with your own long-press symbols** shows them on the row you're holding, not
+  in the middle of the keyboard.
+
 ## [6.0.1] — 2026-11-28
 
 A fix for a crash when opening emoji, emoji that delete in one go, image paste from clipboard

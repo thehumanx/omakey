@@ -40,11 +40,11 @@ attach the map to a release: it undoes the obfuscation.
    shows:
    ```
    <en-US>
-   - Fixed a crash when opening emoji
-   - One backspace deletes a whole emoji, flags and skin tones included
-   - Tap a copied image in clipboard history to paste it into chat apps
-   - Try your settings on the keyboard preview in Settings: popups, Shift, swipes, sound
-   - The preview stays at the top while you scroll
+   - Search emoji: tap the magnifier in the emoji panel
+   - Hold a letter to peek at the symbols page, slide to a symbol, lift to type it
+   - Autocorrect fixes a digit hit by mistake inside a word ("h3llo")
+   - Swipe left deletes emoji like ❤️ in one go; recent emoji hold still
+   - Back to letters after sending; one-handed mode matches the normal keyboard
    </en-US>
    ```
 6. **Next** shows the review page. Warnings (yellow) don't block a release. Errors (red) do. Read
