@@ -157,3 +157,63 @@ def test_takes_differ_from_each_other(built):
 def test_total_asset_size_under_budget(built):
     size = sum(p.stat().st_size for p in built["_dir"].rglob("*") if p.is_file())
     assert size <= 2_500_000, size
+
+
+# ---- Task 4 (developer, 2026-12-02: generate the keyboard packs, no recordings) ----------------
+
+KEYBOARD_PACKS = ["thock", "creamy", "clack", "clicky", "typewriter"]
+
+
+def _mean_centroid(built, pid, event="letter"):
+    return float(np.mean([_centroid(_audio(built, r)) for r in _pack(built, pid)["takes"][event]]))
+
+
+def test_keyboard_and_pencil_packs_are_built(built):
+    assert set(KEYBOARD_PACKS + ["pencil"]) <= {p["id"] for p in built["packs"]}
+
+
+def test_keyboard_packs_have_release_takes(built):
+    for pid in KEYBOARD_PACKS:
+        pack = _pack(built, pid)
+        assert len(pack["takes"].get("release", [])) >= 2, pid
+        letter = measured_lufs(_audio(built, pack["takes"]["letter"][0]))
+        for r in pack["takes"]["release"]:
+            assert measured_lufs(_audio(built, r)) <= letter - 7.0, (pid, r)
+
+
+def test_fun_packs_have_no_release(built):
+    for pid in ["kalimba", "raindrop", "bubble", "retro", "pencil"]:
+        assert "release" not in _pack(built, pid)["takes"], pid
+
+
+def test_thock_is_darker_than_creamy_which_is_darker_than_clack(built):
+    t, c, k = (_mean_centroid(built, p) for p in ("thock", "creamy", "clack"))
+    assert t < c < k, (t, c, k)
+
+
+def test_space_is_lower_than_letters_on_keyboards(built):
+    for pid in ["thock", "creamy", "clack", "clicky"]:
+        assert _mean_centroid(built, pid, "space") < _mean_centroid(built, pid, "letter"), pid
+
+
+def test_clicky_has_a_click_before_bottom_out(built):
+    # Two distinct transients within the first 15 ms: the click jacket, then the bottom-out.
+    for r in _pack(built, "clicky")["takes"]["letter"]:
+        x = np.abs(_audio(built, r)[: int(0.015 * 44100)])
+        env = np.convolve(x, np.ones(22) / 22, mode="same")
+        peaks = [i for i in range(1, len(env) - 1) if env[i] > env[i - 1] and env[i] >= env[i + 1] and env[i] > 0.35 * env.max()]
+        spread = (max(peaks) - min(peaks)) / 44.1 if peaks else 0
+        assert spread >= 3, f"{r}: transients only {spread:.1f} ms apart"
+
+
+def test_typewriter_enter_rings_a_bell(built):
+    for r in _pack(built, "typewriter")["takes"]["enter"]:
+        x = _audio(built, r)
+        tail = x[int(0.12 * 44100): int(0.3 * 44100)]
+        assert abs(_dominant_hz(tail) - 2093) < 60, (r, _dominant_hz(tail))
+
+
+def test_pencil_is_nearly_silent(built):
+    pencil = measured_lufs(_audio(built, _pack(built, "pencil")["takes"]["letter"][0]))
+    thock = measured_lufs(_audio(built, _pack(built, "thock")["takes"]["letter"][0]))
+    assert pencil <= thock - 8, (pencil, thock)

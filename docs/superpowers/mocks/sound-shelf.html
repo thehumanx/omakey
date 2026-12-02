@@ -56,7 +56,7 @@
 <p class="note">
   <b>Mock for approval.</b> This is the Sound &amp; haptics section with the new shelf.
   <b>Tap a fun pack to hear its preview phrase</b> using the real built samples: a few letters, space, more letters, backspace, Enter.
-  The Keyboards packs are waiting for their recordings. Switch <b>Key sounds</b> off to see the copy change and the shelf stay visible.
+  Every pack is generated, keyboards included. Switch <b>Key sounds</b> off to see the copy change and the shelf stay visible.
   Names and the one-line descriptions are proposals for you to change.
   Light or dark follows your system. Open this file from the repo, so the sound paths resolve.
 </p>
@@ -81,11 +81,11 @@
     <div class="label">Sound</div>
     <div class="group">Keyboards</div>
     <div class="shelf" role="radiogroup" aria-label="Keyboards">
-      <button class="tile pending" role="radio" aria-checked="true" data-id="thock"><div class="n">Thock</div><div class="d">Deep and muffled</div></button>
-      <button class="tile pending" role="radio" aria-checked="false" data-id="creamy"><div class="n">Creamy</div><div class="d">Smooth and soft</div></button>
-      <button class="tile pending" role="radio" aria-checked="false" data-id="clack"><div class="n">Clack</div><div class="d">Bright and crisp</div></button>
-      <button class="tile pending" role="radio" aria-checked="false" data-id="clicky"><div class="n">Clicky</div><div class="d">A tactile click</div></button>
-      <button class="tile pending" role="radio" aria-checked="false" data-id="typewriter"><div class="n">Typewriter</div><div class="d">Vintage, with a bell</div></button>
+      <button class="tile" role="radio" aria-checked="true" data-id="thock"><div class="n">Thock</div><div class="d">Deep and muffled</div></button>
+      <button class="tile" role="radio" aria-checked="false" data-id="creamy"><div class="n">Creamy</div><div class="d">Smooth and soft</div></button>
+      <button class="tile" role="radio" aria-checked="false" data-id="clack"><div class="n">Clack</div><div class="d">Bright and crisp</div></button>
+      <button class="tile" role="radio" aria-checked="false" data-id="clicky"><div class="n">Clicky</div><div class="d">A tactile click</div></button>
+      <button class="tile" role="radio" aria-checked="false" data-id="typewriter"><div class="n">Typewriter</div><div class="d">Vintage, with a bell</div></button>
     </div>
     <div class="group">Just for fun</div>
     <div class="shelf" role="radiogroup" aria-label="Just for fun">
@@ -93,7 +93,7 @@
       <button class="tile" role="radio" aria-checked="false" data-id="raindrop"><div class="n">Raindrop</div><div class="d">Drops on glass</div></button>
       <button class="tile" role="radio" aria-checked="false" data-id="bubble"><div class="n">Bubble</div><div class="d">Soft pops</div></button>
       <button class="tile" role="radio" aria-checked="false" data-id="retro"><div class="n">Retro</div><div class="d">8-bit blips</div></button>
-      <button class="tile pending" role="radio" aria-checked="false" data-id="pencil"><div class="n">Pencil</div><div class="d">Nearly silent</div></button>
+      <button class="tile" role="radio" aria-checked="false" data-id="pencil"><div class="n">Pencil</div><div class="d">Nearly silent</div></button>
     </div>
   </section>
 
@@ -107,6 +107,12 @@
 <script>
 const ROOT = "../../../app/src/main/assets/sounds/";
 const BUILT = {
+  thock: { letter: 6, space: 3, enter: 3, backspace: 3, release: 4 },
+  creamy: { letter: 6, space: 3, enter: 3, backspace: 3, release: 4 },
+  clack: { letter: 6, space: 3, enter: 3, backspace: 3, release: 4 },
+  clicky: { letter: 6, space: 3, enter: 3, backspace: 3, release: 4 },
+  typewriter: { letter: 6, space: 3, enter: 2, backspace: 3, release: 4 },
+  pencil: { letter: 5, space: 3, enter: 2, backspace: 3 },
   kalimba: { letter: 10, space: 3, enter: 2, backspace: 3 },
   raindrop: { letter: 5, space: 3, enter: 2, backspace: 3 },
   bubble: { letter: 5, space: 3, enter: 2, backspace: 3 },
@@ -146,6 +152,7 @@ function preview(pack) {
       if (pack === "kalimba" && ev === "letter") play(`kalimba/letter_${[0,2,4,7,5,3,6,8,9][k++ % 9]}.ogg`);
       else play(take(pack, ev, counts[ev]), 0.97 + Math.random() * 0.06);
     }, ms));
+    if (ev === "letter" && counts.release) timers.push(setTimeout(() => play(take(pack, "release", counts.release)), ms + 70));
   }
   timers.push(setTimeout(() => tile.classList.remove("playing"), 1500));
 }

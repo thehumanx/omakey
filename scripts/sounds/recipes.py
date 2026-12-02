@@ -169,10 +169,20 @@ def interface(rng: np.random.Generator) -> Events:
     }
 
 
+from sounds import boards  # noqa: E402
+
+# Shelf order (SoundPacks.all in core). The keyboards are synthesized too: the developer chose
+# generation over recordings (2026-12-02), see sounds/boards.py.
 PACKS = {
+    "thock": boards.thock,
+    "creamy": boards.creamy,
+    "clack": boards.clack,
+    "clicky": boards.clicky,
+    "typewriter": boards.typewriter,
     "kalimba": kalimba,
     "raindrop": raindrop,
     "bubble": bubble,
     "retro": retro,
+    "pencil": boards.pencil,
 }
 INTERFACE = interface

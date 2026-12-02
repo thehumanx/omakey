@@ -274,6 +274,15 @@ Source recordings and `SOURCES.md` live in-repo (e.g. `sounds/src/`). Two rules:
   per Invariant 6).
 - How to measure latency without injected input.
 
+## Decided while building
+
+- **The keyboard packs are generated too (developer, 2026-12-02: "you generate").** This
+  replaces approach C's recordings. Thock, Creamy, Clack, Clicky, Typewriter and Pencil are
+  synthesized in `scripts/sounds/boards.py`, modelled on the parts of a real keystroke: the
+  bottom-out impact, case and plate modes, stabilisers on wide keys, spring ping, the click
+  jacket, the release, and room reflections. No recorded audio ships, so licensing is moot.
+  Pencil sits 10 dB below the other packs, matching "Nearly silent" on the shelf.
+
 ## Decided while planning
 
 - **Sound and haptics move to touch-down.** Today they fire when a tap resolves, which happens on

@@ -2,6 +2,240 @@
  "version": 1,
  "packs": [
   {
+   "id": "thock",
+   "takes": {
+    "letter": [
+     "thock/letter_0.ogg",
+     "thock/letter_1.ogg",
+     "thock/letter_2.ogg",
+     "thock/letter_3.ogg",
+     "thock/letter_4.ogg",
+     "thock/letter_5.ogg"
+    ],
+    "space": [
+     "thock/space_0.ogg",
+     "thock/space_1.ogg",
+     "thock/space_2.ogg"
+    ],
+    "enter": [
+     "thock/enter_0.ogg",
+     "thock/enter_1.ogg",
+     "thock/enter_2.ogg"
+    ],
+    "backspace": [
+     "thock/backspace_0.ogg",
+     "thock/backspace_1.ogg",
+     "thock/backspace_2.ogg"
+    ],
+    "modifier": [
+     "thock/modifier_0.ogg",
+     "thock/modifier_1.ogg",
+     "thock/modifier_2.ogg"
+    ],
+    "release": [
+     "thock/release_0.ogg",
+     "thock/release_1.ogg",
+     "thock/release_2.ogg",
+     "thock/release_3.ogg"
+    ],
+    "swipe": [
+     "thock/swipe_0.ogg",
+     "thock/swipe_1.ogg"
+    ],
+    "swipe_delete": [
+     "thock/swipe_delete_0.ogg",
+     "thock/swipe_delete_1.ogg"
+    ]
+   }
+  },
+  {
+   "id": "creamy",
+   "takes": {
+    "letter": [
+     "creamy/letter_0.ogg",
+     "creamy/letter_1.ogg",
+     "creamy/letter_2.ogg",
+     "creamy/letter_3.ogg",
+     "creamy/letter_4.ogg",
+     "creamy/letter_5.ogg"
+    ],
+    "space": [
+     "creamy/space_0.ogg",
+     "creamy/space_1.ogg",
+     "creamy/space_2.ogg"
+    ],
+    "enter": [
+     "creamy/enter_0.ogg",
+     "creamy/enter_1.ogg",
+     "creamy/enter_2.ogg"
+    ],
+    "backspace": [
+     "creamy/backspace_0.ogg",
+     "creamy/backspace_1.ogg",
+     "creamy/backspace_2.ogg"
+    ],
+    "modifier": [
+     "creamy/modifier_0.ogg",
+     "creamy/modifier_1.ogg",
+     "creamy/modifier_2.ogg"
+    ],
+    "release": [
+     "creamy/release_0.ogg",
+     "creamy/release_1.ogg",
+     "creamy/release_2.ogg",
+     "creamy/release_3.ogg"
+    ],
+    "swipe": [
+     "creamy/swipe_0.ogg",
+     "creamy/swipe_1.ogg"
+    ],
+    "swipe_delete": [
+     "creamy/swipe_delete_0.ogg",
+     "creamy/swipe_delete_1.ogg"
+    ]
+   }
+  },
+  {
+   "id": "clack",
+   "takes": {
+    "letter": [
+     "clack/letter_0.ogg",
+     "clack/letter_1.ogg",
+     "clack/letter_2.ogg",
+     "clack/letter_3.ogg",
+     "clack/letter_4.ogg",
+     "clack/letter_5.ogg"
+    ],
+    "space": [
+     "clack/space_0.ogg",
+     "clack/space_1.ogg",
+     "clack/space_2.ogg"
+    ],
+    "enter": [
+     "clack/enter_0.ogg",
+     "clack/enter_1.ogg",
+     "clack/enter_2.ogg"
+    ],
+    "backspace": [
+     "clack/backspace_0.ogg",
+     "clack/backspace_1.ogg",
+     "clack/backspace_2.ogg"
+    ],
+    "modifier": [
+     "clack/modifier_0.ogg",
+     "clack/modifier_1.ogg",
+     "clack/modifier_2.ogg"
+    ],
+    "release": [
+     "clack/release_0.ogg",
+     "clack/release_1.ogg",
+     "clack/release_2.ogg",
+     "clack/release_3.ogg"
+    ],
+    "swipe": [
+     "clack/swipe_0.ogg",
+     "clack/swipe_1.ogg"
+    ],
+    "swipe_delete": [
+     "clack/swipe_delete_0.ogg",
+     "clack/swipe_delete_1.ogg"
+    ]
+   }
+  },
+  {
+   "id": "clicky",
+   "takes": {
+    "letter": [
+     "clicky/letter_0.ogg",
+     "clicky/letter_1.ogg",
+     "clicky/letter_2.ogg",
+     "clicky/letter_3.ogg",
+     "clicky/letter_4.ogg",
+     "clicky/letter_5.ogg"
+    ],
+    "space": [
+     "clicky/space_0.ogg",
+     "clicky/space_1.ogg",
+     "clicky/space_2.ogg"
+    ],
+    "enter": [
+     "clicky/enter_0.ogg",
+     "clicky/enter_1.ogg",
+     "clicky/enter_2.ogg"
+    ],
+    "backspace": [
+     "clicky/backspace_0.ogg",
+     "clicky/backspace_1.ogg",
+     "clicky/backspace_2.ogg"
+    ],
+    "modifier": [
+     "clicky/modifier_0.ogg",
+     "clicky/modifier_1.ogg",
+     "clicky/modifier_2.ogg"
+    ],
+    "release": [
+     "clicky/release_0.ogg",
+     "clicky/release_1.ogg",
+     "clicky/release_2.ogg",
+     "clicky/release_3.ogg"
+    ],
+    "swipe": [
+     "clicky/swipe_0.ogg",
+     "clicky/swipe_1.ogg"
+    ],
+    "swipe_delete": [
+     "clicky/swipe_delete_0.ogg",
+     "clicky/swipe_delete_1.ogg"
+    ]
+   }
+  },
+  {
+   "id": "typewriter",
+   "takes": {
+    "letter": [
+     "typewriter/letter_0.ogg",
+     "typewriter/letter_1.ogg",
+     "typewriter/letter_2.ogg",
+     "typewriter/letter_3.ogg",
+     "typewriter/letter_4.ogg",
+     "typewriter/letter_5.ogg"
+    ],
+    "space": [
+     "typewriter/space_0.ogg",
+     "typewriter/space_1.ogg",
+     "typewriter/space_2.ogg"
+    ],
+    "enter": [
+     "typewriter/enter_0.ogg",
+     "typewriter/enter_1.ogg"
+    ],
+    "backspace": [
+     "typewriter/backspace_0.ogg",
+     "typewriter/backspace_1.ogg",
+     "typewriter/backspace_2.ogg"
+    ],
+    "modifier": [
+     "typewriter/modifier_0.ogg",
+     "typewriter/modifier_1.ogg",
+     "typewriter/modifier_2.ogg"
+    ],
+    "release": [
+     "typewriter/release_0.ogg",
+     "typewriter/release_1.ogg",
+     "typewriter/release_2.ogg",
+     "typewriter/release_3.ogg"
+    ],
+    "swipe": [
+     "typewriter/swipe_0.ogg",
+     "typewriter/swipe_1.ogg"
+    ],
+    "swipe_delete": [
+     "typewriter/swipe_delete_0.ogg",
+     "typewriter/swipe_delete_1.ogg"
+    ]
+   }
+  },
+  {
    "id": "kalimba",
    "takes": {
     "letter": [
@@ -159,6 +393,45 @@
     "swipe_delete": [
      "retro/swipe_delete_0.ogg",
      "retro/swipe_delete_1.ogg"
+    ]
+   }
+  },
+  {
+   "id": "pencil",
+   "takes": {
+    "letter": [
+     "pencil/letter_0.ogg",
+     "pencil/letter_1.ogg",
+     "pencil/letter_2.ogg",
+     "pencil/letter_3.ogg",
+     "pencil/letter_4.ogg"
+    ],
+    "space": [
+     "pencil/space_0.ogg",
+     "pencil/space_1.ogg",
+     "pencil/space_2.ogg"
+    ],
+    "enter": [
+     "pencil/enter_0.ogg",
+     "pencil/enter_1.ogg"
+    ],
+    "backspace": [
+     "pencil/backspace_0.ogg",
+     "pencil/backspace_1.ogg",
+     "pencil/backspace_2.ogg"
+    ],
+    "modifier": [
+     "pencil/modifier_0.ogg",
+     "pencil/modifier_1.ogg",
+     "pencil/modifier_2.ogg"
+    ],
+    "swipe": [
+     "pencil/swipe_0.ogg",
+     "pencil/swipe_1.ogg"
+    ],
+    "swipe_delete": [
+     "pencil/swipe_delete_0.ogg",
+     "pencil/swipe_delete_1.ogg"
     ]
    }
   }

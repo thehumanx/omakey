@@ -51,6 +51,10 @@ EVENT_OFFSET_DB: dict[str, float] = {
     "panel_open": -6.0, "panel_close": -6.0, "toggle_on": -6.0, "toggle_off": -6.0, "action": -6.0,
 }
 
+# A whole pack's level against the others. Pencil is "nearly silent" by design (approved shelf
+# copy); everything else sits at the same loudness so switching packs never jumps.
+PACK_OFFSET_DB: dict[str, float] = {"pencil": -10.0}
+
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_OUT = ROOT / "app" / "src" / "main" / "assets" / "sounds"
 
@@ -226,6 +230,7 @@ def _seed(name: str) -> np.random.Generator:
 
 
 def _write_family(out_dir: Path, folder: str, events: dict[str, list[np.ndarray]]) -> dict[str, list[str]]:
+    pack_db = PACK_OFFSET_DB.get(folder, 0.0)
     takes: dict[str, list[str]] = {}
     for event, xs in events.items():
         if event not in EVENT_OFFSET_DB:
@@ -234,7 +239,7 @@ def _write_family(out_dir: Path, folder: str, events: dict[str, list[np.ndarray]
             raise ValueError(f"{folder}/{event}: no takes")
         rel = []
         for i, x in enumerate(xs):
-            y = normalise(fade_tail(np.asarray(x, dtype=np.float32)), LETTER_TARGET_DB + EVENT_OFFSET_DB[event])
+            y = normalise(fade_tail(np.asarray(x, dtype=np.float32)), LETTER_TARGET_DB + EVENT_OFFSET_DB[event] + pack_db)
             try:
                 verify(y)
             except ValueError as e:
