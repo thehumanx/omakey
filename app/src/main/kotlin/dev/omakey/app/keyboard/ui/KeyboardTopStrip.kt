@@ -121,6 +121,12 @@ internal fun TopStrip(
         androidx.compose.runtime.LaunchedEffect(pagerState.currentPage) {
             currentPages.getOrNull(pagerState.currentPage)?.let(viewModel::selectTopStripTab)
         }
+        // A soft detent when a swipe lands on a new page; the first settle is just the strip
+        // appearing, not a page turn.
+        val settledOnce = androidx.compose.runtime.remember { booleanArrayOf(false) }
+        androidx.compose.runtime.LaunchedEffect(pagerState.settledPage) {
+            if (settledOnce[0]) feedback.play(dev.omakey.core.feedback.FeedbackEvent.PAGE_SWIPE) else settledOnce[0] = true
+        }
         androidx.compose.runtime.LaunchedEffect(uiState.topStripTab, pages) {
             val target = tabToPage(pages, uiState.topStripTab)
             if (pagerState.currentPage != target) pagerState.scrollToPage(target)
@@ -222,7 +228,7 @@ private fun InlineAutofillChips(
         val current = page.coerceIn(pages.indices)
         val turnPage = { to: Int ->
             if (to in pages.indices && to != current) {
-                feedback.onKeyPress()
+                feedback.play(dev.omakey.core.feedback.FeedbackEvent.PAGE_SWIPE)
                 page = to
             }
         }
@@ -304,7 +310,7 @@ private fun SuggestionBar(
             theme = theme,
             active = quickAccessOpen,
             description = if (quickAccessOpen) "Close quick access" else "Quick access",
-            onClick = { feedback.onKeyPress(); viewModel.toggleQuickAccess() },
+            onClick = { feedback.play(if (quickAccessOpen) dev.omakey.core.feedback.FeedbackEvent.PANEL_CLOSE else dev.omakey.core.feedback.FeedbackEvent.PANEL_OPEN); viewModel.toggleQuickAccess() },
         ) { tint -> Icon(PhosphorQuickAccess, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp)) }
         // In Grid mode the suggestion area draws its own right edge. The suggestion cells draw theirs
         // too, but with no suggestions (or only emoji, which don't fill the width) nothing did, and
@@ -352,14 +358,14 @@ private fun SuggestionBar(
                 theme = theme,
                 active = uiState.languagePickerOpen,
                 description = "Switch language",
-                onClick = { feedback.onKeyPress(); viewModel.nextLanguage() },
-                onLongClick = { feedback.onKeyPress(); viewModel.openLanguagePicker() },
+                onClick = { feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION); viewModel.nextLanguage() },
+                onLongClick = { feedback.play(dev.omakey.core.feedback.FeedbackEvent.PANEL_OPEN); viewModel.openLanguagePicker() },
             ) { tint -> Icon(PhosphorGlobe, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp)) }
             dev.omakey.core.layout.SuggestionBarButtons.Trailing.EMOJI -> StripButton(
                 theme = theme,
                 active = uiState.activeExtensionId != null,
                 description = "Emoji and extensions",
-                onClick = { feedback.onKeyPress(); viewModel.onKeyTap(dev.omakey.core.layout.SpecialKeyCode.EXTENSIONS) },
+                onClick = { feedback.play(if (uiState.activeExtensionId != null) dev.omakey.core.feedback.FeedbackEvent.PANEL_CLOSE else dev.omakey.core.feedback.FeedbackEvent.PANEL_OPEN); viewModel.onKeyTap(dev.omakey.core.layout.SpecialKeyCode.EXTENSIONS) },
             ) { tint -> Icon(PhosphorSmiley, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp)) }
         }
     }
@@ -652,10 +658,10 @@ private fun ToolsTabContent(
         // anyway.
         data class ToolAction(val description: String, val icon: ImageVector, val enabled: Boolean, val onClick: () -> Unit)
         val actions = buildList {
-            add(ToolAction("Undo", PhosphorUndo, canUndo && !clipboardModeActive) { feedback.onKeyPress(); viewModel.undo() })
-            add(ToolAction("Redo", PhosphorRedo, canRedo && !clipboardModeActive) { feedback.onKeyPress(); viewModel.redo() })
+            add(ToolAction("Undo", PhosphorUndo, canUndo && !clipboardModeActive) { feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION); viewModel.undo() })
+            add(ToolAction("Redo", PhosphorRedo, canRedo && !clipboardModeActive) { feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION); viewModel.redo() })
             editTools.forEach { (description, icon, action) ->
-                add(ToolAction(description, icon, !clipboardModeActive) { feedback.onKeyPress(); action() })
+                add(ToolAction(description, icon, !clipboardModeActive) { feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION); action() })
             }
             add(
                 ToolAction(
@@ -663,7 +669,7 @@ private fun ToolsTabContent(
                     PhosphorClipboardHistory,
                     true,
                 ) {
-                    feedback.onKeyPress()
+                    feedback.play(if (clipboardModeActive) dev.omakey.core.feedback.FeedbackEvent.PANEL_CLOSE else dev.omakey.core.feedback.FeedbackEvent.PANEL_OPEN)
                     if (clipboardModeActive) viewModel.extensionHost.close() else viewModel.selectExtension("builtin.clipboard")
                 },
             )
@@ -705,17 +711,17 @@ private fun ToolsTabContent(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // Group 1: Undo / Redo.
-        Tool("Undo", PhosphorUndo, canUndo && !clipboardModeActive) { feedback.onKeyPress(); viewModel.undo() }
-        Tool("Redo", PhosphorRedo, canRedo && !clipboardModeActive) { feedback.onKeyPress(); viewModel.redo() }
+        Tool("Undo", PhosphorUndo, canUndo && !clipboardModeActive) { feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION); viewModel.undo() }
+        Tool("Redo", PhosphorRedo, canRedo && !clipboardModeActive) { feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION); viewModel.redo() }
         ToolGroupDivider(theme)
         // Group 2: Select all / Copy / Cut / Paste.
         editTools.forEach { (description, icon, action) ->
-            Tool(description, icon, !clipboardModeActive) { feedback.onKeyPress(); action() }
+            Tool(description, icon, !clipboardModeActive) { feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION); action() }
         }
         ToolGroupDivider(theme)
         // Group 3: Clipboard — always enabled, since it's also how clipboard mode is exited.
         Tool(if (clipboardModeActive) "Close clipboard" else "Clipboard", PhosphorClipboardHistory, true) {
-            feedback.onKeyPress()
+            feedback.play(if (clipboardModeActive) dev.omakey.core.feedback.FeedbackEvent.PANEL_CLOSE else dev.omakey.core.feedback.FeedbackEvent.PANEL_OPEN)
             if (clipboardModeActive) viewModel.extensionHost.close() else viewModel.selectExtension("builtin.clipboard")
         }
     }
@@ -876,7 +882,7 @@ internal fun NumbersTabContent(
             // unlike the main letter grid.
             showKeyBackgrounds = showKeyBackgrounds,
             isHomeRow = false,
-            onKeyTap = { code -> feedback.onKeyPress(); viewModel.onKeyTap(code) },
+            onKeyTap = { code -> feedback.onKeyDown(code, isCharacter = code > 0); viewModel.onKeyTap(code) },
             ancestorCoordinates = ancestor,
             onBoundsMeasured = { measured ->
                 bounds.clear()

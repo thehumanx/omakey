@@ -29,6 +29,9 @@ data class HapticSoundSettings(
      * user tune the felt intensity, not a value they have no intuition for" reasoning as
      * [hapticStrength]. */
     val soundVolume: Float = DEFAULT_SOUND_VOLUME,
+    /** Debug builds only: play haptics as if the motor were this tier, to feel the budget-phone
+     * tiers on a flagship. Null = the phone's real tier. Ignored in release builds. */
+    val debugForceTier: HapticTier? = null,
 ) {
     companion object {
         const val DEFAULT_HAPTIC_STRENGTH = 0.35f
@@ -65,6 +68,8 @@ class HapticSoundPreferences(context: Context) {
 
     fun setSoundChoice(choice: String) = update { it.copy(soundChoice = choice) }
 
+    fun setDebugForceTier(tier: HapticTier?) = update { it.copy(debugForceTier = tier) }
+
     fun setSoundVolume(value: Float) {
         update {
             it.copy(
@@ -84,6 +89,7 @@ class HapticSoundPreferences(context: Context) {
             putBoolean(KEY_SOUND_ENABLED, next.soundEnabled)
             putString(KEY_SOUND_CHOICE, next.soundChoice)
             putFloat(KEY_SOUND_VOLUME, next.soundVolume)
+            putString(KEY_DEBUG_FORCE_TIER, next.debugForceTier?.name)
         }
     }
 
@@ -95,6 +101,7 @@ class HapticSoundPreferences(context: Context) {
         soundEnabled = prefs.getBoolean(KEY_SOUND_ENABLED, true),
         soundChoice = prefs.getString(KEY_SOUND_CHOICE, SoundChoices.DEFAULT) ?: SoundChoices.DEFAULT,
         soundVolume = prefs.getFloat(KEY_SOUND_VOLUME, HapticSoundSettings.DEFAULT_SOUND_VOLUME),
+        debugForceTier = prefs.getString(KEY_DEBUG_FORCE_TIER, null)?.let { name -> HapticTier.entries.firstOrNull { it.name == name } },
     )
 
     internal companion object {
@@ -104,5 +111,6 @@ class HapticSoundPreferences(context: Context) {
         const val KEY_SOUND_ENABLED = "sound_enabled"
         const val KEY_SOUND_CHOICE = "sound_choice"
         const val KEY_SOUND_VOLUME = "sound_volume"
+        const val KEY_DEBUG_FORCE_TIER = "debug_force_haptic_tier"
     }
 }

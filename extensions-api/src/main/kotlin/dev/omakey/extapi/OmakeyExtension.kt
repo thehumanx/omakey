@@ -104,6 +104,13 @@ interface ExtensionHost {
      * panel handles, so a panel feels like the keys around it. */
     fun keyFeedback() {}
 
+    /** Feedback for a tap that types (an emoji, a clipboard paste): sounds like a key. */
+    fun typingFeedback() = keyFeedback()
+
+    /** Feedback for a panel closing. Call it instead of [keyFeedback] right before [close], so a
+     * close is one sound, not a tap and a close. */
+    fun closeFeedback() = keyFeedback()
+
     /** Swaps the panel for the letter keys with an emoji search bar above them: what is typed
      * goes into the search, not the app, until the search is closed. The emoji panel's search box
      * calls it. A no-op by default. */

@@ -100,7 +100,7 @@ class ClipboardHistoryExtension : OmakeyExtension {
             }
         }
         fun paste(item: ClipboardItem) {
-            host.keyFeedback()
+            host.typingFeedback()
             when (item.contentType) {
                 ClipboardContentType.TEXT -> host.insertText(item.content)
                 ClipboardContentType.IMAGE -> {

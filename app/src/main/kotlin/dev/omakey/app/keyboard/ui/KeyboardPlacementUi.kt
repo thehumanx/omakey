@@ -302,48 +302,48 @@ internal fun QuickAccessPanel(
         // Here rather than in the text tools: it is a mode, like one-handed or floating, and the
         // moment you want it is while typing — leaving the field to find it in Settings defeats it.
         dev.omakey.core.layout.QuickTileId.INCOGNITO -> QuickTile(if (incognito) "Incognito on" else "Incognito", PhosphorIncognito, incognito) {
-            feedback.onKeyPress(); viewModel.toggleIncognito()
+            feedback.play(if (incognito) dev.omakey.core.feedback.FeedbackEvent.TOGGLE_OFF else dev.omakey.core.feedback.FeedbackEvent.TOGGLE_ON); viewModel.toggleIncognito()
         }
         dev.omakey.core.layout.QuickTileId.ONE_HANDED -> QuickTile("One-handed", PhosphorOneHanded, placement.isOneHanded) {
-            feedback.onKeyPress(); viewModel.toggleOneHanded()
+            feedback.play(if (placement.isOneHanded) dev.omakey.core.feedback.FeedbackEvent.TOGGLE_OFF else dev.omakey.core.feedback.FeedbackEvent.TOGGLE_ON); viewModel.toggleOneHanded()
         }
         dev.omakey.core.layout.QuickTileId.FLOATING -> QuickTile("Floating", PhosphorFloating, placement == KeyboardPlacement.FLOATING) {
-            feedback.onKeyPress(); viewModel.setPlacement(KeyboardPlacement.FLOATING)
+            feedback.play(dev.omakey.core.feedback.FeedbackEvent.TOGGLE_ON); viewModel.setPlacement(KeyboardPlacement.FLOATING)
         }
         dev.omakey.core.layout.QuickTileId.RESIZE -> QuickTile("Resize", PhosphorResize, false, toggle = false) {
-            feedback.onKeyPress(); viewModel.setResizing(true)
+            feedback.play(dev.omakey.core.feedback.FeedbackEvent.PANEL_OPEN); viewModel.setResizing(true)
         }
         // Highlighted while Grid is on; tapping flips between the two layout styles.
         dev.omakey.core.layout.QuickTileId.GRID -> QuickTile("Grid layout", PhosphorGrid, isGrid) {
-            feedback.onKeyPress(); viewModel.toggleLayoutMode()
+            feedback.play(if (isGrid) dev.omakey.core.feedback.FeedbackEvent.TOGGLE_OFF else dev.omakey.core.feedback.FeedbackEvent.TOGGLE_ON); viewModel.toggleLayoutMode()
         }
         // Hides the spacebar row; highlighted while on, tapping again brings it back.
         dev.omakey.core.layout.QuickTileId.COMPACT -> QuickTile("Compact", PhosphorRows, compact) {
-            feedback.onKeyPress(); viewModel.toggleCompactMode()
+            feedback.play(if (compact) dev.omakey.core.feedback.FeedbackEvent.TOGGLE_OFF else dev.omakey.core.feedback.FeedbackEvent.TOGGLE_ON); viewModel.toggleCompactMode()
         }
         // Flips split for this screen size (wide or narrow); from floating or one-handed it docks
         // the keyboard and splits it.
         dev.omakey.core.layout.QuickTileId.SPLIT -> QuickTile("Split", PhosphorSplit, split) {
-            feedback.onKeyPress(); viewModel.toggleSplit(screenWidthDp)
+            feedback.play(if (split) dev.omakey.core.feedback.FeedbackEvent.TOGGLE_OFF else dev.omakey.core.feedback.FeedbackEvent.TOGGLE_ON); viewModel.toggleSplit(screenWidthDp)
         }
         dev.omakey.core.layout.QuickTileId.THEME -> QuickTile("Theme", PhosphorPalette, false, toggle = false) {
-            feedback.onKeyPress(); viewModel.cycleTheme()
+            feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION); viewModel.cycleTheme()
         }
         dev.omakey.core.layout.QuickTileId.SETTINGS -> QuickTile("Settings", PhosphorGear, false, toggle = false) {
-            feedback.onKeyPress(); viewModel.closeQuickAccess(); onOpenSettings()
+            feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION); viewModel.closeQuickAccess(); onOpenSettings()
         }
         // Only with a choice to make.
         dev.omakey.core.layout.QuickTileId.LANGUAGE -> if (languageCount > 1) {
-            QuickTile("Language", PhosphorGlobe, false, toggle = false) { feedback.onKeyPress(); viewModel.openLanguagePicker(fromQuickAccess = true) }
+            QuickTile("Language", PhosphorGlobe, false, toggle = false) { feedback.play(dev.omakey.core.feedback.FeedbackEvent.PANEL_OPEN); viewModel.openLanguagePicker(fromQuickAccess = true) }
         } else null
         dev.omakey.core.layout.QuickTileId.AUTOCORRECT -> QuickTile("Autocorrect", dev.omakey.core.icons.OmakeyIcons.Check, autocorrectOn) {
-            feedback.onKeyPress(); viewModel.toggleAutocorrect()
+            feedback.play(if (autocorrectOn) dev.omakey.core.feedback.FeedbackEvent.TOGGLE_OFF else dev.omakey.core.feedback.FeedbackEvent.TOGGLE_ON); viewModel.toggleAutocorrect()
         }
         dev.omakey.core.layout.QuickTileId.CLIPBOARD -> QuickTile("Clipboard", dev.omakey.core.icons.OmakeyIcons.Clipboard, false, toggle = false) {
-            feedback.onKeyPress(); viewModel.selectExtension("builtin.clipboard")
+            feedback.play(dev.omakey.core.feedback.FeedbackEvent.PANEL_OPEN); viewModel.selectExtension("builtin.clipboard")
         }
         dev.omakey.core.layout.QuickTileId.EMOJI -> QuickTile("Emoji", dev.omakey.core.icons.OmakeyIcons.Emoji, false, toggle = false) {
-            feedback.onKeyPress(); viewModel.selectExtension("builtin.emoji")
+            feedback.play(dev.omakey.core.feedback.FeedbackEvent.PANEL_OPEN); viewModel.selectExtension("builtin.emoji")
         }
     }
     val tiles = chosen.shown.mapNotNull(::tileFor)
@@ -380,18 +380,18 @@ internal fun LanguagePickerPanel(
 ) {
     val languageTiles = languages.map { language ->
         QuickTile(language.nativeName, PhosphorGlobe, language.id == activeLanguageId, badge = dev.omakey.core.locale.flagEmoji(language.id) ?: language.id.substringBefore('_').take(2).uppercase()) {
-            feedback.onKeyPress(); viewModel.selectLanguage(language.id)
+            feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION); viewModel.selectLanguage(language.id)
         }
     }
     // The active language's layouts, when it has a choice — French AZERTY/QWERTY, Nepali
     // Romanized/Devanagari — so switching layout doesn't mean a trip to Settings.
     val layoutTiles = languages.firstOrNull { it.id == activeLanguageId }?.layouts.orEmpty().map { (id, name) ->
         QuickTile(name, PhosphorKeyboard, id == activeLayoutId) {
-            feedback.onKeyPress(); viewModel.chooseLayout(id)
+            feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION); viewModel.chooseLayout(id)
         }
     }
     val tiles = languageTiles + layoutTiles + QuickTile("Add languages", PhosphorGear, false, toggle = false) {
-        feedback.onKeyPress(); viewModel.closeLanguagePicker(); onOpenSettings()
+        feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION); viewModel.closeLanguagePicker(); onOpenSettings()
     }
     TilePanel(
         title = "Language",
@@ -448,7 +448,7 @@ private fun TilePanel(
                 Modifier
                     .size(44.dp)
                     .clip(androidx.compose.foundation.shape.CircleShape)
-                    .clickable(onClickLabel = closeDescription) { feedback.onKeyPress(); onClose() }
+                    .clickable(onClickLabel = closeDescription) { feedback.play(dev.omakey.core.feedback.FeedbackEvent.PANEL_CLOSE); onClose() }
                     .semantics { contentDescription = closeDescription },
                 contentAlignment = Alignment.Center,
             ) {
@@ -582,7 +582,7 @@ internal fun OneHandedGutter(
                 Modifier
                     .padding(vertical = 2.dp)
                     .size(48.dp)
-                    .clickable(interactionSource = interactionSource, indication = null) { feedback.onKeyPress(); action() }
+                    .clickable(interactionSource = interactionSource, indication = null) { feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION); action() }
                     .semantics { contentDescription = description }
                     .padding(4.dp)
                     .background(

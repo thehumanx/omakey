@@ -48,7 +48,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.sp
-import dev.omakey.app.keyboard.SoundCatalog
 import dev.omakey.app.keyboard.VibratorKeyboardFeedback
 import dev.omakey.app.keyboard.ui.FontCatalog
 import dev.omakey.core.emoji.EmojiSkinTone
@@ -709,7 +708,7 @@ internal fun FeedbackSettingsSection(preferences: HapticSoundPreferences, feedba
             description = null,
             value = settings.hapticStrength,
             onValueChange = preferences::setHapticStrength,
-            onValueChangeFinished = { feedback.onKeyPress() },
+            onValueChangeFinished = { feedback.play(dev.omakey.core.feedback.FeedbackEvent.LETTER) },
             range = HapticSoundSettings.MIN_HAPTIC_STRENGTH..HapticSoundSettings.MAX_HAPTIC_STRENGTH,
             low = "Light",
             high = "Strong",
@@ -727,7 +726,7 @@ internal fun FeedbackSettingsSection(preferences: HapticSoundPreferences, feedba
             description = null,
             value = settings.soundVolume,
             onValueChange = preferences::setSoundVolume,
-            onValueChangeFinished = { feedback.onKeyPress() },
+            onValueChangeFinished = { feedback.play(dev.omakey.core.feedback.FeedbackEvent.LETTER) },
             range = HapticSoundSettings.MIN_SOUND_VOLUME..HapticSoundSettings.MAX_SOUND_VOLUME,
             low = "Quiet",
             high = "Loud",
@@ -741,13 +740,16 @@ internal fun FeedbackSettingsSection(preferences: HapticSoundPreferences, feedba
 private fun SoundChoicePicker(preferences: HapticSoundPreferences, currentChoice: String, feedback: VibratorKeyboardFeedback) {
     SettingBlock {
         SettingText("Sound", "Tap one to hear it.")
-        SoundCatalog.displayNames.forEach { (id, name) ->
-            val selected = id == currentChoice
+        val current = dev.omakey.core.feedback.SoundPacks.resolve(currentChoice, feedback.availablePacks().map { it.id }.toSet()).id
+        feedback.availablePacks().forEach { pack ->
+            val id = pack.id
+            val name = pack.displayName
+            val selected = id == current
             ChoiceTile(
                 selected = selected,
                 onClick = {
                     preferences.setSoundChoice(id)
-                    feedback.onKeyPress()
+                    feedback.preview(id, dev.omakey.core.feedback.FeedbackEvent.LETTER)
                 },
                 modifier = Modifier.fillMaxWidth(),
             ) {
