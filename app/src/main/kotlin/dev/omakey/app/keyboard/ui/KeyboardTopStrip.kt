@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -121,11 +122,14 @@ internal fun TopStrip(
         androidx.compose.runtime.LaunchedEffect(pagerState.currentPage) {
             currentPages.getOrNull(pagerState.currentPage)?.let(viewModel::selectTopStripTab)
         }
-        // A soft detent when a swipe lands on a new page; the first settle is just the strip
-        // appearing, not a page turn.
-        val settledOnce = androidx.compose.runtime.remember { booleanArrayOf(false) }
+        // A soft detent when the user's swipe lands on a new page. Only after a drag: the strip
+        // also turns pages by itself (a new field snaps back to suggestions), silently.
+        val dragged by pagerState.interactionSource.collectIsDraggedAsState()
+        val userTurned = androidx.compose.runtime.remember { booleanArrayOf(false) }
+        if (dragged) userTurned[0] = true
         androidx.compose.runtime.LaunchedEffect(pagerState.settledPage) {
-            if (settledOnce[0]) feedback.play(dev.omakey.core.feedback.FeedbackEvent.PAGE_SWIPE) else settledOnce[0] = true
+            if (userTurned[0]) feedback.play(dev.omakey.core.feedback.FeedbackEvent.PAGE_SWIPE)
+            userTurned[0] = false
         }
         androidx.compose.runtime.LaunchedEffect(uiState.topStripTab, pages) {
             val target = tabToPage(pages, uiState.topStripTab)

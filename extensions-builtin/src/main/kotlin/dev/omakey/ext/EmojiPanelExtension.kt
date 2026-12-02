@@ -436,12 +436,13 @@ class EmojiPanelExtension : OmakeyExtension {
                                 awaitEachGesture {
                                     awaitFirstDown()
                                     isPressed = true
-                                    host.typingFeedback()
+                                    host.backspaceFeedback()
                                     var more = host.deleteBackward()
                                     val repeat = repeatScope.launch {
                                         delay(BACKSPACE_REPEAT_DELAY_MS)
+                                        var repeats = 0
                                         while (more) {
-                                            host.typingFeedback()
+                                            host.backspaceFeedback(repeat = ++repeats)
                                             more = host.deleteBackward()
                                             delay(BACKSPACE_REPEAT_INTERVAL_MS)
                                         }

@@ -292,6 +292,9 @@ internal fun KeyGrid(
 
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
+                            // A new gesture starts with every finger up: drop any whose lift
+                            // the last gesture never saw.
+                            touchPlan.forgetAll()
                             val downTime = System.currentTimeMillis()
                             onPressedKeyChange(keyEntryAt(down.position.x, down.position.y))
                             machine.onTouch(TouchSample(down.position.x, down.position.y, downTime, TouchAction.DOWN))
@@ -462,6 +465,7 @@ internal fun KeyGrid(
                                                 // a tap — finalize it as one right now, before this
                                                 // key, so commit order matches press order.
                                                 if (machine.isPendingTap()) {
+                                                    touchPlan.resolvedTap(down.id.value)
                                                     longPressJob.cancel()
                                                     onPressedKeyChange(null)
                                                     val primaryPosition = event.changes.firstOrNull { it.id == down.id }?.position
@@ -489,7 +493,7 @@ internal fun KeyGrid(
                                 // A rolled-over finger lifting: its release, if it was a plain tap.
                                 event.changes.forEach { other ->
                                     if (other.id != down.id && (other.previousPressed && !other.pressed) &&
-                                        touchPlan.up(other.id.value, cancelled = other.isConsumed) != null
+                                        touchPlan.up(other.id.value, cancelled = other.isConsumed, tapResolved = true) != null
                                     ) {
                                         feedback.onKeyUp()
                                     }
@@ -519,7 +523,7 @@ internal fun KeyGrid(
                                         trackpadShown = false
                                         trackpadOnPill = false
                                         trackpadSelectedAll = false
-                                        touchPlan.up(down.id.value, cancelled = true)
+                                        touchPlan.up(down.id.value, cancelled = true, tapResolved = false)
                                         settled = true
                                     } else if (dragState != null) {
                                         // Commits whichever option is selected: the one the finger
@@ -534,7 +538,7 @@ internal fun KeyGrid(
                                         }
                                         accentDragState = null
                                         machine.onTouch(TouchSample(change.position.x, change.position.y, now, TouchAction.UP))
-                                        touchPlan.up(down.id.value, cancelled = true)
+                                        touchPlan.up(down.id.value, cancelled = true, tapResolved = false)
                                         settled = true
                                     } else {
                                         val gestureEvent = machine.onTouch(
@@ -547,8 +551,12 @@ internal fun KeyGrid(
                                         )
                                         // A release only for a plain tap; a held key that typed
                                         // its letter, a too-long press, a cancel stay quiet.
-                                        val tapped = gestureEvent is GestureEvent.KeyTap && !change.isConsumed
-                                        if (touchPlan.up(down.id.value, cancelled = !tapped) != null) feedback.onKeyUp()
+                                        val released = touchPlan.up(
+                                            down.id.value,
+                                            cancelled = change.isConsumed,
+                                            tapResolved = gestureEvent is GestureEvent.KeyTap,
+                                        )
+                                        if (released != null) feedback.onKeyUp()
                                         settled = true
                                     }
                                 } else if (cursorDragActive) {
@@ -675,8 +683,9 @@ internal fun KeyGrid(
                                             delay(400)
                                             // Stops once there is nothing left to delete, so it
                                             // doesn't keep vibrating at an empty field.
+                                            var repeats = 0
                                             while (isActive && viewModel.canDeleteBackward()) {
-                                                feedback.play(FeedbackEvent.SWIPE_DELETE)
+                                                feedback.play(FeedbackEvent.SWIPE_DELETE, repeat = ++repeats)
                                                 onSwipeDeleteTriggeredStable()
                                                 viewModel.onSwipeLeft()
                                                 delay(150)

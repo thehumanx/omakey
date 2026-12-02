@@ -8,6 +8,7 @@ package dev.omakey.core.feedback
  */
 class TouchFeedbackPlan {
     private val releasable = HashMap<Long, Boolean>()
+    private val resolvedEarly = HashSet<Long>()
 
     /** The press event for a key going down, or null for a key that makes no sound (a spacer). */
     fun down(pointerId: Long, code: Int, isCharacter: Boolean): FeedbackEvent? {
@@ -28,8 +29,22 @@ class TouchFeedbackPlan {
         if (pointerId in releasable) releasable[pointerId] = false
     }
 
-    fun up(pointerId: Long, cancelled: Boolean): FeedbackEvent? {
-        val tap = releasable.remove(pointerId) == true
-        return if (tap && !cancelled) FeedbackEvent.RELEASE else null
+    /** This finger was typed as a tap before it lifted (a second finger landed first), so its
+     * real lift no longer resolves as one: it still gets its release. */
+    fun resolvedTap(pointerId: Long) {
+        if (releasable[pointerId] == true) resolvedEarly += pointerId
+    }
+
+    /** [tapResolved]: the lift resolved as a plain tap. */
+    fun up(pointerId: Long, cancelled: Boolean, tapResolved: Boolean): FeedbackEvent? {
+        val releasableTap = releasable.remove(pointerId) == true
+        val early = resolvedEarly.remove(pointerId)
+        return if (releasableTap && !cancelled && (tapResolved || early)) FeedbackEvent.RELEASE else null
+    }
+
+    /** Drops fingers whose lift was never seen (they outlasted the gesture that tracked them). */
+    fun forgetAll() {
+        releasable.clear()
+        resolvedEarly.clear()
     }
 }

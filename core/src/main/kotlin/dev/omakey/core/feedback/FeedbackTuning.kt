@@ -119,9 +119,11 @@ object FeedbackTuning {
         val duration = if (boosted) 35 + (s * 30).toLong() else 20 + (s * 25).toLong()
         val letterFraction = (s * charAmp(c)).coerceIn(MIN_AMPLITUDE_FRACTION, 1f)
         if (!e.isTyping) {
+            // Lighter than a key, but never below the floor where OEM engines swap in their own
+            // tick: at low strengths the interface sits at the floor, as strong as a key at most.
             val fraction = letterFraction * interfaceShape(e).second * repeatFactor(repeat)
-            val amp = (fraction * 255).toInt()
-            return if (amp < MIN_AMPLITUDE) HapticRecipe.None else HapticRecipe.OneShot(20, amp)
+            val amp = (fraction * 255).toInt().coerceIn(MIN_AMPLITUDE, (letterFraction * 255).toInt().coerceAtLeast(MIN_AMPLITUDE))
+            return HapticRecipe.OneShot(20, amp)
         }
         if (e == FeedbackEvent.RELEASE) return HapticRecipe.None // a buzzy motor makes a lift feel cheap
         val factor = when {

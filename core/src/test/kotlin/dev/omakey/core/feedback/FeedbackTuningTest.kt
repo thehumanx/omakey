@@ -83,7 +83,14 @@ class FeedbackTuningTest {
             val letter = felt(FeedbackTuning.haptic(FeedbackEvent.LETTER, c, tier, s, true))
             for (e in interfaceEvents) {
                 val f = felt(FeedbackTuning.haptic(e, c, tier, s, true))
-                assertTrue("$tier $c $s $e: $f vs letter $letter", f <= letter * 0.6f + 1e-4f || f < letter && tier == HapticTier.BASIC)
+                val ok = when (tier) {
+                    HapticTier.RICH -> f <= letter * 0.6f + 1e-4f
+                    // A one-shot can't go below the OEM floor, so at the lowest strengths the
+                    // interface sits at the floor: never stronger than a key.
+                    HapticTier.AMPLITUDE -> f <= maxOf(letter * 0.6f, 63 / 255f) + 1e-4f && f <= letter + 1e-4f
+                    HapticTier.BASIC -> f < letter
+                }
+                assertTrue("$tier $c $s $e: $f vs letter $letter", ok)
             }
         }
     }
@@ -155,5 +162,14 @@ class FeedbackTuningTest {
         assertTrue(levels[1] < levels[0])
         val floor = levels.last() / levels.first()
         assertEquals("floored at -6 dB", 0.501f, floor, 0.01f)
+    }
+
+    @Test
+    fun `interface events still vibrate on amplitude-only motors at the default strength`() {
+        val s = HapticSoundSettings.DEFAULT_HAPTIC_STRENGTH
+        for (c in HapticCharacter.entries) for (e in interfaceEvents) {
+            val r = FeedbackTuning.haptic(e, c, HapticTier.AMPLITUDE, s, soundOn = true)
+            assertTrue("$c $e", r is HapticRecipe.OneShot)
+        }
     }
 }

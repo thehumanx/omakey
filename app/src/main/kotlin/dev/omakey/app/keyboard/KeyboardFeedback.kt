@@ -54,7 +54,13 @@ interface KeyboardFeedback {
  * event feels like on it, and missing primitives fall back one at a time
  * ([FeedbackTuning.fallbackFor]), not the whole phone at once.
  */
-class VibratorKeyboardFeedback(context: Context, private val preferences: HapticSoundPreferences) : KeyboardFeedback {
+class VibratorKeyboardFeedback(
+    context: Context,
+    private val preferences: HapticSoundPreferences,
+    /** Load every pack up front: Settings' shelf, where any pack's preview must play on the
+     * first tap. The keyboard loads only the active pack and the interface family. */
+    preloadAllPacks: Boolean = false,
+) : KeyboardFeedback {
     private val appContext = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
 
@@ -117,6 +123,7 @@ class VibratorKeyboardFeedback(context: Context, private val preferences: Haptic
         requestedPack = currentPack().id
         activePack = ActivePack(requestedPack)
         load(requestedPack)
+        if (preloadAllPacks) manifest.packIds.forEach(::load)
     }
 
     override fun onKeyDown(code: Int, isCharacter: Boolean, column: Int, row: Int) {
@@ -141,11 +148,11 @@ class VibratorKeyboardFeedback(context: Context, private val preferences: Haptic
             val tier = settings.debugForceTier?.takeIf { BuildConfig.DEBUG } ?: deviceTier
             vibrate(FeedbackTuning.haptic(event, pack.haptic, tier, settings.hapticStrength, settings.soundEnabled, repeat), tier)
         }
-        if (settings.soundEnabled) playSound(activePack.playing, event, FeedbackTuning.soundVolume(event, settings.soundVolume, repeat))
+        if (settings.soundEnabled) playSound(activePack.playing, event, FeedbackTuning.soundVolume(event, settings.soundVolume, repeat), repeat)
     }
 
-    /** Plays [event] from [packId] whatever the stored choice is: Settings' shelf preview. Loads
-     * the pack first if needed; a preview tapped before it's loaded plays once it is. */
+    /** Plays [event] from [packId] whatever the stored choice is: Settings' shelf preview. The
+     * Settings instance preloads every pack (`preloadAllPacks`), so the first tap is heard. */
     fun preview(packId: String, event: FeedbackEvent) {
         val settings = preferences.settings.value
         val pack = SoundPacks.resolve(packId, manifest.packIds)
@@ -186,7 +193,7 @@ class VibratorKeyboardFeedback(context: Context, private val preferences: Haptic
         }
     }
 
-    private fun playSound(packId: String, event: FeedbackEvent, volume: Float) {
+    private fun playSound(packId: String, event: FeedbackEvent, volume: Float, repeat: Int = 0) {
         // Silent and vibrate modes mean "no noise from this phone"; a keyboard clicking anyway is
         // the thing people turn those modes on to stop.
         if (audioManager.ringerMode != AudioManager.RINGER_MODE_NORMAL) return
@@ -195,7 +202,7 @@ class VibratorKeyboardFeedback(context: Context, private val preferences: Haptic
         val choice = if (packId == KALIMBA && event == FeedbackEvent.LETTER) {
             picker.kalimba(lastColumn, lastRow, takes.size)
         } else {
-            picker.next(event, takes.size)
+            picker.next(event, takes.size, repeat)
         }
         val sampleId = sampleIds[takes[choice.index]] ?: return
         if (sampleId !in readySampleIds) return

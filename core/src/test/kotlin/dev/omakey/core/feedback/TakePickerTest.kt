@@ -73,4 +73,10 @@ class TakePickerTest {
         active.request("thock") // already loaded: switches at once
         assertEquals("thock", active.playing)
     }
+
+    @Test
+    fun `held repeats keep a steady level so they only ever step down`() {
+        val picker = TakePicker(Random(5))
+        repeat(200) { assertEquals(1f, picker.next(FeedbackEvent.BACKSPACE, 3, repeat = it + 1).gain) }
+    }
 }

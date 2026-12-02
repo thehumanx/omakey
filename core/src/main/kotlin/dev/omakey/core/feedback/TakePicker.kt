@@ -13,7 +13,9 @@ data class TakeChoice(val index: Int, val rate: Float, val gain: Float)
 class TakePicker(private val random: Random = Random.Default) {
     private val last = IntArray(FeedbackEvent.entries.size) { -1 }
 
-    fun next(event: FeedbackEvent, takeCount: Int): TakeChoice {
+    /** [repeat] > 0 is a held repeat: no level jitter, so its step-down
+     * ([FeedbackTuning.soundVolume]) is never undone by a louder draw. */
+    fun next(event: FeedbackEvent, takeCount: Int, repeat: Int = 0): TakeChoice {
         val index = if (takeCount <= 1) {
             0
         } else {
@@ -24,7 +26,8 @@ class TakePicker(private val random: Random = Random.Default) {
             i
         }
         last[event.ordinal] = index
-        return TakeChoice(index, rate = 1f + random.nextFloat() * 0.06f - 0.03f, gain = jitterGain())
+        val rate = 1f + random.nextFloat() * 0.06f - 0.03f
+        return TakeChoice(index, rate, gain = if (repeat > 0) 1f else jitterGain())
     }
 
     /** Kalimba plays a note per key position, so a word is always the same little phrase and any

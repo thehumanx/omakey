@@ -723,6 +723,7 @@ internal fun ExtensionPanelSlot(
         object : dev.omakey.extapi.ExtensionHost by base {
             override fun keyFeedback() = feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION)
             override fun typingFeedback() = feedback.play(dev.omakey.core.feedback.FeedbackEvent.LETTER)
+            override fun backspaceFeedback(repeat: Int) = feedback.play(dev.omakey.core.feedback.FeedbackEvent.BACKSPACE, repeat)
             override fun closeFeedback() = feedback.play(dev.omakey.core.feedback.FeedbackEvent.PANEL_CLOSE)
         }
     }

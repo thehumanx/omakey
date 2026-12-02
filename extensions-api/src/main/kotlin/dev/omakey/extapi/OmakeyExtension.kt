@@ -107,6 +107,10 @@ interface ExtensionHost {
     /** Feedback for a tap that types (an emoji, a clipboard paste): sounds like a key. */
     fun typingFeedback() = keyFeedback()
 
+    /** Feedback for a backspace the panel handles. [repeat] counts held repeats (1, 2, …), which
+     * get lighter and quieter so a hold never builds into a buzz. */
+    fun backspaceFeedback(repeat: Int = 0) = keyFeedback()
+
     /** Feedback for a panel closing. Call it instead of [keyFeedback] right before [close], so a
      * close is one sound, not a tap and a close. */
     fun closeFeedback() = keyFeedback()

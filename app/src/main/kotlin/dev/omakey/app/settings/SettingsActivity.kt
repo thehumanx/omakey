@@ -117,7 +117,7 @@ class SettingsActivity : ComponentActivity() {
         val emojiSkinTonePreferences = EmojiSkinTonePreferences(applicationContext)
         val topStripPreferences = dev.omakey.app.keyboard.TopStripTabPreferences(applicationContext)
         val updatePreferences = dev.omakey.core.update.UpdatePreferences(applicationContext)
-        val feedback = VibratorKeyboardFeedback(applicationContext, hapticSoundPreferences)
+        val feedback = VibratorKeyboardFeedback(applicationContext, hapticSoundPreferences, preloadAllPacks = true)
         // Each Activity instance owns its own SoundPool; free it with the Activity (rotation
         // recreates it) rather than leaking one per instance.
         lifecycle.addObserver(object : androidx.lifecycle.DefaultLifecycleObserver {
