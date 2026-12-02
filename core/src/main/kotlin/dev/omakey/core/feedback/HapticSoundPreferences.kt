@@ -5,16 +5,14 @@ import android.content.SharedPreferences
 import dev.omakey.core.prefs.PreferenceStore
 import kotlinx.coroutines.flow.StateFlow
 
-/** Stored sound-choice ids. Packs themselves are [SoundPacks]; these four are the ids older
- * versions wrote, kept because install-default pins (`InstallDefaults`) and phones still hold them.
- * [SoundPacks.byId] maps each to its pack. */
+/** The original clicks' stored ids, which are also their pack ids in [SoundPacks]. */
 object SoundChoices {
     const val CRISP = "click_crisp"
     const val DEEP = "click_deep"
     const val SOFT = "click_soft"
     const val CLASSIC = "click_classic"
 
-    const val DEFAULT = SoundPacks.DEFAULT
+    const val DEFAULT = DEEP
 }
 
 data class HapticSoundSettings(

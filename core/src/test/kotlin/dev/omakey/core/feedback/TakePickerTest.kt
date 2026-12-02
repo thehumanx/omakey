@@ -61,17 +61,19 @@ class TakePickerTest {
     }
 
     @Test
-    fun `active pack falls back to previous until loaded`() {
-        val active = ActivePack("thock")
-        active.markLoaded("thock")
+    fun `a newly chosen pack plays only once loaded, never the old one`() {
+        // Reported 2026-12-02: after switching, the previous sound played for a second.
+        val active = ActivePack("click_deep")
+        active.markLoaded("click_deep")
+        assertEquals("click_deep", active.playing)
         active.request("kalimba")
-        assertEquals("thock", active.playing)
+        assertEquals(null, active.playing)
         active.markLoaded("bubble") // not the requested one
-        assertEquals("thock", active.playing)
+        assertEquals(null, active.playing)
         active.markLoaded("kalimba")
         assertEquals("kalimba", active.playing)
-        active.request("thock") // already loaded: switches at once
-        assertEquals("thock", active.playing)
+        active.request("click_deep") // already loaded: switches at once
+        assertEquals("click_deep", active.playing)
     }
 
     @Test

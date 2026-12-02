@@ -717,12 +717,6 @@ internal fun FeedbackSettingsSection(preferences: HapticSoundPreferences, feedba
             low = "Light",
             high = "Strong",
         )
-        // Each sound brings its own vibration, but only while it can be heard: with sounds off,
-        // typing keeps the one tuned click (FeedbackTuning). Said here so nobody wonders why.
-        SettingDescription(
-            if (settings.soundEnabled) "Vibration matches your key sound." else "Turn on key sounds to feel each sound's own vibration.",
-            Modifier.padding(bottom = 12.dp),
-        )
         if (dev.omakey.app.BuildConfig.DEBUG) DebugHapticTierPicker(preferences, settings.debugForceTier, feedback)
     }
     SettingToggle(
@@ -743,23 +737,17 @@ internal fun FeedbackSettingsSection(preferences: HapticSoundPreferences, feedba
             high = "Loud",
         )
     }
-    // Stays with sounds off: choosing one then sets what you'll hear (and feel) once they're on.
-    SoundPackShelf(preferences, settings.soundChoice, feedback)
+    if (settings.soundEnabled) SoundPackShelf(preferences, settings.soundChoice, feedback)
 }
 
-/**
- * The shelf: finished sound packs, in two groups. Tapping one picks it and plays a short typed
- * phrase in it (a few letters, a space, a backspace, Enter, each with its vibration): a single
- * click can't tell you whether a keyboard feels right; a phrase can.
- */
+/** The shelf: finished sound packs, in two groups. Tapping one just picks it, silently (the
+ * developer asked for no preview, 2026-12-02); you hear it by typing. */
 @Composable
 private fun SoundPackShelf(preferences: HapticSoundPreferences, currentChoice: String, feedback: VibratorKeyboardFeedback) {
     val packs = feedback.availablePacks()
     val current = SoundPacks.resolve(currentChoice, packs.map { it.id }.toSet()).id
-    val scope = rememberCoroutineScope()
-    var phrase by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     SettingBlock(rememberSettingHighlight(SettingKey.SOUND_PACK)) {
-        SettingText(SettingKey.SOUND_PACK.title, "Tap one to hear it.")
+        SettingText(SettingKey.SOUND_PACK.title, "Pick one, then type to hear it.")
         for (group in PackGroup.entries) {
             val inGroup = packs.filter { it.group == group }
             if (inGroup.isEmpty()) continue
@@ -775,11 +763,7 @@ private fun SoundPackShelf(preferences: HapticSoundPreferences, currentChoice: S
                         val selected = pack.id == current
                         ChoiceTile(
                             selected = selected,
-                            onClick = {
-                                preferences.setSoundChoice(pack.id)
-                                phrase?.cancel()
-                                phrase = scope.launch { playPreviewPhrase(feedback, pack.id) }
-                            },
+                            onClick = { preferences.setSoundChoice(pack.id) },
                             modifier = Modifier.weight(1f),
                             label = pack.displayName,
                         ) {
@@ -802,41 +786,15 @@ private fun SoundPackShelf(preferences: HapticSoundPreferences, currentChoice: S
     }
 }
 
-/** The preview phrase's timing, in ms from the tap: typed at an easy pace. */
-private val PREVIEW_PHRASE: List<Pair<Long, FeedbackEvent>> = listOf(
-    0L to FeedbackEvent.LETTER, 110L to FeedbackEvent.LETTER, 230L to FeedbackEvent.LETTER,
-    330L to FeedbackEvent.LETTER, 450L to FeedbackEvent.LETTER, 600L to FeedbackEvent.SPACE,
-    720L to FeedbackEvent.LETTER, 830L to FeedbackEvent.LETTER, 950L to FeedbackEvent.LETTER,
-    1100L to FeedbackEvent.BACKSPACE, 1300L to FeedbackEvent.ENTER,
-)
-
-/** Kalimba's notes for the phrase's letters (columns): a little tune rather than one note. */
-private val PREVIEW_COLUMNS = listOf(0, 2, 4, 7, 5, 3, 6, 8, 9)
-
-private suspend fun playPreviewPhrase(feedback: VibratorKeyboardFeedback, packId: String) {
-    val release = feedback.hasRelease(packId)
-    var now = 0L
-    var letter = 0
-    for ((at, event) in PREVIEW_PHRASE) {
-        kotlinx.coroutines.delay(at - now)
-        now = at
-        val column = if (event == FeedbackEvent.LETTER) PREVIEW_COLUMNS[letter++ % PREVIEW_COLUMNS.size] else 0
-        feedback.preview(packId, event, column)
-        if (release && event == FeedbackEvent.LETTER) {
-            kotlinx.coroutines.delay(RELEASE_AFTER_MS)
-            now += RELEASE_AFTER_MS
-            feedback.preview(packId, FeedbackEvent.RELEASE)
-        }
-    }
-}
-
-private const val RELEASE_AFTER_MS = 70L
-
-/** Debug builds only: feel the budget-phone haptic tiers on this phone. */
+/** Debug builds only: make this phone's motor act like a simpler one, to tune what cheaper
+ * phones feel. Auto is this phone as it really is. */
 @Composable
 private fun DebugHapticTierPicker(preferences: HapticSoundPreferences, current: HapticTier?, feedback: VibratorKeyboardFeedback) {
     SettingBlock {
-        SettingText("Force haptic tier (debug)", "Feel how a phone with a simpler motor would.")
+        SettingText(
+            "Vibration motor (debug builds only)",
+            "Auto is this phone. Rich, Amplitude and Basic imitate a high-end, a mid-range and a basic motor, so you can feel what cheaper phones get.",
+        )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf<HapticTier?>(null, HapticTier.RICH, HapticTier.AMPLITUDE, HapticTier.BASIC).forEach { tier ->
                 val name = tier?.name?.lowercase()?.replaceFirstChar { it.uppercase() } ?: "Auto"

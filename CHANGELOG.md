@@ -6,24 +6,22 @@ All notable changes to omakey are documented here. Format loosely follows
 ## [Unreleased]
 
 ### Changed
-- **Key sounds are now sound packs.** Pick one and it covers everything: letters, the space bar
-  and Enter (which sound bigger), backspace, swipes, and the keyboard's own panels and switches.
-  No two presses sound exactly alike, the way no two strokes on a real key do. The packs are
-  Thock, Creamy, Clack, Clicky and Typewriter, plus Kalimba (every key a note, always in tune),
-  Raindrop, Bubble, Retro and Pencil just for fun.
-- **The click comes when you press, not when you lift.** Key sounds and vibration now land the
-  moment your finger touches the key, like a real keyboard. Recorded boards also make a soft
-  sound when you let go.
-- **Vibration matches the sound you pick** while key sounds are on: a soft low tick for Thock, a
-  sharp click for Clack, a double click for Clicky. With key sounds off, vibration feels exactly
-  as before.
-- **Opening and closing panels, quick settings toggles and page swipes** have their own quieter
-  sounds and lighter ticks, so you can tell them apart from typing without looking. A held
-  backspace gets gentler as it goes instead of buzzing.
+- **Key sounds land on the touch.** The click now plays the moment your finger touches a key, not
+  when you lift it. The clicks themselves were trimmed too: Deep and Crisp had a sliver of silence
+  before the click that you could feel as lag.
+- **Cleaner, more natural clicks.** Deep, Crisp, Soft and Classic fade out cleanly instead of
+  ending on a hiss, all play at the same loudness, and no two presses sound exactly alike. Space,
+  Enter and Backspace sound like the bigger keys they are.
+- **Every part of the keyboard has its own sound.** Opening and closing panels, quick settings
+  toggles (on and off sound different), page swipes and cursor moves get their own quieter sounds,
+  so you can tell them from typing without looking. A held backspace gets gentler as it goes
+  instead of buzzing.
+- **Three new sounds just for fun:** Kalimba (every key a note, always in tune), Bubble and Pencil.
 
-### Removed
-- The old Crisp, Deep, Soft and Classic clicks. If you had one chosen, you get the closest new
-  pack: Deep becomes Thock, Soft becomes Creamy, Crisp and Classic become Clack.
+### Fixed
+- **Vibration works when your phone's touch feedback is off.** Android was silently dropping the
+  keyboard's vibration whenever the phone's own touch feedback setting was off. omakey's own
+  Vibration switch now decides.
 
 ## [6.1.0] — 2026-12-01
 

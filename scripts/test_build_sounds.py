@@ -57,7 +57,7 @@ from build_sounds import decode  # noqa: E402
 
 TYPING = ["letter", "space", "enter", "backspace", "modifier", "swipe", "swipe_delete"]
 INTERFACE = ["panel_open", "panel_close", "page_swipe", "toggle_on", "toggle_off", "action", "cursor_step", "variant_pick"]
-SYNTH_PACKS = {"kalimba", "raindrop", "bubble", "retro"}
+SYNTH_PACKS = {"kalimba", "bubble", "pencil"}
 # C major pentatonic, two octaves from C5.
 PENTATONIC_HZ = [523.25 * 2 ** (s / 12) for s in (0, 2, 4, 7, 9, 12, 14, 16, 19, 21)]
 
@@ -159,61 +159,49 @@ def test_total_asset_size_under_budget(built):
     assert size <= 2_500_000, size
 
 
-# ---- Task 4 (developer, 2026-12-02: generate the keyboard packs, no recordings) ----------------
+# ---- The original clicks, re-cut (developer, 2026-12-02: synthesized boards rejected) ----------
 
-KEYBOARD_PACKS = ["thock", "creamy", "clack", "clicky", "typewriter"]
+LEGACY = ["click_deep", "click_crisp", "click_soft", "click_classic"]
 
 
 def _mean_centroid(built, pid, event="letter"):
     return float(np.mean([_centroid(_audio(built, r)) for r in _pack(built, pid)["takes"][event]]))
 
 
-def test_keyboard_and_pencil_packs_are_built(built):
-    assert set(KEYBOARD_PACKS + ["pencil"]) <= {p["id"] for p in built["packs"]}
+def test_original_clicks_are_back(built):
+    ids = [p["id"] for p in built["packs"]]
+    assert ids == LEGACY + ["kalimba", "bubble", "pencil"], ids
 
 
-def test_keyboard_packs_have_release_takes(built):
-    for pid in KEYBOARD_PACKS:
-        pack = _pack(built, pid)
-        assert len(pack["takes"].get("release", [])) >= 2, pid
-        letter = measured_lufs(_audio(built, pack["takes"]["letter"][0]))
-        for r in pack["takes"]["release"]:
-            assert measured_lufs(_audio(built, r)) <= letter - 7.0, (pid, r)
+def test_clicks_start_on_the_touch(built):
+    # The old clips had up to 26 ms of dead air before the click: felt as lag.
+    for pid in LEGACY:
+        for files in _pack(built, pid)["takes"].values():
+            for r in files:
+                x = np.abs(_audio(built, r))
+                onset_ms = np.argmax(x > 0.1 * x.max()) / 44.1
+                assert onset_ms <= 3.0, (r, onset_ms)
 
 
-def test_fun_packs_have_no_release(built):
-    for pid in ["kalimba", "raindrop", "bubble", "retro", "pencil"]:
-        assert "release" not in _pack(built, pid)["takes"], pid
+def test_clicks_fade_out_instead_of_cutting_off(built):
+    # The old clips ended on audible hiss (-23 to -38 dB) instead of silence.
+    for pid in LEGACY:
+        for r in _pack(built, pid)["takes"]["letter"]:
+            tail = _audio(built, r)[-int(0.005 * 44100):]
+            assert 20 * np.log10(np.sqrt(np.mean(tail ** 2)) + 1e-9) <= -50, r
 
 
-def test_thock_is_darker_than_creamy_which_is_darker_than_clack(built):
-    t, c, k = (_mean_centroid(built, p) for p in ("thock", "creamy", "clack"))
-    assert t < c < k, (t, c, k)
-
-
-def test_space_is_lower_than_letters_on_keyboards(built):
-    for pid in ["thock", "creamy", "clack", "clicky"]:
+def test_big_keys_sound_lower_than_letters(built):
+    for pid in LEGACY:
         assert _mean_centroid(built, pid, "space") < _mean_centroid(built, pid, "letter"), pid
 
 
-def test_clicky_has_a_click_before_bottom_out(built):
-    # Two distinct transients within the first 15 ms: the click jacket, then the bottom-out.
-    for r in _pack(built, "clicky")["takes"]["letter"]:
-        x = np.abs(_audio(built, r)[: int(0.015 * 44100)])
-        env = np.convolve(x, np.ones(22) / 22, mode="same")
-        peaks = [i for i in range(1, len(env) - 1) if env[i] > env[i - 1] and env[i] >= env[i + 1] and env[i] > 0.35 * env.max()]
-        spread = (max(peaks) - min(peaks)) / 44.1 if peaks else 0
-        assert spread >= 3, f"{r}: transients only {spread:.1f} ms apart"
-
-
-def test_typewriter_enter_rings_a_bell(built):
-    for r in _pack(built, "typewriter")["takes"]["enter"]:
-        x = _audio(built, r)
-        tail = x[int(0.12 * 44100): int(0.3 * 44100)]
-        assert abs(_dominant_hz(tail) - 2093) < 60, (r, _dominant_hz(tail))
+def test_no_pack_has_a_release_yet(built):
+    for pack in built["packs"]:
+        assert "release" not in pack["takes"], pack["id"]
 
 
 def test_pencil_is_nearly_silent(built):
     pencil = measured_lufs(_audio(built, _pack(built, "pencil")["takes"]["letter"][0]))
-    thock = measured_lufs(_audio(built, _pack(built, "thock")["takes"]["letter"][0]))
-    assert pencil <= thock - 8, (pencil, thock)
+    deep = measured_lufs(_audio(built, _pack(built, "click_deep")["takes"]["letter"][0]))
+    assert pencil <= deep - 8, (pencil, deep)

@@ -71,7 +71,7 @@ class InstallDefaultsTest {
         val sound = dev.omakey.core.feedback.HapticSoundSettings()
         assertEquals(true, sound.soundEnabled)
         assertEquals(0.5f, sound.soundVolume)
-        assertEquals(dev.omakey.core.feedback.SoundPacks.DEFAULT, sound.soundChoice)
+        assertEquals(dev.omakey.core.feedback.SoundChoices.DEEP, sound.soundChoice)
         assertEquals(dev.omakey.core.theme.FontChoices.FIGTREE_BOLD, dev.omakey.core.theme.FontPreferences.DEFAULT_FONT)
     }
 

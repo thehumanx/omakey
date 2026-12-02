@@ -104,7 +104,7 @@ class SettingsIndexTest {
 
     @Test
     fun `settings search finds key sound shelf by pack name`() {
-        for (name in listOf("thock", "kalimba", "typewriter", "retro", "sound pack")) {
+        for (name in listOf("deep", "crisp", "kalimba", "pencil", "sound pack")) {
             assertEquals(name, SettingKey.SOUND_PACK, search.search(name).first().id)
         }
     }

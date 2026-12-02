@@ -27,25 +27,25 @@ data class SoundPack(
  */
 object SoundPacks {
     val all: List<SoundPack> = listOf(
-        SoundPack("thock", "Thock", PackGroup.KEYBOARDS, HapticCharacter.SOFT_LOW, hasRelease = true, blurb = "Deep and muffled"),
-        SoundPack("creamy", "Creamy", PackGroup.KEYBOARDS, HapticCharacter.SOFT, hasRelease = true, blurb = "Smooth and soft"),
-        SoundPack("clack", "Clack", PackGroup.KEYBOARDS, HapticCharacter.SHARP, hasRelease = true, blurb = "Bright and crisp"),
-        SoundPack("clicky", "Clicky", PackGroup.KEYBOARDS, HapticCharacter.DOUBLE, hasRelease = true, blurb = "A tactile click"),
-        SoundPack("typewriter", "Typewriter", PackGroup.KEYBOARDS, HapticCharacter.HEAVY, hasRelease = true, blurb = "Vintage, with a bell"),
-        SoundPack("kalimba", "Kalimba", PackGroup.FUN, HapticCharacter.SOFT, hasRelease = false, blurb = "Every key a note"),
-        SoundPack("raindrop", "Raindrop", PackGroup.FUN, HapticCharacter.LIGHTEST, hasRelease = false, blurb = "Drops on glass"),
-        SoundPack("bubble", "Bubble", PackGroup.FUN, HapticCharacter.QUICK, hasRelease = false, blurb = "Soft pops"),
-        SoundPack("retro", "Retro", PackGroup.FUN, HapticCharacter.SHARP, hasRelease = false, blurb = "8-bit blips"),
-        SoundPack("pencil", "Pencil", PackGroup.FUN, HapticCharacter.LIGHTEST, hasRelease = false, blurb = "Nearly silent"),
+        // The original clicks, back under their own ids (developer, 2026-12-02, after the
+        // synthesized boards were rejected): real recordings, re-cut by scripts/build_sounds.py.
+        SoundPack(SoundChoices.DEEP, "Deep", PackGroup.KEYBOARDS, HapticCharacter.DEFAULT_CLICK, hasRelease = false, blurb = "Full and rounded"),
+        SoundPack(SoundChoices.CRISP, "Crisp", PackGroup.KEYBOARDS, HapticCharacter.DEFAULT_CLICK, hasRelease = false, blurb = "Bright and snappy"),
+        SoundPack(SoundChoices.SOFT, "Soft", PackGroup.KEYBOARDS, HapticCharacter.DEFAULT_CLICK, hasRelease = false, blurb = "Quiet and muted"),
+        SoundPack(SoundChoices.CLASSIC, "Classic", PackGroup.KEYBOARDS, HapticCharacter.DEFAULT_CLICK, hasRelease = false, blurb = "The first omakey click"),
+        SoundPack("kalimba", "Kalimba", PackGroup.FUN, HapticCharacter.DEFAULT_CLICK, hasRelease = false, blurb = "Every key a note"),
+        SoundPack("bubble", "Bubble", PackGroup.FUN, HapticCharacter.DEFAULT_CLICK, hasRelease = false, blurb = "Soft pops"),
+        SoundPack("pencil", "Pencil", PackGroup.FUN, HapticCharacter.DEFAULT_CLICK, hasRelease = false, blurb = "Nearly silent"),
     )
 
-    const val DEFAULT = "thock"
+    const val DEFAULT = SoundChoices.DEEP
 
+    // Ids only the 2026-12-02 test build of the synthesized boards stored; unknown ones (retro…)
+    // fall to DEFAULT.
     private val legacy = mapOf(
-        "click_crisp" to "clack",
-        "click_deep" to "thock",
-        "click_soft" to "creamy",
-        "click_classic" to "clack",
+        "thock" to SoundChoices.DEEP,
+        "creamy" to SoundChoices.SOFT,
+        "clack" to SoundChoices.CRISP,
     )
 
     private val byIdMap = all.associateBy { it.id }

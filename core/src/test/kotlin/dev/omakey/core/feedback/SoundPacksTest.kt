@@ -11,22 +11,28 @@ class SoundPacksTest {
 
     @Test
     fun `legacy ids map to packs`() {
-        assertEquals("clack", SoundPacks.byId("click_crisp").id)
-        assertEquals("thock", SoundPacks.byId("click_deep").id)
-        assertEquals("creamy", SoundPacks.byId("click_soft").id)
-        assertEquals("clack", SoundPacks.byId("click_classic").id)
-        assertEquals("thock", SoundPacks.byId("nonsense").id)
+        // The original clicks are back under their own ids (developer, 2026-12-02).
+        assertEquals("click_crisp", SoundPacks.byId("click_crisp").id)
+        assertEquals("click_deep", SoundPacks.byId("click_deep").id)
+        assertEquals("click_soft", SoundPacks.byId("click_soft").id)
+        assertEquals("click_classic", SoundPacks.byId("click_classic").id)
+        assertEquals("click_deep", SoundPacks.DEFAULT)
+        assertEquals("click_deep", SoundPacks.byId("nonsense").id)
         assertEquals("kalimba", SoundPacks.byId("kalimba").id)
-        assertEquals("thock", SoundPacks.DEFAULT)
+        // Ids only the 2026-12-02 test build stored.
+        assertEquals("click_deep", SoundPacks.byId("thock").id)
+        assertEquals("click_soft", SoundPacks.byId("creamy").id)
+        assertEquals("click_crisp", SoundPacks.byId("clack").id)
+        assertEquals("click_deep", SoundPacks.byId("retro").id)
     }
 
     @Test
     fun `a pack missing from the manifest resolves to a present keyboards pack, else any present pack`() {
-        val keyboardsPresent = setOf("creamy", "kalimba")
-        assertEquals("creamy", SoundPacks.resolve("click_deep", keyboardsPresent).id)
+        val keyboardsPresent = setOf("click_soft", "kalimba")
+        assertEquals("click_soft", SoundPacks.resolve("click_deep", keyboardsPresent).id)
         val onlyFun = setOf("bubble", "kalimba")
         // Shelf order among present packs: kalimba comes before bubble.
-        assertEquals("kalimba", SoundPacks.resolve("thock", onlyFun).id)
+        assertEquals("kalimba", SoundPacks.resolve("click_deep", onlyFun).id)
         assertEquals("bubble", SoundPacks.resolve("bubble", onlyFun).id)
     }
 
@@ -60,7 +66,7 @@ class SoundPacksTest {
         assertEquals(ids.size, ids.toSet().size)
         assertTrue(SoundPacks.all.any { it.group == PackGroup.KEYBOARDS })
         assertTrue(SoundPacks.all.any { it.group == PackGroup.FUN })
-        assertEquals(10, SoundPacks.all.size)
+        assertEquals(listOf("click_deep", "click_crisp", "click_soft", "click_classic", "kalimba", "bubble", "pencil"), ids)
     }
 
     @Test

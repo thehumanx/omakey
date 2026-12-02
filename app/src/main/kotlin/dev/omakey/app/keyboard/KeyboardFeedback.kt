@@ -11,6 +11,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.util.Log
+import kotlinx.coroutines.launch
 import dev.omakey.app.BuildConfig
 import dev.omakey.core.feedback.ActivePack
 import dev.omakey.core.feedback.FeedbackEvent
@@ -54,15 +55,10 @@ interface KeyboardFeedback {
  * event feels like on it, and missing primitives fall back one at a time
  * ([FeedbackTuning.fallbackFor]), not the whole phone at once.
  */
-class VibratorKeyboardFeedback(
-    context: Context,
-    private val preferences: HapticSoundPreferences,
-    /** Load every pack up front: Settings' shelf, where any pack's preview must play on the
-     * first tap. The keyboard loads only the active pack and the interface family. */
-    preloadAllPacks: Boolean = false,
-) : KeyboardFeedback {
+class VibratorKeyboardFeedback(context: Context, private val preferences: HapticSoundPreferences) : KeyboardFeedback {
     private val appContext = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main.immediate)
 
     private val vibrator: Vibrator by lazy {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -123,7 +119,9 @@ class VibratorKeyboardFeedback(
         requestedPack = currentPack().id
         activePack = ActivePack(requestedPack)
         load(requestedPack)
-        if (preloadAllPacks) manifest.packIds.forEach(::load)
+        // Load a newly chosen pack the moment it's picked in Settings (the keyboard and Settings
+        // share these preferences), not on the next keystroke, so typing never waits on it.
+        scope.launch { preferences.settings.collect { switchIfChosen() } }
     }
 
     override fun onKeyDown(code: Int, isCharacter: Boolean, column: Int, row: Int) {
@@ -138,37 +136,27 @@ class VibratorKeyboardFeedback(
 
     override fun play(event: FeedbackEvent, repeat: Int) {
         val settings = preferences.settings.value
+        val pack = switchIfChosen()
+        if (settings.hapticEnabled) {
+            val tier = settings.debugForceTier?.takeIf { BuildConfig.DEBUG } ?: deviceTier
+            vibrate(FeedbackTuning.haptic(event, pack.haptic, tier, settings.hapticStrength, settings.soundEnabled, repeat), tier)
+        }
+        // Nothing while a newly chosen pack is still loading: never the previous pack's sound.
+        val playing = activePack.playing
+        if (settings.soundEnabled && playing != null) {
+            playSound(playing, event, FeedbackTuning.soundVolume(event, settings.soundVolume, repeat), repeat)
+        }
+    }
+
+    private fun switchIfChosen(): SoundPack {
         val pack = currentPack()
         if (pack.id != requestedPack) {
             requestedPack = pack.id
             activePack.request(pack.id)
             load(pack.id)
         }
-        if (settings.hapticEnabled) {
-            val tier = settings.debugForceTier?.takeIf { BuildConfig.DEBUG } ?: deviceTier
-            vibrate(FeedbackTuning.haptic(event, pack.haptic, tier, settings.hapticStrength, settings.soundEnabled, repeat), tier)
-        }
-        if (settings.soundEnabled) playSound(activePack.playing, event, FeedbackTuning.soundVolume(event, settings.soundVolume, repeat), repeat)
+        return pack
     }
-
-    /** Plays [event] from [packId] whatever the stored choice is: Settings' shelf preview. The
-     * Settings instance preloads every pack (`preloadAllPacks`), so the first tap is heard. */
-    fun preview(packId: String, event: FeedbackEvent, column: Int = 0) {
-        lastColumn = column
-        lastRow = 0
-        val settings = preferences.settings.value
-        val pack = SoundPacks.resolve(packId, manifest.packIds)
-        load(pack.id)
-        if (settings.hapticEnabled) {
-            val tier = settings.debugForceTier?.takeIf { BuildConfig.DEBUG } ?: deviceTier
-            vibrate(FeedbackTuning.haptic(event, pack.haptic, tier, settings.hapticStrength, settings.soundEnabled), tier)
-        }
-        if (settings.soundEnabled && (event != FeedbackEvent.RELEASE || pack.hasRelease)) {
-            playSound(pack.id, event, FeedbackTuning.soundVolume(event, settings.soundVolume))
-        }
-    }
-
-    fun hasRelease(packId: String): Boolean = SoundPacks.resolve(packId, manifest.packIds).hasRelease
 
     /** Packs whose audio is in this build, in shelf order. */
     fun availablePacks(): List<SoundPack> = SoundPacks.all.filter { it.id in manifest.packIds }
@@ -241,9 +229,26 @@ class VibratorKeyboardFeedback(
                     )
                 }
             }
-            vibrator.vibrate(effect)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                // Not the default TOUCH usage: Android drops TOUCH vibrations when the phone's own
+                // touch feedback is off, which silenced every keystroke on the developer's phone
+                // (dumpsys vibrator_manager: "usage: TOUCH | ignored_for_settings", 2026-12-02).
+                // A key press is hardware-like feedback, and omakey's own Vibration switch already
+                // decides whether it plays.
+                vibrator.vibrate(effect, hardwareFeedback())
+            } else {
+                vibrator.vibrate(effect)
+            }
         }.onFailure { Log.w(TAG, "vibrate($tier) failed", it) }
     }
+
+    private var hardwareFeedbackAttrs: Any? = null
+
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    private fun hardwareFeedback(): android.os.VibrationAttributes =
+        hardwareFeedbackAttrs as? android.os.VibrationAttributes
+            ?: android.os.VibrationAttributes.createForUsage(android.os.VibrationAttributes.USAGE_HARDWARE_FEEDBACK)
+                .also { hardwareFeedbackAttrs = it }
 
     private val primitiveSupport = HashMap<HapticPrimitive, Int>()
 
@@ -273,6 +278,7 @@ class VibratorKeyboardFeedback(
     /** Frees the SoundPool's decoder and samples. Call when the owner (the keyboard service, the
      * Settings screen) is destroyed; this instance plays nothing afterwards. */
     fun release() {
+        scope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
         main.removeCallbacksAndMessages(null)
         soundPool.release()
     }
@@ -281,6 +287,7 @@ class VibratorKeyboardFeedback(
         const val TAG = "OmakeyFeedback"
         const val MAX_STREAMS = 8
         const val KALIMBA = "kalimba"
+
     }
 }
 

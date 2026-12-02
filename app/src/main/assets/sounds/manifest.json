@@ -2,236 +2,162 @@
  "version": 1,
  "packs": [
   {
-   "id": "thock",
+   "id": "click_deep",
    "takes": {
     "letter": [
-     "thock/letter_0.ogg",
-     "thock/letter_1.ogg",
-     "thock/letter_2.ogg",
-     "thock/letter_3.ogg",
-     "thock/letter_4.ogg",
-     "thock/letter_5.ogg"
+     "click_deep/letter_0.ogg",
+     "click_deep/letter_1.ogg",
+     "click_deep/letter_2.ogg",
+     "click_deep/letter_3.ogg",
+     "click_deep/letter_4.ogg"
     ],
     "space": [
-     "thock/space_0.ogg",
-     "thock/space_1.ogg",
-     "thock/space_2.ogg"
+     "click_deep/space_0.ogg",
+     "click_deep/space_1.ogg",
+     "click_deep/space_2.ogg"
     ],
     "enter": [
-     "thock/enter_0.ogg",
-     "thock/enter_1.ogg",
-     "thock/enter_2.ogg"
+     "click_deep/enter_0.ogg",
+     "click_deep/enter_1.ogg",
+     "click_deep/enter_2.ogg"
     ],
     "backspace": [
-     "thock/backspace_0.ogg",
-     "thock/backspace_1.ogg",
-     "thock/backspace_2.ogg"
+     "click_deep/backspace_0.ogg",
+     "click_deep/backspace_1.ogg",
+     "click_deep/backspace_2.ogg"
     ],
     "modifier": [
-     "thock/modifier_0.ogg",
-     "thock/modifier_1.ogg",
-     "thock/modifier_2.ogg"
-    ],
-    "release": [
-     "thock/release_0.ogg",
-     "thock/release_1.ogg",
-     "thock/release_2.ogg",
-     "thock/release_3.ogg"
+     "click_deep/modifier_0.ogg",
+     "click_deep/modifier_1.ogg",
+     "click_deep/modifier_2.ogg"
     ],
     "swipe": [
-     "thock/swipe_0.ogg",
-     "thock/swipe_1.ogg"
+     "click_deep/swipe_0.ogg",
+     "click_deep/swipe_1.ogg"
     ],
     "swipe_delete": [
-     "thock/swipe_delete_0.ogg",
-     "thock/swipe_delete_1.ogg"
+     "click_deep/swipe_delete_0.ogg",
+     "click_deep/swipe_delete_1.ogg"
     ]
    }
   },
   {
-   "id": "creamy",
+   "id": "click_crisp",
    "takes": {
     "letter": [
-     "creamy/letter_0.ogg",
-     "creamy/letter_1.ogg",
-     "creamy/letter_2.ogg",
-     "creamy/letter_3.ogg",
-     "creamy/letter_4.ogg",
-     "creamy/letter_5.ogg"
+     "click_crisp/letter_0.ogg",
+     "click_crisp/letter_1.ogg",
+     "click_crisp/letter_2.ogg",
+     "click_crisp/letter_3.ogg",
+     "click_crisp/letter_4.ogg"
     ],
     "space": [
-     "creamy/space_0.ogg",
-     "creamy/space_1.ogg",
-     "creamy/space_2.ogg"
+     "click_crisp/space_0.ogg",
+     "click_crisp/space_1.ogg",
+     "click_crisp/space_2.ogg"
     ],
     "enter": [
-     "creamy/enter_0.ogg",
-     "creamy/enter_1.ogg",
-     "creamy/enter_2.ogg"
+     "click_crisp/enter_0.ogg",
+     "click_crisp/enter_1.ogg",
+     "click_crisp/enter_2.ogg"
     ],
     "backspace": [
-     "creamy/backspace_0.ogg",
-     "creamy/backspace_1.ogg",
-     "creamy/backspace_2.ogg"
+     "click_crisp/backspace_0.ogg",
+     "click_crisp/backspace_1.ogg",
+     "click_crisp/backspace_2.ogg"
     ],
     "modifier": [
-     "creamy/modifier_0.ogg",
-     "creamy/modifier_1.ogg",
-     "creamy/modifier_2.ogg"
-    ],
-    "release": [
-     "creamy/release_0.ogg",
-     "creamy/release_1.ogg",
-     "creamy/release_2.ogg",
-     "creamy/release_3.ogg"
+     "click_crisp/modifier_0.ogg",
+     "click_crisp/modifier_1.ogg",
+     "click_crisp/modifier_2.ogg"
     ],
     "swipe": [
-     "creamy/swipe_0.ogg",
-     "creamy/swipe_1.ogg"
+     "click_crisp/swipe_0.ogg",
+     "click_crisp/swipe_1.ogg"
     ],
     "swipe_delete": [
-     "creamy/swipe_delete_0.ogg",
-     "creamy/swipe_delete_1.ogg"
+     "click_crisp/swipe_delete_0.ogg",
+     "click_crisp/swipe_delete_1.ogg"
     ]
    }
   },
   {
-   "id": "clack",
+   "id": "click_soft",
    "takes": {
     "letter": [
-     "clack/letter_0.ogg",
-     "clack/letter_1.ogg",
-     "clack/letter_2.ogg",
-     "clack/letter_3.ogg",
-     "clack/letter_4.ogg",
-     "clack/letter_5.ogg"
+     "click_soft/letter_0.ogg",
+     "click_soft/letter_1.ogg",
+     "click_soft/letter_2.ogg",
+     "click_soft/letter_3.ogg",
+     "click_soft/letter_4.ogg"
     ],
     "space": [
-     "clack/space_0.ogg",
-     "clack/space_1.ogg",
-     "clack/space_2.ogg"
+     "click_soft/space_0.ogg",
+     "click_soft/space_1.ogg",
+     "click_soft/space_2.ogg"
     ],
     "enter": [
-     "clack/enter_0.ogg",
-     "clack/enter_1.ogg",
-     "clack/enter_2.ogg"
+     "click_soft/enter_0.ogg",
+     "click_soft/enter_1.ogg",
+     "click_soft/enter_2.ogg"
     ],
     "backspace": [
-     "clack/backspace_0.ogg",
-     "clack/backspace_1.ogg",
-     "clack/backspace_2.ogg"
+     "click_soft/backspace_0.ogg",
+     "click_soft/backspace_1.ogg",
+     "click_soft/backspace_2.ogg"
     ],
     "modifier": [
-     "clack/modifier_0.ogg",
-     "clack/modifier_1.ogg",
-     "clack/modifier_2.ogg"
-    ],
-    "release": [
-     "clack/release_0.ogg",
-     "clack/release_1.ogg",
-     "clack/release_2.ogg",
-     "clack/release_3.ogg"
+     "click_soft/modifier_0.ogg",
+     "click_soft/modifier_1.ogg",
+     "click_soft/modifier_2.ogg"
     ],
     "swipe": [
-     "clack/swipe_0.ogg",
-     "clack/swipe_1.ogg"
+     "click_soft/swipe_0.ogg",
+     "click_soft/swipe_1.ogg"
     ],
     "swipe_delete": [
-     "clack/swipe_delete_0.ogg",
-     "clack/swipe_delete_1.ogg"
+     "click_soft/swipe_delete_0.ogg",
+     "click_soft/swipe_delete_1.ogg"
     ]
    }
   },
   {
-   "id": "clicky",
+   "id": "click_classic",
    "takes": {
     "letter": [
-     "clicky/letter_0.ogg",
-     "clicky/letter_1.ogg",
-     "clicky/letter_2.ogg",
-     "clicky/letter_3.ogg",
-     "clicky/letter_4.ogg",
-     "clicky/letter_5.ogg"
+     "click_classic/letter_0.ogg",
+     "click_classic/letter_1.ogg",
+     "click_classic/letter_2.ogg",
+     "click_classic/letter_3.ogg",
+     "click_classic/letter_4.ogg"
     ],
     "space": [
-     "clicky/space_0.ogg",
-     "clicky/space_1.ogg",
-     "clicky/space_2.ogg"
+     "click_classic/space_0.ogg",
+     "click_classic/space_1.ogg",
+     "click_classic/space_2.ogg"
     ],
     "enter": [
-     "clicky/enter_0.ogg",
-     "clicky/enter_1.ogg",
-     "clicky/enter_2.ogg"
+     "click_classic/enter_0.ogg",
+     "click_classic/enter_1.ogg",
+     "click_classic/enter_2.ogg"
     ],
     "backspace": [
-     "clicky/backspace_0.ogg",
-     "clicky/backspace_1.ogg",
-     "clicky/backspace_2.ogg"
+     "click_classic/backspace_0.ogg",
+     "click_classic/backspace_1.ogg",
+     "click_classic/backspace_2.ogg"
     ],
     "modifier": [
-     "clicky/modifier_0.ogg",
-     "clicky/modifier_1.ogg",
-     "clicky/modifier_2.ogg"
-    ],
-    "release": [
-     "clicky/release_0.ogg",
-     "clicky/release_1.ogg",
-     "clicky/release_2.ogg",
-     "clicky/release_3.ogg"
+     "click_classic/modifier_0.ogg",
+     "click_classic/modifier_1.ogg",
+     "click_classic/modifier_2.ogg"
     ],
     "swipe": [
-     "clicky/swipe_0.ogg",
-     "clicky/swipe_1.ogg"
+     "click_classic/swipe_0.ogg",
+     "click_classic/swipe_1.ogg"
     ],
     "swipe_delete": [
-     "clicky/swipe_delete_0.ogg",
-     "clicky/swipe_delete_1.ogg"
-    ]
-   }
-  },
-  {
-   "id": "typewriter",
-   "takes": {
-    "letter": [
-     "typewriter/letter_0.ogg",
-     "typewriter/letter_1.ogg",
-     "typewriter/letter_2.ogg",
-     "typewriter/letter_3.ogg",
-     "typewriter/letter_4.ogg",
-     "typewriter/letter_5.ogg"
-    ],
-    "space": [
-     "typewriter/space_0.ogg",
-     "typewriter/space_1.ogg",
-     "typewriter/space_2.ogg"
-    ],
-    "enter": [
-     "typewriter/enter_0.ogg",
-     "typewriter/enter_1.ogg"
-    ],
-    "backspace": [
-     "typewriter/backspace_0.ogg",
-     "typewriter/backspace_1.ogg",
-     "typewriter/backspace_2.ogg"
-    ],
-    "modifier": [
-     "typewriter/modifier_0.ogg",
-     "typewriter/modifier_1.ogg",
-     "typewriter/modifier_2.ogg"
-    ],
-    "release": [
-     "typewriter/release_0.ogg",
-     "typewriter/release_1.ogg",
-     "typewriter/release_2.ogg",
-     "typewriter/release_3.ogg"
-    ],
-    "swipe": [
-     "typewriter/swipe_0.ogg",
-     "typewriter/swipe_1.ogg"
-    ],
-    "swipe_delete": [
-     "typewriter/swipe_delete_0.ogg",
-     "typewriter/swipe_delete_1.ogg"
+     "click_classic/swipe_delete_0.ogg",
+     "click_classic/swipe_delete_1.ogg"
     ]
    }
   },
@@ -280,45 +206,6 @@
    }
   },
   {
-   "id": "raindrop",
-   "takes": {
-    "letter": [
-     "raindrop/letter_0.ogg",
-     "raindrop/letter_1.ogg",
-     "raindrop/letter_2.ogg",
-     "raindrop/letter_3.ogg",
-     "raindrop/letter_4.ogg"
-    ],
-    "space": [
-     "raindrop/space_0.ogg",
-     "raindrop/space_1.ogg",
-     "raindrop/space_2.ogg"
-    ],
-    "enter": [
-     "raindrop/enter_0.ogg",
-     "raindrop/enter_1.ogg"
-    ],
-    "backspace": [
-     "raindrop/backspace_0.ogg",
-     "raindrop/backspace_1.ogg",
-     "raindrop/backspace_2.ogg"
-    ],
-    "modifier": [
-     "raindrop/modifier_0.ogg",
-     "raindrop/modifier_1.ogg",
-     "raindrop/modifier_2.ogg"
-    ],
-    "swipe": [
-     "raindrop/swipe_0.ogg",
-     "raindrop/swipe_1.ogg"
-    ],
-    "swipe_delete": [
-     "raindrop/swipe_delete_0.ogg",
-     "raindrop/swipe_delete_1.ogg"
-    ]
-   }
-  },
-  {
    "id": "bubble",
    "takes": {
     "letter": [
@@ -354,45 +241,6 @@
     "swipe_delete": [
      "bubble/swipe_delete_0.ogg",
      "bubble/swipe_delete_1.ogg"
-    ]
-   }
-  },
-  {
-   "id": "retro",
-   "takes": {
-    "letter": [
-     "retro/letter_0.ogg",
-     "retro/letter_1.ogg",
-     "retro/letter_2.ogg",
-     "retro/letter_3.ogg",
-     "retro/letter_4.ogg"
-    ],
-    "space": [
-     "retro/space_0.ogg",
-     "retro/space_1.ogg",
-     "retro/space_2.ogg"
-    ],
-    "enter": [
-     "retro/enter_0.ogg",
-     "retro/enter_1.ogg"
-    ],
-    "backspace": [
-     "retro/backspace_0.ogg",
-     "retro/backspace_1.ogg",
-     "retro/backspace_2.ogg"
-    ],
-    "modifier": [
-     "retro/modifier_0.ogg",
-     "retro/modifier_1.ogg",
-     "retro/modifier_2.ogg"
-    ],
-    "swipe": [
-     "retro/swipe_0.ogg",
-     "retro/swipe_1.ogg"
-    ],
-    "swipe_delete": [
-     "retro/swipe_delete_0.ogg",
-     "retro/swipe_delete_1.ogg"
     ]
    }
   },

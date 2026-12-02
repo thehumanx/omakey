@@ -274,6 +274,24 @@ Source recordings and `SOURCES.md` live in-repo (e.g. `sounds/src/`). Two rules:
   per Invariant 6).
 - How to measure latency without injected input.
 
+## After the first device test (developer, 2026-12-02)
+
+The synthesized keyboards were rejected outright ("nothing sounds like I am typing on a
+keyboard"), along with Raindrop and Retro. What changed:
+
+- **The original clicks are back under their own ids and names:** Deep (the default), Crisp,
+  Soft and Classic. Each is re-cut from its recording: dead air trimmed, a clean fade, matched
+  loudness, slight pitch variants, and lower variants for the wide keys. No release sounds.
+- **Shelf:** Deep, Crisp, Soft, Classic, plus Kalimba, Bubble and Pencil. Thock, Creamy, Clack,
+  Clicky, Typewriter, Raindrop and Retro are gone. Old test-build ids map back.
+- **Tapping a sound no longer previews it.** You hear it by typing.
+- **Vibration was dropped by Android.** It was being sent as TOUCH usage, which the system
+  ignores when the phone's touch feedback is off. It is now sent as HARDWARE_FEEDBACK (API 33+).
+- **Per-pack vibration character is off:** every pack uses the tuned click. Matching vibration
+  can come back once it can be felt and judged on the phone.
+- **A newly chosen pack loads the moment it's picked**, and nothing plays until it's ready.
+  The old pack never plays in its place (reported bug).
+
 ## Decided while building
 
 - **The keyboard packs are generated too (developer, 2026-12-02: "you generate").** This

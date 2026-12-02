@@ -4,6 +4,10 @@ Each entry in PACKS maps a pack id to a function (rng) -> {event: [takes]}. A re
 None while its source files (sounds/src/<pack>/, see sounds/SOURCES.md) aren't present, and the
 builder skips it. INTERFACE is the shared, quiet family for panels, pages, toggles and cursor.
 
+The Keyboards packs are omakey's original clicks (sounds/src/legacy/), re-cut rather than
+synthesized: the developer rejected the synthesized boards on 2026-12-02 ("nothing sounds like
+I am typing on a keyboard") and asked for the old ones back, improved.
+
 Every take is drawn from the seeded rng, so builds reproduce, but takes within an event differ:
 real keys never sound twice the same.
 """
@@ -11,7 +15,9 @@ from __future__ import annotations
 
 import numpy as np
 
-from build_sounds import SR, delay, env_exp, fade_tail, mix, mode, noise_burst, t
+from pathlib import Path
+
+from build_sounds import SR, decode, delay, env_exp, fade_tail, mix, mode, noise_burst, t
 
 Events = dict[str, list[np.ndarray]]
 
@@ -80,31 +86,6 @@ def kalimba(rng: np.random.Generator) -> Events:
     }
 
 
-# ---- Raindrop ----------------------------------------------------------------------------------
-
-def _drop(rng: np.random.Generator, f0: float, decay_ms: float = 28, ms: float = 110) -> np.ndarray:
-    """A droplet on glass: a tiny bright tick, then a resonant ping whose pitch falls."""
-    f0 *= rng.uniform(0.92, 1.08)
-    tick = noise_burst(rng, ms, 1.5, 2500, 9000) * 0.35
-    ping = _chirp(f0, f0 * 0.72, ms, decay_ms, curve=0.6)
-    return fade_tail(mix(tick, ping), 10)
-
-
-def raindrop(rng: np.random.Generator) -> Events:
-    def heavy() -> np.ndarray:
-        return fade_tail(mix(_drop(rng, 950, 55, 180), mode(170, 30, 180, 0.5)), 15)
-
-    return {
-        "letter": [_drop(rng, rng.uniform(1900, 2600)) for _ in range(5)],
-        "space": [heavy() for _ in range(3)],
-        "enter": [fade_tail(mix(heavy(), delay(_drop(rng, 2200), 70)), 15) for _ in range(2)],
-        "backspace": [_drop(rng, 1300, 20, 90) for _ in range(3)],
-        "modifier": [_drop(rng, 3100, 14, 70) for _ in range(3)],
-        "swipe": [fade_tail(mix(*[delay(_drop(rng, f, 20, 90), 30 * k) for k, f in enumerate((2600, 2200, 1900))]), 10) for _ in range(2)],
-        "swipe_delete": [fade_tail(mix(*[delay(_drop(rng, f, 18, 80), 22 * k) for k, f in enumerate((2400, 2000, 1700, 1400, 1200))]), 10) for _ in range(2)],
-    }
-
-
 # ---- Bubble ------------------------------------------------------------------------------------
 
 def _pop(rng: np.random.Generator, f0: float, rise: float = 1.8, ms: float = 70, decay_ms: float = 16) -> np.ndarray:
@@ -122,26 +103,6 @@ def bubble(rng: np.random.Generator) -> Events:
         "modifier": [_pop(rng, 950, 1.5, 45, 10) for _ in range(3)],
         "swipe": [fade_tail(mix(*[delay(_pop(rng, f, 1.7, 60, 12), 28 * k) for k, f in enumerate((450, 600, 800))]), 8) for _ in range(2)],
         "swipe_delete": [fade_tail(mix(*[delay(_pop(rng, f, 0.7, 60, 12), 24 * k) for k, f in enumerate((800, 650, 520, 420))]), 8) for _ in range(2)],
-    }
-
-
-# ---- Retro -------------------------------------------------------------------------------------
-
-def retro(rng: np.random.Generator) -> Events:
-    def blip(f: float, ms: float = 45, decay: float = 18) -> np.ndarray:
-        return fade_tail(_square(f * _cents(rng, 10), ms, decay, duty=rng.choice([0.125, 0.25, 0.5])), 5)
-
-    def chirp3(notes: tuple[float, ...]) -> np.ndarray:
-        return fade_tail(mix(*[delay(_square(f, 55, 30, 0.25), 45 * k) for k, f in enumerate(notes)]), 8)
-
-    return {
-        "letter": [blip(1046.5) for _ in range(5)],
-        "space": [blip(523.25, 60, 26) for _ in range(3)],
-        "enter": [chirp3((523.25, 659.25, 783.99)) for _ in range(2)],
-        "backspace": [fade_tail(_slide_square(784, 523, 60, 30), 5) for _ in range(3)],
-        "modifier": [blip(1568, 30, 10) for _ in range(3)],
-        "swipe": [fade_tail(_slide_square(600, 1400, 70, 40), 5) for _ in range(2)],
-        "swipe_delete": [fade_tail(mix(_slide_square(1400, 300, 140, 80), noise_burst(rng, 140, 40, 500, 4000) * 0.15), 8) for _ in range(2)],
     }
 
 
@@ -169,20 +130,101 @@ def interface(rng: np.random.Generator) -> Events:
     }
 
 
-from sounds import boards  # noqa: E402
+# ---- The original clicks, improved -------------------------------------------------------------
 
-# Shelf order (SoundPacks.all in core). The keyboards are synthesized too: the developer chose
-# generation over recordings (2026-12-02), see sounds/boards.py.
+LEGACY_DIR = Path(__file__).resolve().parents[2] / "sounds" / "src" / "legacy"
+
+
+def _resample(x: np.ndarray, rate: float) -> np.ndarray:
+    """Plays [x] at [rate] (< 1 = lower and a little longer), like a tape slowed down: the
+    natural way a bigger key or another switch of the same model sounds different."""
+    pos = np.arange(0, len(x) - 1, rate)
+    return np.interp(pos, np.arange(len(x)), x).astype(np.float32)
+
+
+def _clean(x: np.ndarray) -> np.ndarray:
+    """What the original cut got wrong. Starts 1 ms before the click (the old clips had up to
+    26 ms of dead air, felt as lag), and fades out where the click has died away instead of
+    running on into hiss."""
+    a = np.abs(x)
+    onset = int(np.argmax(a > 0.1 * a.max()))
+    x = x[max(0, onset - int(0.001 * SR)):]
+    env = np.convolve(np.abs(x), np.ones(int(0.004 * SR)) / int(0.004 * SR), mode="same")
+    peak_at = int(np.argmax(env))
+    # -48 dB: keep the whole natural decay (the body is the sound), drop only the hiss after it.
+    below = np.nonzero(env[peak_at:] < env.max() * 10 ** (-48 / 20))[0]
+    end = peak_at + (int(below[0]) if len(below) else len(x) - peak_at)
+    fade = int(0.025 * SR)
+    x = x[: min(len(x), end + fade)].copy()
+    n = min(fade, len(x))
+    x[-n:] *= np.exp(-np.linspace(0, 6, n)).astype(np.float32)  # about -52 dB at the very end
+    return x
+
+
+def legacy(name: str):
+    def recipe(rng: np.random.Generator) -> Events | None:
+        src = LEGACY_DIR / f"{name}.ogg"
+        if not src.exists():
+            return None
+        click = _clean(decode(src))
+        swoosh = _clean(decode(LEGACY_DIR / "swipe_swoosh.ogg"))
+
+        def at(rate: float) -> np.ndarray:
+            return _clean(_resample(click, rate * float(rng.uniform(0.995, 1.005))))
+
+        return {
+            # One real click, five slightly different strikes of it.
+            "letter": [at(r) for r in (1.0, 0.985, 1.015, 0.975, 1.025)],
+            # Wider keys: the same click, a little lower and fuller.
+            "space": [at(0.86), at(0.875), at(0.85)],
+            "enter": [at(0.9), at(0.89), at(0.91)],
+            "backspace": [at(0.94), at(0.93), at(0.95)],
+            "modifier": [at(1.04), at(1.05), at(1.03)],
+            "swipe": [at(0.98), at(1.02)],
+            "swipe_delete": [swoosh, _clean(_resample(swoosh, 1.03))],
+        }
+
+    return recipe
+
+
+# ---- Pencil ------------------------------------------------------------------------------------
+
+def _scratch(rng: np.random.Generator, ms: float, lo: float, hi: float, grain_ms: float = 2.0) -> np.ndarray:
+    """Graphite over paper fibres: band-limited noise roughened in tiny grains, swelling and fading
+    like a stroke."""
+    n = len(t(ms))
+    x = noise_burst(rng, ms, ms * 10, lo, hi)
+    g = max(1, int(SR * grain_ms / 1000))
+    grains = np.repeat(rng.uniform(0.4, 1.0, n // g + 1), g)[:n]
+    return (x * grains * np.sin(np.linspace(0, np.pi, n)) ** 0.7).astype(np.float32)
+
+
+def pencil(rng: np.random.Generator) -> Events:
+    def tap() -> np.ndarray:
+        return mode(2500 * float(rng.uniform(0.9, 1.1)), 3, 30, 0.4)
+
+    def mark(ms: float) -> np.ndarray:
+        return fade_tail(mix(tap(), _scratch(rng, ms * float(rng.uniform(0.85, 1.15)), 1500, 7000)), 10)
+
+    return {
+        "letter": [mark(70) for _ in range(5)],
+        "space": [mark(120) for _ in range(3)],
+        "enter": [fade_tail(mix(mark(90), delay(mark(110), 120)), 10) for _ in range(2)],
+        "backspace": [fade_tail(_scratch(rng, 120, 600, 3000, 4.0), 10) for _ in range(3)],
+        "modifier": [fade_tail(tap(), 5) for _ in range(3)],
+        "swipe": [mark(150) for _ in range(2)],
+        "swipe_delete": [fade_tail(_scratch(rng, 180, 600, 3000, 4.0), 10) for _ in range(2)],
+    }
+
+
+# Shelf order (SoundPacks.all in core).
 PACKS = {
-    "thock": boards.thock,
-    "creamy": boards.creamy,
-    "clack": boards.clack,
-    "clicky": boards.clicky,
-    "typewriter": boards.typewriter,
+    "click_deep": legacy("click_deep"),
+    "click_crisp": legacy("click_crisp"),
+    "click_soft": legacy("click_soft"),
+    "click_classic": legacy("key_click"),
     "kalimba": kalimba,
-    "raindrop": raindrop,
     "bubble": bubble,
-    "retro": retro,
-    "pencil": boards.pencil,
+    "pencil": pencil,
 }
 INTERFACE = interface

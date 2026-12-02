@@ -353,11 +353,10 @@ Swipe to the Tools tab for:
 - Adjustable haptic feedback with a strength slider that actually changes the feel — omakey uses
   your phone's own crisp click effects where it has them, instead of a buzz many phones flatten
   into one fixed strength. A swipe feels firmer than a tap; deleting a word feels like a thud.
-- Key sound packs to preview and pick: deep, smooth, bright and clicky keyboards, a typewriter,
-  and a few just for fun (a kalimba that turns typing into a tune, raindrops, bubbles, 8-bit
-  blips, a pencil). Each pack covers every key and the keyboard's panels, never sounds the same
-  twice in a row, and comes with a vibration to match. Sounds land the moment you press, have
-  their own volume, and stay quiet when your phone is on silent or vibrate.
+- Key sounds to pick from: Deep, Crisp, Soft and Classic clicks, plus Kalimba (typing turns into a
+  tune), Bubble and Pencil for fun. Every key, panel and toggle has its own sound, no two presses
+  sound the same, and the click lands the moment you press. Sounds have their own volume and stay
+  quiet when your phone is on silent or vibrate.
 
 ### Accessible by default
 

@@ -41,24 +41,23 @@ class TakePicker(private val random: Random = Random.Default) {
 }
 
 /**
- * Which pack plays while a newly chosen one loads. SoundPool loads asynchronously; switching the
- * instant the user picks would play silence until the samples arrive, so the previous pack keeps
- * playing until the requested one reports loaded.
+ * Which pack plays while a newly chosen one loads. SoundPool loads asynchronously, and the old
+ * pack carrying on until then was reported as a bug (2026-12-02: "the sound from the previous
+ * choice is played for a second"): so nothing plays until the chosen pack is ready. The keyboard
+ * starts loading a choice the moment it's made in Settings, so in practice it's ready first.
  */
 class ActivePack(initial: String) {
     private val loaded = mutableSetOf<String>()
     private var requested = initial
 
-    var playing: String = initial
-        private set
+    /** The pack to play now, or null while the chosen one is still loading. */
+    val playing: String? get() = requested.takeIf { it in loaded }
 
     fun request(id: String) {
         requested = id
-        if (id in loaded) playing = id
     }
 
     fun markLoaded(id: String) {
         loaded += id
-        if (id == requested) playing = id
     }
 }
