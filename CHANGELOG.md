@@ -3,6 +3,28 @@
 All notable changes to omakey are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/).
 
+## [Unreleased]
+
+### Changed
+- **Key sounds are now sound packs.** Pick one and it covers everything: letters, the space bar
+  and Enter (which sound bigger), backspace, swipes, and the keyboard's own panels and switches.
+  No two presses sound exactly alike, the way no two strokes on a real key do. The packs are
+  Thock, Creamy, Clack, Clicky and Typewriter, plus Kalimba (every key a note, always in tune),
+  Raindrop, Bubble, Retro and Pencil just for fun.
+- **The click comes when you press, not when you lift.** Key sounds and vibration now land the
+  moment your finger touches the key, like a real keyboard. Recorded boards also make a soft
+  sound when you let go.
+- **Vibration matches the sound you pick** while key sounds are on: a soft low tick for Thock, a
+  sharp click for Clack, a double click for Clicky. With key sounds off, vibration feels exactly
+  as before.
+- **Opening and closing panels, quick settings toggles and page swipes** have their own quieter
+  sounds and lighter ticks, so you can tell them apart from typing without looking. A held
+  backspace gets gentler as it goes instead of buzzing.
+
+### Removed
+- The old Crisp, Deep, Soft and Classic clicks. If you had one chosen, you get the closest new
+  pack: Deep becomes Thock, Soft becomes Creamy, Crisp and Classic become Clack.
+
 ## [6.1.0] — 2026-12-01
 
 Emoji search, a peek at the symbols page while you hold a letter, autocorrect that sees past a
