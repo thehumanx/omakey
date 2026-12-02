@@ -73,6 +73,10 @@ import dev.omakey.core.predict.PredictionPreferences
 import dev.omakey.core.theme.AccessibilityPreferences
 import dev.omakey.core.theme.FontPreferences
 import kotlinx.coroutines.launch
+import dev.omakey.core.feedback.FeedbackEvent
+import dev.omakey.core.feedback.HapticTier
+import dev.omakey.core.feedback.PackGroup
+import dev.omakey.core.feedback.SoundPacks
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.clickable
 import dev.omakey.app.design.ButtonKind
@@ -708,15 +712,22 @@ internal fun FeedbackSettingsSection(preferences: HapticSoundPreferences, feedba
             description = null,
             value = settings.hapticStrength,
             onValueChange = preferences::setHapticStrength,
-            onValueChangeFinished = { feedback.play(dev.omakey.core.feedback.FeedbackEvent.LETTER) },
+            onValueChangeFinished = { feedback.play(FeedbackEvent.LETTER) },
             range = HapticSoundSettings.MIN_HAPTIC_STRENGTH..HapticSoundSettings.MAX_HAPTIC_STRENGTH,
             low = "Light",
             high = "Strong",
         )
+        // Each sound brings its own vibration, but only while it can be heard: with sounds off,
+        // typing keeps the one tuned click (FeedbackTuning). Said here so nobody wonders why.
+        SettingDescription(
+            if (settings.soundEnabled) "Vibration matches your key sound." else "Turn on key sounds to feel each sound's own vibration.",
+            Modifier.padding(bottom = 12.dp),
+        )
+        if (dev.omakey.app.BuildConfig.DEBUG) DebugHapticTierPicker(preferences, settings.debugForceTier, feedback)
     }
     SettingToggle(
         key = SettingKey.KEY_SOUNDS,
-        description = "A click on each key press.",
+        description = "A sound on each key press.",
         checked = settings.soundEnabled,
         onCheckedChange = preferences::setSoundEnabled,
     )
@@ -726,39 +737,119 @@ internal fun FeedbackSettingsSection(preferences: HapticSoundPreferences, feedba
             description = null,
             value = settings.soundVolume,
             onValueChange = preferences::setSoundVolume,
-            onValueChangeFinished = { feedback.play(dev.omakey.core.feedback.FeedbackEvent.LETTER) },
+            onValueChangeFinished = { feedback.play(FeedbackEvent.LETTER) },
             range = HapticSoundSettings.MIN_SOUND_VOLUME..HapticSoundSettings.MAX_SOUND_VOLUME,
             low = "Quiet",
             high = "Loud",
         )
-        SoundChoicePicker(preferences, settings.soundChoice, feedback)
+    }
+    // Stays with sounds off: choosing one then sets what you'll hear (and feel) once they're on.
+    SoundPackShelf(preferences, settings.soundChoice, feedback)
+}
+
+/**
+ * The shelf: finished sound packs, in two groups. Tapping one picks it and plays a short typed
+ * phrase in it (a few letters, a space, a backspace, Enter, each with its vibration): a single
+ * click can't tell you whether a keyboard feels right; a phrase can.
+ */
+@Composable
+private fun SoundPackShelf(preferences: HapticSoundPreferences, currentChoice: String, feedback: VibratorKeyboardFeedback) {
+    val packs = feedback.availablePacks()
+    val current = SoundPacks.resolve(currentChoice, packs.map { it.id }.toSet()).id
+    val scope = rememberCoroutineScope()
+    var phrase by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    SettingBlock(rememberSettingHighlight(SettingKey.SOUND_PACK)) {
+        SettingText(SettingKey.SOUND_PACK.title, "Tap one to hear it.")
+        for (group in PackGroup.entries) {
+            val inGroup = packs.filter { it.group == group }
+            if (inGroup.isEmpty()) continue
+            Text(
+                text = if (group == PackGroup.KEYBOARDS) "Keyboards" else "Just for fun",
+                style = Omakey.type.label,
+                color = Omakey.colors.ink,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+            inGroup.chunked(2).forEach { pair ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    pair.forEach { pack ->
+                        val selected = pack.id == current
+                        ChoiceTile(
+                            selected = selected,
+                            onClick = {
+                                preferences.setSoundChoice(pack.id)
+                                phrase?.cancel()
+                                phrase = scope.launch { playPreviewPhrase(feedback, pack.id) }
+                            },
+                            modifier = Modifier.weight(1f),
+                            label = pack.displayName,
+                        ) {
+                            Row(
+                                Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(text = pack.displayName, style = Omakey.type.row, color = Omakey.colors.ink)
+                                    Text(text = pack.blurb, style = Omakey.type.caption, color = Omakey.colors.muted)
+                                }
+                                if (selected) Icon(OmakeyIcons.Check, contentDescription = "Chosen", tint = Omakey.colors.ink, modifier = Modifier.size(18.dp))
+                            }
+                        }
+                    }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+        }
     }
 }
 
-/** Tap a sound to choose it and hear it: a sound is meaningless to pick from its name alone. */
+/** The preview phrase's timing, in ms from the tap: typed at an easy pace. */
+private val PREVIEW_PHRASE: List<Pair<Long, FeedbackEvent>> = listOf(
+    0L to FeedbackEvent.LETTER, 110L to FeedbackEvent.LETTER, 230L to FeedbackEvent.LETTER,
+    330L to FeedbackEvent.LETTER, 450L to FeedbackEvent.LETTER, 600L to FeedbackEvent.SPACE,
+    720L to FeedbackEvent.LETTER, 830L to FeedbackEvent.LETTER, 950L to FeedbackEvent.LETTER,
+    1100L to FeedbackEvent.BACKSPACE, 1300L to FeedbackEvent.ENTER,
+)
+
+/** Kalimba's notes for the phrase's letters (columns): a little tune rather than one note. */
+private val PREVIEW_COLUMNS = listOf(0, 2, 4, 7, 5, 3, 6, 8, 9)
+
+private suspend fun playPreviewPhrase(feedback: VibratorKeyboardFeedback, packId: String) {
+    val release = feedback.hasRelease(packId)
+    var now = 0L
+    var letter = 0
+    for ((at, event) in PREVIEW_PHRASE) {
+        kotlinx.coroutines.delay(at - now)
+        now = at
+        val column = if (event == FeedbackEvent.LETTER) PREVIEW_COLUMNS[letter++ % PREVIEW_COLUMNS.size] else 0
+        feedback.preview(packId, event, column)
+        if (release && event == FeedbackEvent.LETTER) {
+            kotlinx.coroutines.delay(RELEASE_AFTER_MS)
+            now += RELEASE_AFTER_MS
+            feedback.preview(packId, FeedbackEvent.RELEASE)
+        }
+    }
+}
+
+private const val RELEASE_AFTER_MS = 70L
+
+/** Debug builds only: feel the budget-phone haptic tiers on this phone. */
 @Composable
-private fun SoundChoicePicker(preferences: HapticSoundPreferences, currentChoice: String, feedback: VibratorKeyboardFeedback) {
+private fun DebugHapticTierPicker(preferences: HapticSoundPreferences, current: HapticTier?, feedback: VibratorKeyboardFeedback) {
     SettingBlock {
-        SettingText("Sound", "Tap one to hear it.")
-        val current = dev.omakey.core.feedback.SoundPacks.resolve(currentChoice, feedback.availablePacks().map { it.id }.toSet()).id
-        feedback.availablePacks().forEach { pack ->
-            val id = pack.id
-            val name = pack.displayName
-            val selected = id == current
-            ChoiceTile(
-                selected = selected,
-                onClick = {
-                    preferences.setSoundChoice(id)
-                    feedback.preview(id, dev.omakey.core.feedback.FeedbackEvent.LETTER)
-                },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+        SettingText("Force haptic tier (debug)", "Feel how a phone with a simpler motor would.")
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf<HapticTier?>(null, HapticTier.RICH, HapticTier.AMPLITUDE, HapticTier.BASIC).forEach { tier ->
+                val name = tier?.name?.lowercase()?.replaceFirstChar { it.uppercase() } ?: "Auto"
+                ChoiceTile(
+                    selected = tier == current,
+                    onClick = {
+                        preferences.setDebugForceTier(tier)
+                        feedback.play(FeedbackEvent.LETTER)
+                    },
+                    modifier = Modifier.weight(1f),
+                    label = name,
                 ) {
-                    Text(text = name, style = Omakey.type.row, color = Omakey.colors.ink, modifier = Modifier.weight(1f))
-                    if (selected) Icon(OmakeyIcons.Check, contentDescription = "Chosen", tint = Omakey.colors.ink, modifier = Modifier.size(20.dp))
+                    Text(name, style = Omakey.type.label, color = Omakey.colors.ink, modifier = Modifier.padding(vertical = 12.dp))
                 }
             }
         }

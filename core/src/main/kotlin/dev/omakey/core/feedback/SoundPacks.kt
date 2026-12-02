@@ -13,6 +13,8 @@ data class SoundPack(
     val haptic: HapticCharacter,
     /** Recorded boards have a quieter key-up sound; played on lift for a tap. */
     val hasRelease: Boolean,
+    /** One line under the name on the shelf (approved in the shelf mock, 2026-12-02). */
+    val blurb: String = "",
 )
 
 /**
@@ -25,16 +27,16 @@ data class SoundPack(
  */
 object SoundPacks {
     val all: List<SoundPack> = listOf(
-        SoundPack("thock", "Thock", PackGroup.KEYBOARDS, HapticCharacter.SOFT_LOW, hasRelease = true),
-        SoundPack("creamy", "Creamy", PackGroup.KEYBOARDS, HapticCharacter.SOFT, hasRelease = true),
-        SoundPack("clack", "Clack", PackGroup.KEYBOARDS, HapticCharacter.SHARP, hasRelease = true),
-        SoundPack("clicky", "Clicky", PackGroup.KEYBOARDS, HapticCharacter.DOUBLE, hasRelease = true),
-        SoundPack("typewriter", "Typewriter", PackGroup.KEYBOARDS, HapticCharacter.HEAVY, hasRelease = true),
-        SoundPack("kalimba", "Kalimba", PackGroup.FUN, HapticCharacter.SOFT, hasRelease = false),
-        SoundPack("raindrop", "Raindrop", PackGroup.FUN, HapticCharacter.LIGHTEST, hasRelease = false),
-        SoundPack("bubble", "Bubble", PackGroup.FUN, HapticCharacter.QUICK, hasRelease = false),
-        SoundPack("retro", "Retro", PackGroup.FUN, HapticCharacter.SHARP, hasRelease = false),
-        SoundPack("pencil", "Pencil", PackGroup.FUN, HapticCharacter.LIGHTEST, hasRelease = false),
+        SoundPack("thock", "Thock", PackGroup.KEYBOARDS, HapticCharacter.SOFT_LOW, hasRelease = true, blurb = "Deep and muffled"),
+        SoundPack("creamy", "Creamy", PackGroup.KEYBOARDS, HapticCharacter.SOFT, hasRelease = true, blurb = "Smooth and soft"),
+        SoundPack("clack", "Clack", PackGroup.KEYBOARDS, HapticCharacter.SHARP, hasRelease = true, blurb = "Bright and crisp"),
+        SoundPack("clicky", "Clicky", PackGroup.KEYBOARDS, HapticCharacter.DOUBLE, hasRelease = true, blurb = "A tactile click"),
+        SoundPack("typewriter", "Typewriter", PackGroup.KEYBOARDS, HapticCharacter.HEAVY, hasRelease = true, blurb = "Vintage, with a bell"),
+        SoundPack("kalimba", "Kalimba", PackGroup.FUN, HapticCharacter.SOFT, hasRelease = false, blurb = "Every key a note"),
+        SoundPack("raindrop", "Raindrop", PackGroup.FUN, HapticCharacter.LIGHTEST, hasRelease = false, blurb = "Drops on glass"),
+        SoundPack("bubble", "Bubble", PackGroup.FUN, HapticCharacter.QUICK, hasRelease = false, blurb = "Soft pops"),
+        SoundPack("retro", "Retro", PackGroup.FUN, HapticCharacter.SHARP, hasRelease = false, blurb = "8-bit blips"),
+        SoundPack("pencil", "Pencil", PackGroup.FUN, HapticCharacter.LIGHTEST, hasRelease = false, blurb = "Nearly silent"),
     )
 
     const val DEFAULT = "thock"

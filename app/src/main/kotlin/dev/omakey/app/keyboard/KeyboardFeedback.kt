@@ -153,7 +153,9 @@ class VibratorKeyboardFeedback(
 
     /** Plays [event] from [packId] whatever the stored choice is: Settings' shelf preview. The
      * Settings instance preloads every pack (`preloadAllPacks`), so the first tap is heard. */
-    fun preview(packId: String, event: FeedbackEvent) {
+    fun preview(packId: String, event: FeedbackEvent, column: Int = 0) {
+        lastColumn = column
+        lastRow = 0
         val settings = preferences.settings.value
         val pack = SoundPacks.resolve(packId, manifest.packIds)
         load(pack.id)

@@ -124,6 +124,12 @@ internal enum class SettingKey(
     WHAT_LEAVES("What leaves your phone", SettingsSectionKey.WHAT_LEAVES, listOf("privacy", "network", "internet", "data", "offline"), sectionLevel = true),
     HAPTIC_FEEDBACK("Vibration", SettingsSectionKey.SOUND_HAPTICS, listOf("haptic", "vibrate", "buzz", "strength")),
     KEY_SOUNDS("Key sounds", SettingsSectionKey.SOUND_HAPTICS, listOf("click", "audio", "volume")),
+    SOUND_PACK(
+        "Sound",
+        SettingsSectionKey.SOUND_HAPTICS,
+        listOf("sound pack", "keyboard sound", "mechanical") +
+            dev.omakey.core.feedback.SoundPacks.all.map { it.displayName.lowercase() },
+    ),
     ACCESSIBLE_MODE("Accessible mode", SettingsSectionKey.ACCESSIBILITY, listOf("talkback", "screen reader", "blind")),
     AUTO_UPDATE_CHECKS("Automatic update checks", SettingsSectionKey.UPDATES, listOf("version", "notification")),
     CHECK_FOR_UPDATES("Check for updates", SettingsSectionKey.UPDATES, listOf("version", "release", "upgrade")),
