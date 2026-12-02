@@ -46,7 +46,7 @@ PEAK_CEILING_DB = -1.0
 # Loudness of each event relative to the pack's letter sound, in dB.
 EVENT_OFFSET_DB: dict[str, float] = {
     "letter": 0.0, "space": 1.5, "enter": 1.5, "backspace": 0.0, "modifier": -3.0, "release": -8.0,
-    "swipe": 0.0, "swipe_delete": 0.0,
+    "swipe": 2.0, "swipe_delete": 0.0,
     "cursor_step": -12.0, "variant_pick": -8.0, "page_swipe": -9.0,
     "panel_open": -6.0, "panel_close": -6.0, "toggle_on": -6.0, "toggle_off": -6.0, "action": -6.0,
 }
