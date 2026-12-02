@@ -5,16 +5,16 @@ import android.content.SharedPreferences
 import dev.omakey.core.prefs.PreferenceStore
 import kotlinx.coroutines.flow.StateFlow
 
-/** Known keypress-sound choices. The actual audio resources live in the app module (they
- * reference R.raw ids, which core has no access to) — this just persists the chosen id, same
- * split as [dev.omakey.core.theme.FontChoices]/`FontCatalog`. */
+/** Stored sound-choice ids. Packs themselves are [SoundPacks]; these four are the ids older
+ * versions wrote, kept because install-default pins (`InstallDefaults`) and phones still hold them.
+ * [SoundPacks.byId] maps each to its pack. */
 object SoundChoices {
     const val CRISP = "click_crisp"
     const val DEEP = "click_deep"
     const val SOFT = "click_soft"
     const val CLASSIC = "click_classic"
 
-    const val DEFAULT = DEEP
+    const val DEFAULT = SoundPacks.DEFAULT
 }
 
 data class HapticSoundSettings(
