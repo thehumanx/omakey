@@ -1,0 +1,204 @@
+{
+ "version": 1,
+ "packs": [
+  {
+   "id": "kalimba",
+   "takes": {
+    "letter": [
+     "kalimba/letter_0.ogg",
+     "kalimba/letter_1.ogg",
+     "kalimba/letter_2.ogg",
+     "kalimba/letter_3.ogg",
+     "kalimba/letter_4.ogg",
+     "kalimba/letter_5.ogg",
+     "kalimba/letter_6.ogg",
+     "kalimba/letter_7.ogg",
+     "kalimba/letter_8.ogg",
+     "kalimba/letter_9.ogg"
+    ],
+    "space": [
+     "kalimba/space_0.ogg",
+     "kalimba/space_1.ogg",
+     "kalimba/space_2.ogg"
+    ],
+    "enter": [
+     "kalimba/enter_0.ogg",
+     "kalimba/enter_1.ogg"
+    ],
+    "backspace": [
+     "kalimba/backspace_0.ogg",
+     "kalimba/backspace_1.ogg",
+     "kalimba/backspace_2.ogg"
+    ],
+    "modifier": [
+     "kalimba/modifier_0.ogg",
+     "kalimba/modifier_1.ogg",
+     "kalimba/modifier_2.ogg"
+    ],
+    "swipe": [
+     "kalimba/swipe_0.ogg",
+     "kalimba/swipe_1.ogg"
+    ],
+    "swipe_delete": [
+     "kalimba/swipe_delete_0.ogg",
+     "kalimba/swipe_delete_1.ogg"
+    ]
+   }
+  },
+  {
+   "id": "raindrop",
+   "takes": {
+    "letter": [
+     "raindrop/letter_0.ogg",
+     "raindrop/letter_1.ogg",
+     "raindrop/letter_2.ogg",
+     "raindrop/letter_3.ogg",
+     "raindrop/letter_4.ogg"
+    ],
+    "space": [
+     "raindrop/space_0.ogg",
+     "raindrop/space_1.ogg",
+     "raindrop/space_2.ogg"
+    ],
+    "enter": [
+     "raindrop/enter_0.ogg",
+     "raindrop/enter_1.ogg"
+    ],
+    "backspace": [
+     "raindrop/backspace_0.ogg",
+     "raindrop/backspace_1.ogg",
+     "raindrop/backspace_2.ogg"
+    ],
+    "modifier": [
+     "raindrop/modifier_0.ogg",
+     "raindrop/modifier_1.ogg",
+     "raindrop/modifier_2.ogg"
+    ],
+    "swipe": [
+     "raindrop/swipe_0.ogg",
+     "raindrop/swipe_1.ogg"
+    ],
+    "swipe_delete": [
+     "raindrop/swipe_delete_0.ogg",
+     "raindrop/swipe_delete_1.ogg"
+    ]
+   }
+  },
+  {
+   "id": "bubble",
+   "takes": {
+    "letter": [
+     "bubble/letter_0.ogg",
+     "bubble/letter_1.ogg",
+     "bubble/letter_2.ogg",
+     "bubble/letter_3.ogg",
+     "bubble/letter_4.ogg"
+    ],
+    "space": [
+     "bubble/space_0.ogg",
+     "bubble/space_1.ogg",
+     "bubble/space_2.ogg"
+    ],
+    "enter": [
+     "bubble/enter_0.ogg",
+     "bubble/enter_1.ogg"
+    ],
+    "backspace": [
+     "bubble/backspace_0.ogg",
+     "bubble/backspace_1.ogg",
+     "bubble/backspace_2.ogg"
+    ],
+    "modifier": [
+     "bubble/modifier_0.ogg",
+     "bubble/modifier_1.ogg",
+     "bubble/modifier_2.ogg"
+    ],
+    "swipe": [
+     "bubble/swipe_0.ogg",
+     "bubble/swipe_1.ogg"
+    ],
+    "swipe_delete": [
+     "bubble/swipe_delete_0.ogg",
+     "bubble/swipe_delete_1.ogg"
+    ]
+   }
+  },
+  {
+   "id": "retro",
+   "takes": {
+    "letter": [
+     "retro/letter_0.ogg",
+     "retro/letter_1.ogg",
+     "retro/letter_2.ogg",
+     "retro/letter_3.ogg",
+     "retro/letter_4.ogg"
+    ],
+    "space": [
+     "retro/space_0.ogg",
+     "retro/space_1.ogg",
+     "retro/space_2.ogg"
+    ],
+    "enter": [
+     "retro/enter_0.ogg",
+     "retro/enter_1.ogg"
+    ],
+    "backspace": [
+     "retro/backspace_0.ogg",
+     "retro/backspace_1.ogg",
+     "retro/backspace_2.ogg"
+    ],
+    "modifier": [
+     "retro/modifier_0.ogg",
+     "retro/modifier_1.ogg",
+     "retro/modifier_2.ogg"
+    ],
+    "swipe": [
+     "retro/swipe_0.ogg",
+     "retro/swipe_1.ogg"
+    ],
+    "swipe_delete": [
+     "retro/swipe_delete_0.ogg",
+     "retro/swipe_delete_1.ogg"
+    ]
+   }
+  }
+ ],
+ "interface": {
+  "panel_open": [
+   "interface/panel_open_0.ogg",
+   "interface/panel_open_1.ogg"
+  ],
+  "panel_close": [
+   "interface/panel_close_0.ogg",
+   "interface/panel_close_1.ogg"
+  ],
+  "page_swipe": [
+   "interface/page_swipe_0.ogg",
+   "interface/page_swipe_1.ogg",
+   "interface/page_swipe_2.ogg"
+  ],
+  "toggle_on": [
+   "interface/toggle_on_0.ogg",
+   "interface/toggle_on_1.ogg"
+  ],
+  "toggle_off": [
+   "interface/toggle_off_0.ogg",
+   "interface/toggle_off_1.ogg"
+  ],
+  "action": [
+   "interface/action_0.ogg",
+   "interface/action_1.ogg",
+   "interface/action_2.ogg"
+  ],
+  "cursor_step": [
+   "interface/cursor_step_0.ogg",
+   "interface/cursor_step_1.ogg",
+   "interface/cursor_step_2.ogg"
+  ],
+  "variant_pick": [
+   "interface/variant_pick_0.ogg",
+   "interface/variant_pick_1.ogg",
+   "interface/variant_pick_2.ogg"
+  ]
+ }
+}

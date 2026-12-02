@@ -49,3 +49,111 @@ def test_manifest_lists_every_written_file(tmp_path):
         for f in files:
             assert (tmp_path / f).exists(), f
     assert (tmp_path / "manifest.json").exists()
+
+
+# ---- Task 3: the shipped packs -----------------------------------------------------------------
+
+from build_sounds import decode  # noqa: E402
+
+TYPING = ["letter", "space", "enter", "backspace", "modifier", "swipe", "swipe_delete"]
+INTERFACE = ["panel_open", "panel_close", "page_swipe", "toggle_on", "toggle_off", "action", "cursor_step", "variant_pick"]
+SYNTH_PACKS = {"kalimba", "raindrop", "bubble", "retro"}
+# C major pentatonic, two octaves from C5.
+PENTATONIC_HZ = [523.25 * 2 ** (s / 12) for s in (0, 2, 4, 7, 9, 12, 14, 16, 19, 21)]
+
+
+@pytest.fixture(scope="module")
+def built(tmp_path_factory):
+    out = tmp_path_factory.mktemp("sounds")
+    m = build(out)
+    m["_dir"] = out
+    return m
+
+
+def _audio(built, rel):
+    return decode(built["_dir"] / rel)
+
+
+def _pack(built, pid):
+    return next(p for p in built["packs"] if p["id"] == pid)
+
+
+def _dominant_hz(x):
+    spec = np.abs(np.fft.rfft(x * np.hanning(len(x))))
+    f = np.fft.rfftfreq(len(x), 1 / 44100)
+    spec[f < 80] = 0
+    return f[int(np.argmax(spec))]
+
+
+def _centroid(x):
+    spec = np.abs(np.fft.rfft(x))
+    f = np.fft.rfftfreq(len(x), 1 / 44100)
+    return float((spec * f).sum() / (spec.sum() or 1))
+
+
+def test_synth_packs_are_built(built):
+    assert SYNTH_PACKS <= {p["id"] for p in built["packs"]}
+
+
+def test_every_pack_covers_typing_events(built):
+    for pack in built["packs"]:
+        for e in TYPING:
+            assert pack["takes"].get(e), f"{pack['id']} lacks {e}"
+
+
+def test_interface_family_is_complete(built):
+    for e in INTERFACE:
+        assert built["interface"].get(e), f"interface lacks {e}"
+
+
+def test_letters_have_four_to_six_takes_except_kalimba(built):
+    for pack in built["packs"]:
+        n = len(pack["takes"]["letter"])
+        if pack["id"] == "kalimba":
+            assert n == 10
+        else:
+            assert 4 <= n <= 6, f"{pack['id']}: {n}"
+
+
+def test_interface_quieter_than_typing(built):
+    letter = measured_lufs(_audio(built, built["packs"][0]["takes"]["letter"][0]))
+    for e in INTERFACE:
+        lvl = measured_lufs(_audio(built, built["interface"][e][0]))
+        assert lvl <= letter - 5.5, f"{e}: {lvl:.1f} vs letter {letter:.1f}"
+
+
+def test_kalimba_pitches_are_pentatonic(built):
+    for i, rel in enumerate(_pack(built, "kalimba")["takes"]["letter"]):
+        hz = _dominant_hz(_audio(built, rel)[: 44100 // 5])
+        cents = 1200 * np.log2(hz / PENTATONIC_HZ[i])
+        assert abs(cents) < 15, f"take {i}: {hz:.1f} Hz is {cents:.0f} cents off"
+
+
+def test_panel_open_rises_and_close_falls(built):
+    # Pitch of the first note (0-40 ms) against the second (60-120 ms). A spectral centroid over
+    # halves measured the codec's noise floor in the quiet tail instead.
+    def notes(rel):
+        x = _audio(built, rel)
+        return _dominant_hz(x[: int(0.04 * 44100)]), _dominant_hz(x[int(0.06 * 44100): int(0.12 * 44100)])
+    a, b = notes(built["interface"]["panel_open"][0])
+    assert b > a, (a, b)
+    a, b = notes(built["interface"]["panel_close"][0])
+    assert b < a, (a, b)
+
+
+def test_toggle_on_is_higher_than_off(built):
+    on = _dominant_hz(_audio(built, built["interface"]["toggle_on"][0]))
+    off = _dominant_hz(_audio(built, built["interface"]["toggle_off"][0]))
+    assert on > off
+
+
+def test_takes_differ_from_each_other(built):
+    for pack in built["packs"]:
+        xs = [_audio(built, r) for r in pack["takes"]["letter"]]
+        n = min(len(x) for x in xs)
+        assert not np.allclose(xs[0][:n], xs[1][:n], atol=1e-3), pack["id"]
+
+
+def test_total_asset_size_under_budget(built):
+    size = sum(p.stat().st_size for p in built["_dir"].rglob("*") if p.is_file())
+    assert size <= 2_500_000, size
