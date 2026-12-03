@@ -55,7 +55,12 @@ interface KeyboardFeedback {
  * event feels like on it, and missing primitives fall back one at a time
  * ([FeedbackTuning.fallbackFor]), not the whole phone at once.
  */
-class VibratorKeyboardFeedback(context: Context, private val preferences: HapticSoundPreferences) : KeyboardFeedback {
+class VibratorKeyboardFeedback(
+    context: Context,
+    private val preferences: HapticSoundPreferences,
+    /** Load every pack up front: Settings' sound list, where tapping any sound plays it at once. */
+    preloadAllPacks: Boolean = false,
+) : KeyboardFeedback {
     private val appContext = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
     private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main.immediate)
@@ -119,6 +124,7 @@ class VibratorKeyboardFeedback(context: Context, private val preferences: Haptic
         requestedPack = currentPack().id
         activePack = ActivePack(requestedPack)
         load(requestedPack)
+        if (preloadAllPacks) manifest.packIds.forEach(::load)
         // Load a newly chosen pack the moment it's picked in Settings (the keyboard and Settings
         // share these preferences), not on the next keystroke, so typing never waits on it.
         scope.launch { preferences.settings.collect { switchIfChosen() } }
@@ -159,6 +165,22 @@ class VibratorKeyboardFeedback(context: Context, private val preferences: Haptic
     }
 
     /** Packs whose audio is in this build, in shelf order. */
+    /** One keystroke in [packId], whatever the current choice: what tapping a sound in Settings
+     * plays. A single key, not a phrase: a 3-second preview on every tap was reported as annoying
+     * (2026-12-03). */
+    fun preview(packId: String) {
+        val settings = preferences.settings.value
+        val pack = SoundPacks.resolve(packId, manifest.packIds)
+        load(pack.id)
+        if (settings.hapticEnabled) {
+            val tier = settings.debugForceTier?.takeIf { BuildConfig.DEBUG } ?: deviceTier
+            vibrate(FeedbackTuning.haptic(FeedbackEvent.LETTER, pack.haptic, tier, settings.hapticStrength, settings.soundEnabled), tier)
+        }
+        if (settings.soundEnabled) {
+            playSound(pack.id, FeedbackEvent.LETTER, FeedbackTuning.soundVolume(FeedbackEvent.LETTER, settings.soundVolume))
+        }
+    }
+
     fun availablePacks(): List<SoundPack> = SoundPacks.all.filter { it.id in manifest.packIds }
 
     private fun currentPack(): SoundPack = SoundPacks.resolve(preferences.settings.value.soundChoice, manifest.packIds)

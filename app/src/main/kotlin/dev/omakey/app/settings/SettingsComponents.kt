@@ -740,14 +740,14 @@ internal fun FeedbackSettingsSection(preferences: HapticSoundPreferences, feedba
     if (settings.soundEnabled) SoundPackShelf(preferences, settings.soundChoice, feedback)
 }
 
-/** The shelf: finished sound packs, in two groups. Tapping one just picks it, silently (the
- * developer asked for no preview, 2026-12-02); you hear it by typing. */
+/** The shelf: finished sound packs, in two groups. Tapping one picks it and plays a single
+ * keystroke in it, with its vibration. */
 @Composable
 private fun SoundPackShelf(preferences: HapticSoundPreferences, currentChoice: String, feedback: VibratorKeyboardFeedback) {
     val packs = feedback.availablePacks()
     val current = SoundPacks.resolve(currentChoice, packs.map { it.id }.toSet()).id
     SettingBlock(rememberSettingHighlight(SettingKey.SOUND_PACK)) {
-        SettingText(SettingKey.SOUND_PACK.title, "Pick one, then type to hear it.")
+        SettingText(SettingKey.SOUND_PACK.title, "Tap one to hear it.")
         for (group in PackGroup.entries) {
             val inGroup = packs.filter { it.group == group }
             if (inGroup.isEmpty()) continue
@@ -763,7 +763,10 @@ private fun SoundPackShelf(preferences: HapticSoundPreferences, currentChoice: S
                         val selected = pack.id == current
                         ChoiceTile(
                             selected = selected,
-                            onClick = { preferences.setSoundChoice(pack.id) },
+                            onClick = {
+                                preferences.setSoundChoice(pack.id)
+                                feedback.preview(pack.id)
+                            },
                             modifier = Modifier.weight(1f),
                             label = pack.displayName,
                         ) {
