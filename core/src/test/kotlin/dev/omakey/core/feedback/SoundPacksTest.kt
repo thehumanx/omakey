@@ -41,7 +41,9 @@ class SoundPacksTest {
         assertEquals(FeedbackEvent.SPACE, FeedbackEvents.forKeyDown(SpecialKeyCode.SPACE, isCharacter = false))
         assertEquals(FeedbackEvent.ENTER, FeedbackEvents.forKeyDown(SpecialKeyCode.ENTER, isCharacter = false))
         assertEquals(FeedbackEvent.BACKSPACE, FeedbackEvents.forKeyDown(SpecialKeyCode.BACKSPACE, isCharacter = false))
-        for (code in listOf(SpecialKeyCode.SHIFT, SpecialKeyCode.SYMBOLS, SpecialKeyCode.LETTERS, SpecialKeyCode.EXTENSIONS, SpecialKeyCode.SETTINGS, SpecialKeyCode.LANGUAGE)) {
+        // The emoji/extensions key opens a panel: it pairs with the panel's own close (ABC).
+        assertEquals(FeedbackEvent.PANEL_OPEN, FeedbackEvents.forKeyDown(SpecialKeyCode.EXTENSIONS, isCharacter = false))
+        for (code in listOf(SpecialKeyCode.SHIFT, SpecialKeyCode.SYMBOLS, SpecialKeyCode.LETTERS, SpecialKeyCode.SETTINGS, SpecialKeyCode.LANGUAGE)) {
             assertEquals("code $code", FeedbackEvent.MODIFIER, FeedbackEvents.forKeyDown(code, isCharacter = false))
         }
         assertEquals(FeedbackEvent.LETTER, FeedbackEvents.forKeyDown('a'.code, isCharacter = true))

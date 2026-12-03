@@ -205,3 +205,61 @@ def test_pencil_is_nearly_silent(built):
     pencil = measured_lufs(_audio(built, _pack(built, "pencil")["takes"]["letter"][0]))
     deep = measured_lufs(_audio(built, _pack(built, "click_deep")["takes"]["letter"][0]))
     assert pencil <= deep - 8, (pencil, deep)
+
+
+# ---- Each sound voices the interface in its own style (developer, 2026-12-03) -----------------
+
+def _part_centroid(built, rel, a_ms, b_ms):
+    x = _audio(built, rel)
+    return _centroid(x[int(a_ms * 44.1): int(b_ms * 44.1)])
+
+
+def test_every_pack_voices_the_interface_itself(built):
+    for pack in built["packs"]:
+        for e in INTERFACE:
+            assert pack["takes"].get(e), f"{pack['id']} has no own {e}"
+
+
+def test_interface_sounds_differ_between_packs(built):
+    for e in INTERFACE:
+        firsts = {}
+        for pack in built["packs"]:
+            x = _audio(built, pack["takes"][e][0])
+            firsts[pack["id"]] = x
+        ids = list(firsts)
+        for i in range(len(ids)):
+            for j in range(i + 1, len(ids)):
+                a, b = firsts[ids[i]], firsts[ids[j]]
+                n = min(len(a), len(b))
+                assert not np.allclose(a[:n], b[:n], atol=1e-3), (e, ids[i], ids[j])
+
+
+def _part_pitch(built, rel, a_ms, b_ms):
+    x = _audio(built, rel)
+    return _dominant_hz(x[int(a_ms * 44.1): int(b_ms * 44.1)])
+
+
+def test_panel_open_rises_and_close_falls_in_every_pack(built):
+    for pack in built["packs"]:
+        # Kalimba is tonal: compare its notes' pitch. A tine's bright attack partial makes
+        # brightness the wrong measure there; for clicks, pops and taps brightness is the pitch.
+        part = _part_pitch if pack["id"] == "kalimba" else _part_centroid
+        o = pack["takes"]["panel_open"][0]
+        c = pack["takes"]["panel_close"][0]
+        assert part(built, o, 45, 85) > part(built, o, 0, 40), (pack["id"], "open")
+        assert part(built, c, 45, 85) < part(built, c, 0, 40), (pack["id"], "close")
+
+
+def test_toggle_on_is_brighter_than_off_in_every_pack(built):
+    for pack in built["packs"]:
+        on = _centroid(_audio(built, pack["takes"]["toggle_on"][0]))
+        off = _centroid(_audio(built, pack["takes"]["toggle_off"][0]))
+        assert on > off, (pack["id"], on, off)
+
+
+def test_interface_is_quieter_than_typing_in_every_pack(built):
+    for pack in built["packs"]:
+        letter = measured_lufs(_audio(built, pack["takes"]["letter"][0]))
+        for e in INTERFACE:
+            lvl = measured_lufs(_audio(built, pack["takes"][e][0]))
+            assert lvl <= letter - 4.5, (pack["id"], e, lvl, letter)

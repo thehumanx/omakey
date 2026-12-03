@@ -43,6 +43,8 @@ object FeedbackEvents {
         code == SpecialKeyCode.SPACE -> FeedbackEvent.SPACE
         code == SpecialKeyCode.ENTER -> FeedbackEvent.ENTER
         code == SpecialKeyCode.BACKSPACE -> FeedbackEvent.BACKSPACE
+        // Opens the emoji/extensions panel: the same "open" its ABC button's "close" answers.
+        code == SpecialKeyCode.EXTENSIONS -> FeedbackEvent.PANEL_OPEN
         else -> FeedbackEvent.MODIFIER
     }
 }

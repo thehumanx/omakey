@@ -14,7 +14,8 @@ All notable changes to omakey are documented here. Format loosely follows
   Enter and Backspace sound like the bigger keys they are.
 - **Every part of the keyboard has its own sound.** Opening and closing panels, quick settings
   toggles (on and off sound different), page swipes and cursor moves get their own quieter sounds,
-  so you can tell them from typing without looking. A held backspace gets gentler as it goes
+  so you can tell them from typing without looking. They're made from the sound you picked: with
+  Deep, opening a panel is a quick double Deep click; with Kalimba, two notes. A held backspace gets gentler as it goes
   instead of buzzing.
 - **Three new sounds just for fun:** Kalimba (every key a note, always in tune), Bubble and Pencil.
 

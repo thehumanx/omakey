@@ -83,6 +83,15 @@ def kalimba(rng: np.random.Generator) -> Events:
         "modifier": [_tine(rng, g4, 90, 160) for _ in range(3)],
         "swipe": [fade_tail(mix(*[delay(_tine(rng, PENTATONIC_HZ[i], 150, 250), 22 * k) for k, i in enumerate((0, 2, 4))]), 20) for _ in range(2)],
         "swipe_delete": [fade_tail(mix(*[delay(_tine(rng, PENTATONIC_HZ[i], 150, 250), 22 * k) for k, i in enumerate((4, 2, 0))]), 20) for _ in range(2)],
+        # The interface in tines: open climbs a fifth, close falls back.
+        "panel_open": [fade_tail(mix(_tine(rng, 523.25, 120, 200), delay(_tine(rng, 783.99, 150, 250), 45)), 20) for _ in range(2)],
+        "panel_close": [fade_tail(mix(_tine(rng, 783.99, 120, 200), delay(_tine(rng, 523.25, 150, 250), 45)), 20) for _ in range(2)],
+        "toggle_on": [_tine(rng, 1318.5, 100, 160) for _ in range(2)],
+        "toggle_off": [_tine(rng, 523.25, 100, 160) for _ in range(2)],
+        "action": [_tine(rng, 783.99, 80, 140) for _ in range(3)],
+        "page_swipe": [_tine(rng, 880.0, 60, 120) for _ in range(3)],
+        "cursor_step": [_tine(rng, 2093.0, 25, 50) for _ in range(3)],
+        "variant_pick": [_tine(rng, 1174.7, 50, 100) for _ in range(3)],
     }
 
 
@@ -103,6 +112,15 @@ def bubble(rng: np.random.Generator) -> Events:
         "modifier": [_pop(rng, 950, 1.5, 45, 10) for _ in range(3)],
         "swipe": [fade_tail(mix(*[delay(_pop(rng, f, 1.7, 60, 12), 28 * k) for k, f in enumerate((450, 600, 800))]), 8) for _ in range(2)],
         "swipe_delete": [fade_tail(mix(*[delay(_pop(rng, f, 0.7, 60, 12), 24 * k) for k, f in enumerate((800, 650, 520, 420))]), 8) for _ in range(2)],
+        # The interface in pops: open rises, close falls.
+        "panel_open": [fade_tail(mix(_pop(rng, 400, 1.5), delay(_pop(rng, 700, 1.6), 45)), 8) for _ in range(2)],
+        "panel_close": [fade_tail(mix(_pop(rng, 700, 1.5), delay(_pop(rng, 400, 1.4), 45)), 8) for _ in range(2)],
+        "toggle_on": [_pop(rng, 900) for _ in range(2)],
+        "toggle_off": [_pop(rng, 450) for _ in range(2)],
+        "action": [_pop(rng, 600, 1.6, 60, 12) for _ in range(3)],
+        "page_swipe": [_pop(rng, 350, 1.4, 60, 14) for _ in range(3)],
+        "cursor_step": [_pop(rng, 1200, 1.3, 30, 6) for _ in range(3)],
+        "variant_pick": [_pop(rng, 800, 1.5, 45, 10) for _ in range(3)],
     }
 
 
@@ -161,6 +179,17 @@ def _clean(x: np.ndarray) -> np.ndarray:
     return x
 
 
+def _soften(x: np.ndarray, taps: int = 6) -> np.ndarray:
+    """Takes the edge off a click (a short moving average: a gentle low-pass), for the quieter,
+    rounder interface taps."""
+    return np.convolve(x, np.ones(taps) / taps, mode="same").astype(np.float32)
+
+
+def _shorten(x: np.ndarray, ms: float) -> np.ndarray:
+    """Just the attack of a click, faded: a tick."""
+    return fade_tail(x[: int(SR * ms / 1000)].copy(), min(8.0, ms / 3))
+
+
 def legacy(name: str):
     def recipe(rng: np.random.Generator) -> Events | None:
         src = LEGACY_DIR / f"{name}.ogg"
@@ -172,6 +201,9 @@ def legacy(name: str):
         def at(rate: float) -> np.ndarray:
             return _clean(_resample(click, rate * float(rng.uniform(0.995, 1.005))))
 
+        def pair(first: float, second: float) -> np.ndarray:
+            return mix(at(first), delay(at(second) * 0.85, 45))
+
         return {
             # One real click, five slightly different strikes of it.
             "letter": [at(r) for r in (1.0, 0.985, 1.015, 0.975, 1.025)],
@@ -182,6 +214,17 @@ def legacy(name: str):
             "modifier": [at(1.04), at(1.05), at(1.03)],
             "swipe": [at(0.98), at(1.02)],
             "swipe_delete": [swoosh, _clean(_resample(swoosh, 1.03))],
+            # The interface, made from the same click so it belongs to the sound you chose:
+            # open is a low-then-high double click, close the reverse; a toggle clicks higher
+            # turning on than off; tools and pages are a softer click; a cursor step a tick.
+            "panel_open": [pair(0.9, 1.15) for _ in range(2)],
+            "panel_close": [pair(1.15, 0.9) for _ in range(2)],
+            "toggle_on": [at(1.15) for _ in range(2)],
+            "toggle_off": [at(0.88) for _ in range(2)],
+            "action": [_soften(at(1.02)) for _ in range(3)],
+            "page_swipe": [_soften(at(0.95)) for _ in range(3)],
+            "cursor_step": [_shorten(at(1.2), 25) for _ in range(3)],
+            "variant_pick": [_shorten(at(1.1), 60) for _ in range(3)],
         }
 
     return recipe
@@ -200,8 +243,8 @@ def _scratch(rng: np.random.Generator, ms: float, lo: float, hi: float, grain_ms
 
 
 def pencil(rng: np.random.Generator) -> Events:
-    def tap() -> np.ndarray:
-        return mode(2500 * float(rng.uniform(0.9, 1.1)), 3, 30, 0.4)
+    def tap(f: float = 2500) -> np.ndarray:
+        return mode(f * float(rng.uniform(0.95, 1.05)), 3, 30, 0.4)
 
     def mark(ms: float) -> np.ndarray:
         return fade_tail(mix(tap(), _scratch(rng, ms * float(rng.uniform(0.85, 1.15)), 1500, 7000)), 10)
@@ -214,6 +257,15 @@ def pencil(rng: np.random.Generator) -> Events:
         "modifier": [fade_tail(tap(), 5) for _ in range(3)],
         "swipe": [mark(150) for _ in range(2)],
         "swipe_delete": [fade_tail(_scratch(rng, 180, 600, 3000, 4.0), 10) for _ in range(2)],
+        # The interface as pencil taps: open taps low then high, close the reverse.
+        "panel_open": [mix(tap(1800), delay(tap(3000), 45)) for _ in range(2)],
+        "panel_close": [mix(tap(3000), delay(tap(1800), 45)) for _ in range(2)],
+        "toggle_on": [tap(3200) for _ in range(2)],
+        "toggle_off": [tap(1800) for _ in range(2)],
+        "action": [tap(2500) for _ in range(3)],
+        "page_swipe": [fade_tail(_scratch(rng, 60, 1500, 7000), 8) for _ in range(3)],
+        "cursor_step": [fade_tail(tap(3500)[: int(0.02 * SR)].copy(), 5) for _ in range(3)],
+        "variant_pick": [tap(2800) for _ in range(3)],
     }
 
 
