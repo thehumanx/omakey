@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>omakey · crafted themes (review mock)</title>
+<!--
+  Review mock for docs/superpowers/specs/2026-12-04-crafted-themes-design.md.
+  Colours: crafted-themes.json (scripts/build_themes.py + themes/tuning.json) — the shipped values.
+  Keyboard drawn from the rendering code: KeyGrid.kt (10 dp radius, 2.5 dp side inset, 24 sp letters,
+  10 sp hints top-centre at 3 dp), KeyboardTopStrip.kt (44 dp strip), TapPreview.kt (44×52 bubble,
+  8 dp radius, 6 dp gap, 26 sp), KeyboardPlacementUi.kt (quick-access tiles: 4 columns, 76 dp, 14 dp radius,
+  active = ink fill + accent dot). 1 CSS px = 1 dp.
+  Serve from the repo root: python3 -m http.server 8765, then /docs/superpowers/mocks/crafted-themes.html
+-->
+<style>
+@font-face { font-family: Figtree; src: url("../../../app/src/main/res/font/figtree_variable.ttf"); font-weight: 300 900; }
+:root { --ui: #16171a; --ui-muted: #6b6f78; --page: #f3f3f5; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Figtree, system-ui, sans-serif; background: var(--page); color: var(--ui); }
+header { position: sticky; top: 0; z-index: 10; background: rgba(243,243,245,.92); backdrop-filter: blur(8px);
+  border-bottom: 1px solid #e2e3e7; padding: 14px 28px; display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
+header h1 { font-size: 17px; margin: 0 12px 0 0; font-weight: 650; }
+.seg { display: inline-flex; background: #e4e5ea; border-radius: 999px; padding: 3px; }
+.seg button { border: 0; background: transparent; font: inherit; font-size: 13px; padding: 6px 13px; border-radius: 999px; cursor: pointer; color: #3a3d44; }
+.seg button.on { background: #16171a; color: #fff; }
+main { padding: 8px 28px 80px; }
+h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--ui-muted); margin: 34px 0 4px; font-weight: 650; }
+.groupnote { font-size: 13px; color: var(--ui-muted); margin: 0 0 14px; }
+.grp { display: flex; flex-wrap: wrap; gap: 0 48px; }
+.theme { margin: 14px 0 26px; }
+.theme h3 { font-size: 16px; margin: 0 0 10px; font-weight: 600; display: flex; gap: 10px; align-items: baseline; }
+.theme h3 small { font-size: 12px; color: var(--ui-muted); font-weight: 450; }
+.pair { display: flex; gap: 22px; flex-wrap: wrap; align-items: flex-start; }
+.ratios { font: 11px/1.5 ui-monospace, monospace; color: var(--ui-muted); margin-top: 6px; max-width: 360px; }
+.ratios b { color: #b3261e; font-weight: 600; }
+
+/* ---------- the keyboard (dp = px) ---------- */
+.kb { position: relative; width: 360px; height: 300px; overflow: visible; border-radius: 0; isolation: isolate;
+  font-family: var(--kfont, Figtree), sans-serif; }
+.kb .bd { position: absolute; inset: 0; overflow: hidden; z-index: -1; }
+.kb .bd .tex { position: absolute; inset: 0; background-size: 128px 128px; mix-blend-mode: overlay; }
+.strip { height: 44px; display: flex; align-items: center; padding: 0 4px; }
+.strip .qa, .strip .em { width: 40px; height: 40px; display: grid; place-items: center; }
+.strip .sugs { flex: 1; display: flex; height: 44px; }
+.strip .sug { flex: 1; display: grid; place-items: center; font-size: 16px; position: relative; font-weight: 500; }
+.strip .sug.act::after { content: ""; position: absolute; bottom: 7px; width: 16px; height: 2px; border-radius: 1px; background: currentColor; }
+.rows { height: 208px; padding: 0 4px; }
+.row { height: 52px; display: flex; }
+.key { position: relative; flex: 1 1 0; padding: 4px 2.5px; }
+.key .face { position: absolute; inset: 4.2px 2.5px; border-radius: 10px; }
+.key .lab { position: absolute; inset: 0; display: grid; place-items: center; font-size: 24px; font-weight: 600; }
+.key .lab.hinted { padding-top: 10px; }
+.key .hint { position: absolute; top: 7px; left: 0; right: 0; text-align: center; font-size: 10px; font-weight: 600; }
+.key .lab.sm { font-size: 15px; }
+.key .lab.space { font-size: 12px; }
+.key svg { width: 20px; height: 20px; }
+.navbar { height: 48px; display: flex; justify-content: space-between; align-items: center; padding: 0 26px; }
+.navbar svg { width: 22px; height: 22px; }
+.bubble { position: absolute; width: 44px; height: 52px; border-radius: 8px; display: grid; place-items: center; font-size: 26px; font-weight: 600; z-index: 3; }
+.panel { height: 208px; padding: 0 8px; display: grid; grid-template-columns: repeat(4, 1fr); align-content: start; }
+.tile { position: relative; margin: 4px; height: 76px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 12px; font-weight: 600; }
+.tile svg { width: 22px; height: 22px; }
+.tile .dot { position: absolute; top: 9px; right: 9px; width: 6px; height: 6px; border-radius: 50%; }
+
+/* ---------- the Settings shelf ---------- */
+.shelf { background: #fff; border-radius: 22px; padding: 22px; max-width: 760px; box-shadow: 0 1px 0 #e2e3e7; }
+.shelf.dk { background: #121214; color: #ececf0; }
+.shelf h4 { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #6b6f78; margin: 18px 0 4px; }
+.shelf p { font-size: 13px; color: #6b6f78; margin: 0 0 10px; }
+.shelf p a { color: inherit; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.stile { border-radius: 16px; overflow: hidden; cursor: pointer; outline: 1px solid rgba(127,127,127,.18); }
+.stile.sel { outline: 2px solid currentColor; outline-offset: 2px; }
+.stile .pv { height: 96px; position: relative; overflow: hidden; display: flex; align-items: flex-end; gap: 4px; padding: 10px; }
+.stile .pv .k { flex: 1; height: 30px; border-radius: 7px; display: grid; place-items: center; font-size: 14px; font-weight: 600; position: relative; }
+.stile .nm { padding: 9px 12px 11px; font-size: 13.5px; font-weight: 600; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Crafted themes · review</h1>
+  <div class="seg" id="mode"><button data-v="both" class="on">Light + dark</button><button data-v="light">Light</button><button data-v="dark">Dark</button></div>
+  <div class="seg" id="view"><button data-v="keys" class="on">Keys + popup</button><button data-v="tools">Tools panel</button></div>
+  <div class="seg" id="style"><button data-v="normal" class="on">Normal</button><button data-v="nokeys">Key backgrounds off</button><button data-v="grid">Grid</button></div>
+  <div class="seg" id="ratios"><button data-v="off" class="on">Ratios off</button><button data-v="on">Ratios on</button></div>
+</header>
+<main id="out"></main>
+<script>
+const GROUPS = { OMANOTE: "omanote themes", GRADIENTS: "Gradients", FUN: "Fun" };
+const OMANOTE_NOTE = 'Paintings from omanote · <a href="https://omanote.com">omanote.com</a>';
+const ROWS = [
+  [..."qwertyuiop"].map((k, i) => [k, "1234567890"[i]]),
+  [..."asdfghjkl"].map((k, i) => [k, "@#$_&-+()"[i]]),
+  [["SHIFT"], ...[..."zxcvbnm"].map((k, i) => [k, "*\"':,;!"[i]]), ["DEL"]],
+  [["?123"], ["EMOJI"], ["SPACE"], [".", ","], ["ENTER"]],
+];
+const WIDTHS = { SHIFT: 1.5, DEL: 1.5, "?123": 1.5, EMOJI: 1.1, SPACE: 4.6, ".": 1.1, ENTER: 1.7 };
+const ICON = {
+  SHIFT: '<path d="M12 4 4 12h4.5v7h7v-7H20z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+  DEL: '<path d="M8.5 5H20a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H8.5L3 12z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m11 9 6 6m0-6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  EMOJI: '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="10" r="1.2" fill="currentColor"/><circle cx="15" cy="10" r="1.2" fill="currentColor"/><path d="M8.3 14a4.3 4.3 0 0 0 7.4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  ENTER: '<path d="M19 6v5a2 2 0 0 1-2 2H6m4-4-4 4 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+  QA: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.7"/>',
+  DOWN: '<path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+  GLOBE: '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 12h17M12 3.5c2.6 2.6 2.6 14.4 0 17M12 3.5c-2.6 2.6-2.6 14.4 0 17" fill="none" stroke="currentColor" stroke-width="1.7"/>',
+};
+const TILES = [["Incognito", '<path d="M3 13h18M6 13l2-7h8l2 7" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="8" cy="17" r="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="16" cy="17" r="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/>'],
+  ["One-handed", '<rect x="8" y="3.5" width="9" height="17" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M5 7v10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>'],
+  ["Floating", '<rect x="4" y="9" width="16" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 5.5h8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>'],
+  ["Resize", '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.7"/>'],
+  ["Grid layout", '<rect x="4" y="4" width="16" height="16" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16" stroke="currentColor" stroke-width="1.5"/>'],
+  ["Compact", '<path d="M5 8h14M5 12h14M8 16h8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>'],
+  ["Split", '<rect x="3.5" y="7" width="7" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="7" width="7" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/>'],
+  ["Theme", '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>']];
+
+// ---- colour maths: the same as ThemeDerivation / OmakeyTheme ----
+const hex = h => { const v = parseInt(h.slice(1), 16); return { a: ((v >>> 24) & 255) / 255, r: (v >> 16) & 255, g: (v >> 8) & 255, b: v & 255 }; };
+const css = (c, alpha = c.a) => `rgba(${c.r},${c.g},${c.b},${alpha})`;
+const mix = (x, y, t) => ({ a: 1, r: Math.round(x.r + (y.r - x.r) * t), g: Math.round(x.g + (y.g - x.g) * t), b: Math.round(x.b + (y.b - x.b) * t) });
+const over = (base, c) => mix(base, c, c.a);
+const lin = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+const lum = c => 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b);
+const contrast = (x, y) => { const a = lum(x), b = lum(y); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
+function faded(label, surface, alpha, floor = 4.5) {
+  const at = t => mix(label, surface, t);
+  const want = 1 - alpha;
+  if (contrast(at(want), surface) >= floor) return at(want);
+  let lo = 0, hi = want;
+  for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (contrast(at(m), surface) >= floor) lo = m; else hi = m; }
+  return at(lo);
+}
+
+let DATA, state = { mode: "both", view: "keys", style: "normal", ratios: "off", selected: "omanote_aurora" };
+
+function backdropHTML(t, mode, p) {
+  const b = t.backdrop, base = hex(p.base);
+  if (b.kind === "scene") return `<div class="bd" style="background:${css(base)} url('../../../app/src/main/assets/themes/${t.id}_${mode}_tall.webp') center bottom/cover no-repeat"></div>`;
+  if (b.kind === "gradient") {
+    const g = b[mode];
+    if (g.stops) return `<div class="bd" style="background:linear-gradient(${g.angle}deg, ${g.stops.map(([c, s]) => `${css(hex(c))} ${s * 100}%`).join(", ")})"></div>`;
+    const d = 360; // max(w, h)
+    const layers = g.blobs.map(([x, y, r, c]) => { const cc = hex(c); return `radial-gradient(circle ${r * d}px at ${x * 100}% ${y * 100}%, ${css(cc, 1)}, ${css(cc, 0)})`; }).reverse();
+    return `<div class="bd" style="background:${layers.join(", ")}, ${css(hex(g.base))}"></div>`;
+  }
+  const tex = b.texture ? `<div class="tex" style="background-image:url('../../../app/src/main/assets/themes/tex_${b.texture.toLowerCase()}.webp');opacity:${b.texture === "PAPER" ? .55 : .35}"></div>` : "";
+  return `<div class="bd" style="background:${css(base)}">${tex}</div>`;
+}
+
+function faceStyle(t, p, kind, pressed) {
+  const grid = state.style === "grid", bare = state.style === "nokeys";
+  const key = hex(kind === "special" ? p.keySpecial : p.key);
+  let fill = pressed ? hex(p.keyPressed) : (grid || bare) ? null : key;
+  let s = `border-radius:${grid ? 0 : (t.shape === "PILL" ? 999 : t.shape === "SQUARE" ? 4 : 10)}px;`;
+  if (grid) { s += `inset:0;box-shadow:inset 0 0 0 .5px ${css(hex(p.border))};`; }
+  if (fill) s += `background:${css(fill)};`;
+  if (!grid && !bare && !pressed) {
+    if (t.look === "FROSTED") s += `box-shadow:inset 0 .75px 0 ${css(hex(p.label), .16)}, inset 0 0 0 .5px ${css(hex(p.label), .08)};`;
+    if (t.look === "KEYCAP") s += `box-shadow:inset 0 -2px 0 ${css(mix(key, {r:0,g:0,b:0}, .22))}, 0 1px 1.5px rgba(0,0,0,.18);`;
+    if (t.look === "OUTLINE") s += `box-shadow:inset 0 0 0 1px ${css(hex(p.border))};`;
+  }
+  return { s, surface: fill ? over(hex(p.base), fill) : hex(p.base) };
+}
+
+function keyboardHTML(t, mode) {
+  const p = t[mode], label = hex(p.label), base = hex(p.base);
+  const font = t.font === "typewriter" ? "'Courier Prime','Courier New',monospace" : t.font === "mono" ? "'JetBrainsMono NF','JetBrains Mono',monospace" : "Figtree";
+  let h = `<div class="kb" style="--kfont:${font};color:${css(label)}">` + backdropHTML(t, mode, p);
+  // strip
+  const stripSurf = over(base, hex(p.strip));
+  const fadedSug = faded(label, stripSurf, 0.45);
+  const iconFaded = faded(label, stripSurf, 0.5, 3);
+  h += `<div class="strip"><div class="qa" style="color:${css(iconFaded)}"><svg viewBox="0 0 24 24" width="22" height="22">${ICON.QA}</svg></div><div class="sugs">`;
+  h += `<div class="sug" style="color:${css(fadedSug)}">to</div><div class="sug act">the</div><div class="sug" style="color:${css(fadedSug)}">of</div>`;
+  h += `</div><div class="em" style="color:${css(iconFaded)}"><svg viewBox="0 0 24 24" width="22" height="22">${ICON.EMOJI}</svg></div></div>`;
+  if (state.view === "tools") {
+    h += `<div class="panel">`;
+    TILES.forEach(([name, svg], i) => {
+      const active = i === 2;
+      const bg = active ? label : (state.style === "grid" ? null : hex(p.key));
+      const surf = bg ? over(base, bg) : base;
+      const fg = active ? hex(p.floating) : label;
+      const dot = active ? `<span class="dot" style="background:${css(hex(p.accent))}"></span>` : "";
+      h += `<div class="tile" style="${bg ? `background:${css(bg)};` : ""}${state.style === "grid" ? `border-radius:0;box-shadow:inset 0 0 0 .5px ${css(hex(p.border))};` : (t.look === "OUTLINE" && !active ? `box-shadow:inset 0 0 0 1px ${css(hex(p.border))};` : "")}color:${css(fg)}">${dot}<svg viewBox="0 0 24 24">${svg}</svg>${name}</div>`;
+    });
+    h += `</div>`;
+  } else {
+    h += `<div class="rows">`;
+    let bubble = "";
+    ROWS.forEach((row, ri) => {
+      h += `<div class="row" style="${ri === 1 ? "padding:0 18px;" : ""}${ri === 1 && state.style === "normal" ? `background:linear-gradient(${css(hex(p.stripe))},${css(hex(p.stripe))}) 0 4px/100% 44px no-repeat;` : ""}">`;
+      let x = ri === 1 ? 22 : 4;
+      const total = row.reduce((a, [k]) => a + (WIDTHS[k] || 1), 0);
+      const unit = (352 - (ri === 1 ? 36 : 0)) / total;
+      row.forEach(([k, hint]) => {
+        const special = k in WIDTHS && k !== "SPACE" && k !== ".";
+        const pressed = k === "g" && state.view === "keys";
+        const { s, surface } = faceStyle(t, p, special ? "special" : "key", pressed);
+        let lab;
+        if (ICON[k]) lab = `<div class="lab" style="color:${css(faded(label, surface, 0.5, 3))}"><svg viewBox="0 0 24 24">${ICON[k]}</svg></div>`;
+        else if (k === "SPACE") lab = `<div class="lab space" style="color:${css(faded(label, surface, 0.55))}">English</div>`;
+        else if (k === "?123") lab = `<div class="lab sm" style="color:${css(faded(label, surface, 0.5, 3))}">?123</div>`;
+        else lab = `<div class="lab${hint ? " hinted" : ""}">${k.toUpperCase()}</div>` + (hint ? `<div class="hint" style="color:${css(faded(label, surface, 0.6))}">${hint}</div>` : "");
+        const w = (WIDTHS[k] || 1);
+        h += `<div class="key" style="flex-grow:${w}"><div class="face" style="${s}"></div>${lab}</div>`;
+        if (pressed) {
+          const fl = hex(p.floating);
+          const cx = x + unit * w / 2;
+          bubble = `<div class="bubble" style="left:${cx - 22}px;top:${44 + ri * 52 + 4 - 52 - 6}px;background:${css(fl)};color:${css(label)};box-shadow:0 2px 8px rgba(0,0,0,.18)">G</div>`;
+        }
+        x += unit * w;
+      });
+      h += `</div>`;
+    });
+    h += `</div>` + bubble;
+  }
+  h += `<div class="navbar" style="color:${css(label)}"><svg viewBox="0 0 24 24">${ICON.DOWN}</svg><svg viewBox="0 0 24 24">${ICON.GLOBE}</svg></div></div>`;
+  if (state.ratios === "on") {
+    const r = p._ratios;
+    h += `<div class="ratios">${Object.entries(r).map(([k, v]) => `${k} ${v < (k.startsWith("accent") ? 3 : 4.5) ? `<b>${v}</b>` : v}`).join(" · ")}</div>`;
+  }
+  return `<div>${h}</div>`;
+}
+
+function shelfHTML(dark) {
+  const mode = dark ? "dark" : "light";
+  let h = `<div class="shelf${dark ? " dk" : ""}">`;
+  for (const g of Object.keys(GROUPS)) {
+    h += `<h4>${GROUPS[g]}</h4>` + (g === "OMANOTE" ? `<p>${OMANOTE_NOTE}</p>` : "") + `<div class="tiles">`;
+    for (const t of DATA.themes.filter(t => t.group === g)) {
+      const p = t[mode], label = hex(p.label);
+      const bd = t.backdrop.kind === "scene"
+        ? `<div class="bd" style="position:absolute;inset:0;background:url('../../../app/src/main/assets/themes/${t.id}_${mode}_thumb.webp') center bottom/cover"></div>`
+        : backdropHTML(t, mode, p).replace('class="bd" style="', 'class="bd" style="position:absolute;inset:0;');
+      const keys = "abcd".split("").map(c => { const { s } = faceStyle(t, p, "key", false); return `<div class="k" style="color:${css(label)};font-family:${t.font === "typewriter" ? "'Courier Prime','Courier New',monospace" : t.font === "mono" ? "'JetBrainsMono NF',monospace" : "Figtree"}"><div class="face" style="position:absolute;inset:0;${s.replace(/border-radius:\d+px/, `border-radius:${t.shape === "PILL" ? 999 : 7}px`)}"></div><span style="position:relative">${c}</span></div>`; }).join("");
+      h += `<div class="stile${state.selected === t.id ? " sel" : ""}" data-id="${t.id}"><div class="pv">${bd}${keys}</div><div class="nm">${t.name}</div></div>`;
+    }
+    h += `</div>`;
+  }
+  return h + `</div>`;
+}
+
+function render() {
+  const modes = state.mode === "both" ? ["light", "dark"] : [state.mode];
+  let h = "";
+  for (const g of Object.keys(GROUPS)) {
+    h += `<h2>${GROUPS[g]}</h2>` + (g === "OMANOTE" ? `<p class="groupnote">${OMANOTE_NOTE}</p>` : "");
+    h += `<div class="grp">`;
+    for (const t of DATA.themes.filter(t => t.group === g)) {
+      h += `<section class="theme"><h3>${t.name}<small>${t.look.toLowerCase()} · ${t.shape.toLowerCase()}${t.font ? " · " + t.font : ""}</small></h3><div class="pair">${modes.map(m => keyboardHTML(t, m)).join("")}</div></section>`;
+    }
+    h += `</div>`;
+  }
+  h += `<h2>Settings → Theme (shelf)</h2><div class="pair">${modes.map(m => shelfHTML(m === "dark")).join("")}</div>`;
+  document.getElementById("out").innerHTML = h;
+  document.querySelectorAll(".stile").forEach(el => el.onclick = () => { state.selected = el.dataset.id; render(); });
+}
+
+for (const id of ["mode", "view", "style", "ratios"]) {
+  document.getElementById(id).onclick = e => {
+    if (!e.target.dataset.v) return;
+    state[id] = e.target.dataset.v;
+    e.currentTarget.querySelectorAll("button").forEach(b => b.classList.toggle("on", b === e.target));
+    render();
+  };
+}
+fetch("crafted-themes.json?" + Date.now(), { cache: "no-store" }).then(r => r.json()).then(d => { DATA = d; render(); });
+</script>
+</body>
+</html>

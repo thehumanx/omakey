@@ -12,9 +12,9 @@
    },
    "light": {
     "base": "#FFE6E8EF",
-    "key": "#ADFCFCFD",
-    "keySpecial": "#68FCFCFD",
-    "keyPressed": "#FFDCDDDF",
+    "key": "#7AFCFCFD",
+    "keySpecial": "#49FCFCFD",
+    "keyPressed": "#FFD9DADD",
     "label": "#FF1A1D28",
     "accent": "#FF1566C1",
     "onAccent": "#FFF9F9FB",
@@ -23,12 +23,12 @@
     "border": "#FFADAFB7",
     "strip": "#00E6E8EF",
     "_ratios": {
-     "label/key": 13.05,
+     "label/key": 11.23,
      "label/bare": 7.55,
      "label/floating": 16.11,
-     "label/pressed": 12.36,
+     "label/pressed": 12.02,
      "onAccent/accent": 5.39,
-     "accent/key": 4.41
+     "accent/key": 3.79
     }
    },
    "dark": {
@@ -65,9 +65,9 @@
    },
    "light": {
     "base": "#FFCBDBE8",
-    "key": "#A8FCFCFD",
-    "keySpecial": "#65FCFCFD",
-    "keyPressed": "#FFD4D9DD",
+    "key": "#75FCFCFD",
+    "keySpecial": "#46FCFCFD",
+    "keyPressed": "#FFCAD3DA",
     "label": "#FF16222D",
     "accent": "#FF156DC1",
     "onAccent": "#FFF9FAFB",
@@ -76,12 +76,12 @@
     "border": "#FF98A7B4",
     "strip": "#00CBDBE8",
     "_ratios": {
-     "label/key": 12.95,
+     "label/key": 11.44,
      "label/bare": 8.45,
      "label/floating": 15.12,
-     "label/pressed": 11.35,
+     "label/pressed": 10.64,
      "onAccent/accent": 5.04,
-     "accent/key": 4.22
+     "accent/key": 3.73
     }
    },
    "dark": {
@@ -118,23 +118,23 @@
    },
    "light": {
     "base": "#FFAAD2E9",
-    "key": "#A3FCFDFD",
-    "keySpecial": "#62FCFDFD",
-    "keyPressed": "#FFC8D5DD",
+    "key": "#70FCFDFD",
+    "keySpecial": "#43FCFDFD",
+    "keyPressed": "#FFB9CEDA",
     "label": "#FF16242D",
-    "accent": "#FF107D93",
+    "accent": "#FF0F798E",
     "onAccent": "#FFF9FAFB",
     "floating": "#FFEEF6FB",
     "stripe": "#0B000000",
     "border": "#FF81A1B4",
     "strip": "#00AAD2E9",
     "_ratios": {
-     "label/key": 11.7,
+     "label/key": 9.85,
      "label/bare": 6.49,
      "label/floating": 14.51,
-     "label/pressed": 10.58,
-     "onAccent/accent": 4.59,
-     "accent/key": 3.54
+     "label/pressed": 9.74,
+     "onAccent/accent": 4.85,
+     "accent/key": 3.15
     }
    },
    "dark": {
@@ -171,23 +171,23 @@
    },
    "light": {
     "base": "#FFB5D5CD",
-    "key": "#A8FCFDFD",
-    "keySpecial": "#65FCFDFD",
-    "keyPressed": "#FFCDD7D5",
+    "key": "#75FCFDFD",
+    "keySpecial": "#46FCFDFD",
+    "keyPressed": "#FFC1D0CC",
     "label": "#FF182A26",
-    "accent": "#FF1879AA",
+    "accent": "#FF1779AB",
     "onAccent": "#FFF9FBFA",
     "floating": "#FFF0F7F5",
     "stripe": "#0B000000",
     "border": "#FF89A59E",
     "strip": "#00B5D5CD",
     "_ratios": {
-     "label/key": 11.48,
+     "label/key": 9.81,
      "label/bare": 6.57,
      "label/floating": 13.83,
-     "label/pressed": 10.21,
+     "label/pressed": 9.41,
      "onAccent/accent": 4.64,
-     "accent/key": 3.69
+     "accent/key": 3.15
     }
    },
    "dark": {
@@ -224,9 +224,9 @@
    },
    "light": {
     "base": "#FFECC0B3",
-    "key": "#A3FDFCFC",
-    "keySpecial": "#62FDFCFC",
-    "keyPressed": "#FFDECFCB",
+    "key": "#70FDFCFC",
+    "keySpecial": "#43FDFCFC",
+    "keyPressed": "#FFDBC4BE",
     "label": "#FF2D1B16",
     "accent": "#FFB85614",
     "onAccent": "#FFFBF9F9",
@@ -235,12 +235,12 @@
     "border": "#FFB79287",
     "strip": "#00ECC0B3",
     "_ratios": {
-     "label/key": 12.36,
+     "label/key": 10.62,
      "label/bare": 7.38,
      "label/floating": 14.91,
-     "label/pressed": 10.85,
+     "label/pressed": 9.88,
      "onAccent/accent": 4.57,
-     "accent/key": 3.61
+     "accent/key": 3.1
     }
    },
    "dark": {
@@ -277,9 +277,9 @@
    },
    "light": {
     "base": "#FFC2C4D7",
-    "key": "#9EFCFCFD",
-    "keySpecial": "#5FFCFCFD",
-    "keyPressed": "#FFCFD0D7",
+    "key": "#6BFCFCFD",
+    "keySpecial": "#40FCFCFD",
+    "keyPressed": "#FFC4C5D0",
     "label": "#FF1A1C28",
     "accent": "#FF1530C1",
     "onAccent": "#FFF9F9FB",
@@ -288,12 +288,12 @@
     "border": "#FF9395A6",
     "strip": "#00C2C4D7",
     "_ratios": {
-     "label/key": 12.48,
+     "label/key": 10.66,
      "label/bare": 7.39,
      "label/floating": 15.29,
-     "label/pressed": 11.01,
+     "label/pressed": 9.87,
      "onAccent/accent": 8.98,
-     "accent/key": 6.96
+     "accent/key": 5.95
     }
    },
    "dark": {
@@ -364,9 +364,9 @@
    },
    "light": {
     "base": "#FFF1E6D3",
-    "key": "#ADFDFDFC",
-    "keySpecial": "#68FDFDFC",
-    "keyPressed": "#FFE0DDD7",
+    "key": "#7AFDFDFC",
+    "keySpecial": "#49FDFDFC",
+    "keyPressed": "#FFDED9D0",
     "label": "#FF2D2416",
     "accent": "#FF9C6711",
     "onAccent": "#FFFBFAF9",
@@ -375,12 +375,12 @@
     "border": "#FFBAB09E",
     "strip": "#00F1E6D3",
     "_ratios": {
-     "label/key": 13.96,
+     "label/key": 13.38,
      "label/bare": 11.91,
      "label/floating": 14.64,
-     "label/pressed": 11.26,
+     "label/pressed": 10.86,
      "onAccent/accent": 4.62,
-     "accent/key": 4.4
+     "accent/key": 4.22
     }
    },
    "dark": {
@@ -443,9 +443,9 @@
    },
    "light": {
     "base": "#FFC1E2EE",
-    "key": "#A8FCFDFD",
-    "keySpecial": "#65FCFDFD",
-    "keyPressed": "#FFD1DCDF",
+    "key": "#75FCFDFD",
+    "keySpecial": "#46FCFDFD",
+    "keyPressed": "#FFC6D6DC",
     "label": "#FF16272D",
     "accent": "#FF167C9D",
     "onAccent": "#FFF9FAFB",
@@ -454,12 +454,12 @@
     "border": "#FF91AEB8",
     "strip": "#00C1E2EE",
     "_ratios": {
-     "label/key": 13.2,
+     "label/key": 12.21,
      "label/bare": 10.07,
      "label/floating": 14.6,
-     "label/pressed": 11.02,
+     "label/pressed": 10.32,
      "onAccent/accent": 4.56,
-     "accent/key": 4.08
+     "accent/key": 3.78
     }
    },
    "dark": {
@@ -542,9 +542,9 @@
    },
    "light": {
     "base": "#FFE7E1FC",
-    "key": "#A8FCFCFD",
-    "keySpecial": "#65FCFCFD",
-    "keyPressed": "#FFDCDBE4",
+    "key": "#75FCFCFD",
+    "keySpecial": "#46FCFCFD",
+    "keyPressed": "#FFD9D5E3",
     "label": "#FF1B162D",
     "accent": "#FF4215C1",
     "onAccent": "#FFF9F9FB",
@@ -553,12 +553,12 @@
     "border": "#FFAEA8C2",
     "strip": "#00E7E1FC",
     "_ratios": {
-     "label/key": 15.25,
+     "label/key": 14.32,
      "label/bare": 12.21,
      "label/floating": 16.62,
-     "label/pressed": 12.75,
+     "label/pressed": 12.16,
      "onAccent/accent": 9.47,
-     "accent/key": 8.67
+     "accent/key": 8.14
     }
    },
    "dark": {
@@ -621,23 +621,23 @@
    },
    "light": {
     "base": "#FFD6F1E6",
-    "key": "#A8FCFDFD",
-    "keySpecial": "#65FCFDFD",
-    "keyPressed": "#FFD7E0DC",
+    "key": "#75FCFDFD",
+    "keySpecial": "#46FCFDFD",
+    "keyPressed": "#FFD0DED9",
     "label": "#FF162D23",
-    "accent": "#FF198057",
+    "accent": "#FF197F57",
     "onAccent": "#FFF9FBFA",
     "floating": "#FFF7FCFA",
     "stripe": "#0B000000",
     "border": "#FFA0BAAF",
     "strip": "#00D6F1E6",
     "_ratios": {
-     "label/key": 13.31,
+     "label/key": 12.66,
      "label/bare": 11.38,
      "label/floating": 14.13,
-     "label/pressed": 10.87,
-     "onAccent/accent": 4.74,
-     "accent/key": 4.47
+     "label/pressed": 10.55,
+     "onAccent/accent": 4.79,
+     "accent/key": 4.31
     }
    },
    "dark": {
@@ -708,9 +708,9 @@
    },
    "light": {
     "base": "#FFF7B9B7",
-    "key": "#A8FDFCFC",
-    "keySpecial": "#65FDFCFC",
-    "keyPressed": "#FFE2CECD",
+    "key": "#75FDFCFC",
+    "keySpecial": "#46FDFCFC",
+    "keyPressed": "#FFE1C2C2",
     "label": "#FF2D1616",
     "accent": "#FFC12F15",
     "onAccent": "#FFFBF9F9",
@@ -719,12 +719,12 @@
     "border": "#FFBE8B8A",
     "strip": "#00F7B9B7",
     "_ratios": {
-     "label/key": 13.65,
+     "label/key": 12.17,
      "label/bare": 9.18,
      "label/floating": 15.3,
-     "label/pressed": 11.26,
+     "label/pressed": 10.26,
      "onAccent/accent": 5.43,
-     "accent/key": 4.59
+     "accent/key": 4.09
     }
    },
    "dark": {
@@ -783,9 +783,9 @@
    },
    "light": {
     "base": "#FFFFE8D8",
-    "key": "#9EFDFCFC",
-    "keySpecial": "#5FFDFCFC",
-    "keyPressed": "#FFE5DCD6",
+    "key": "#6BFDFCFC",
+    "keySpecial": "#40FDFCFC",
+    "keyPressed": "#FFE5D8D0",
     "label": "#FF2D1F16",
     "accent": "#FFB85814",
     "onAccent": "#FFFBFAF9",
@@ -794,12 +794,12 @@
     "border": "#FFC4B0A2",
     "strip": "#00FFE8D8",
     "_ratios": {
-     "label/key": 13.97,
+     "label/key": 13.17,
      "label/bare": 11.71,
      "label/floating": 15.37,
-     "label/pressed": 11.78,
+     "label/pressed": 11.42,
      "onAccent/accent": 4.53,
-     "accent/key": 4.15
+     "accent/key": 3.91
     }
    },
    "dark": {
@@ -882,9 +882,9 @@
    },
    "light": {
     "base": "#FFF7F2E9",
-    "key": "#A3FDFDFC",
-    "keySpecial": "#62FDFDFC",
-    "keyPressed": "#FFE2E0DC",
+    "key": "#70FDFDFC",
+    "keySpecial": "#43FDFDFC",
+    "keyPressed": "#FFE1DED9",
     "label": "#FF2D2416",
     "accent": "#FF85700E",
     "onAccent": "#FFFBFAF9",
@@ -893,12 +893,12 @@
     "border": "#FFBEB8AE",
     "strip": "#00F7F2E9",
     "_ratios": {
-     "label/key": 14.09,
+     "label/key": 13.62,
      "label/bare": 12.61,
      "label/floating": 14.92,
-     "label/pressed": 11.58,
+     "label/pressed": 11.38,
      "onAccent/accent": 4.66,
-     "accent/key": 4.48
+     "accent/key": 4.34
     }
    },
    "dark": {
@@ -961,23 +961,23 @@
    },
    "light": {
     "base": "#FFD0E0CA",
-    "key": "#A8FCFDFC",
-    "keySpecial": "#65FCFDFC",
-    "keyPressed": "#FFD5DBD4",
+    "key": "#75FCFDFC",
+    "keySpecial": "#46FCFDFC",
+    "keyPressed": "#FFCDD5CA",
     "label": "#FF1D2A18",
-    "accent": "#FF478132",
+    "accent": "#FF478131",
     "onAccent": "#FFFAFBF9",
     "floating": "#FFF5F9F4",
     "stripe": "#0B000000",
     "border": "#FF9EAD98",
     "strip": "#00D0E0CA",
     "_ratios": {
-     "label/key": 12.79,
+     "label/key": 11.76,
      "label/bare": 9.61,
      "label/floating": 14.13,
-     "label/pressed": 10.68,
+     "label/pressed": 10.0,
      "onAccent/accent": 4.54,
-     "accent/key": 4.01
+     "accent/key": 3.69
     }
    },
    "dark": {

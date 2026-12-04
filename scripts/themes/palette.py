@@ -138,7 +138,7 @@ def derive_palette(recipe: ThemeRecipe, mode: str, samples: dict[str, list[Rgb]]
     # Keys.
     if recipe.look == FROSTED:
         tint = from_hsl(h, min(s, 0.30), 0.80) if dark else from_hsl(h, min(s, 0.25) * 0.6, 0.99)
-        a = 0.06 + recipe.fill * 0.2 if dark else 0.5 + recipe.fill * 0.4
+        a = 0.06 + recipe.fill * 0.2 if dark else 0.30 + recipe.fill * 0.4
         # Frosting lifts a dark backdrop toward the white label, so the gate lowers it there; on a
         # light backdrop it only helps, and the gate raises it.
         step = -0.01 if dark else 0.01
