@@ -2211,6 +2211,19 @@ class KeyboardViewModel(
         _uiState.update {
             it.copy(shiftOn = true, capsLockOn = capsLock, layout = shiftLayer?.let(::display) ?: it.layout)
         }
+        if (capsLock) recaseStrip()
+    }
+
+    /** What [show] last put in the strip, to tell its strips from ones set elsewhere. */
+    private var lastShown: List<String> = emptyList()
+
+    /** Caps lock turned on or off: the strip already showing changes case with it — only one
+     * [show] composed; a strip set another way (cursor alternatives) is left as it is. */
+    private fun recaseStrip() {
+        if (_uiState.value.suggestions != lastShown) return
+        val words = casedForCapsLock(lastComposed.words)
+        lastShown = words
+        _uiState.update { it.copy(suggestions = words) }
     }
 
     /** Shift and caps lock off, and back from a shift layer to the layer it came from. */
@@ -2221,6 +2234,7 @@ class KeyboardViewModel(
             val onShiftLayer = !profile.hasCase && it.layout.id == base.shiftLayoutId
             it.copy(shiftOn = false, capsLockOn = false, layout = if (onShiftLayer) display(base) else it.layout)
         }
+        recaseStrip()
     }
 
     private fun switchLayout(layout: KeyboardLayout) {
@@ -2581,10 +2595,20 @@ class KeyboardViewModel(
 
     /** The single place suggestions reach the UI, so the strip and [SuggestionKind] can never
      * disagree about whether the first entry replaces a word or appends one. */
+    /** The last strip as composed, before caps lock casing, so toggling caps lock can re-case it. */
+    private var lastComposed: SuggestionComposer.Suggestions = SuggestionComposer.Suggestions.None
+
+    /** Caps lock on: the strip in capitals, as the letters typed are (and what a tap commits). */
+    private fun casedForCapsLock(words: List<String>): List<String> =
+        if (_uiState.value.capsLockOn && profile.hasCase) dev.omakey.core.predict.WordCasing.forCapsLock(words) else words
+
     private fun show(result: SuggestionComposer.Suggestions) {
+        lastComposed = result
+        val words = casedForCapsLock(result.words)
+        lastShown = words
         _uiState.update {
             it.copy(
-                suggestions = result.words,
+                suggestions = words,
                 firstSuggestionKind = if (result.fromCorrection) SuggestionKind.CORRECTION else SuggestionKind.PLAIN,
             )
         }

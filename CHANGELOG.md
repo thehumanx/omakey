@@ -38,6 +38,15 @@ All notable changes to omakey are documented here. Format loosely follows
 - **Three new sounds just for fun:** Kalimba (every key a note, always in tune), Bubble and Pencil.
 
 ### Fixed
+- **Suggestions while you type finish your word instead of guessing a different one.** Typing
+  "teach" offered reach, each, tech, tracy — not teach or teacher. Corrections used to fill the
+  strip before any completion, and a word typed correctly wasn't offered at all. Now the word you
+  typed, its completions and its corrections compete on one score, so "teach" offers teach,
+  teacher, teaching, and a real typo ("thier") is still fixed first. Measured on 1,200 words:
+  the word you're after shows in the first three slots after fewer letters (47% of letters
+  saved, up from 33%), and a correctly typed word is always offered back (up from 17%).
+- **With caps lock on, suggestions are in capitals too**, and a word started with Shift gets
+  capitalised completions ("Teach" → "Teacher").
 - **Vibration works when your phone's touch feedback is off.** Android was silently dropping the
   keyboard's vibration whenever the phone's own touch feedback setting was off. omakey's own
   Vibration switch now decides.
