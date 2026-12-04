@@ -36,6 +36,14 @@ class BackdropGuardTest {
         assertTrue("craftedBackdrop must draw via drawWithCache", modifierBody.contains("drawWithCache"))
     }
 
+    @Test fun `the backdrop's drawing is remembered, so a keystroke doesn't rebuild it`() {
+        assertTrue("craftedBackdrop must remember its draw modifier", modifierBody.contains("remember("))
+    }
+
+    @Test fun `the image cache is sized in bytes`() {
+        assertTrue(backdrop.contains("override fun sizeOf"))
+    }
+
     @Test fun `the keyboard draws the backdrop where its solid background was, and nowhere else`() {
         assertEquals("craftedBackdrop call sites in KeyboardRoot", 2, Regex("\\.craftedBackdrop\\(").findAll(root).count())
         // The two are the floating card and the docked/one-handed box, the old `.background` sites.

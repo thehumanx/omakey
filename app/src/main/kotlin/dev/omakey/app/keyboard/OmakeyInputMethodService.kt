@@ -781,6 +781,14 @@ class OmakeyInputMethodService :
         return super.onKeyDown(keyCode, event)
     }
 
+    // A crafted theme's paintings are the keyboard's largest allocations: give them back when the
+    // system asks, which also lets one that failed to decode for lack of memory be tried again.
+    @Suppress("DEPRECATION") // ComponentCallbacks2.onTrimMemory(Int) is the API on every supported version.
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        dev.omakey.app.keyboard.ui.BackdropImages.onTrimMemory()
+    }
+
     override fun onDestroy() {
         insetsHandler.removeCallbacks(requestInsetsUpdate)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)

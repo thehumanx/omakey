@@ -477,7 +477,8 @@ internal fun SuggestionsTabContent(
             // theme without borrowing the accent (that's for caps lock and the active key).
             val stripSurface = theme.stripSurface(isGridMode)
             val inkFill = theme.labelOn(stripSurface).toComposeColor()
-            val onInk = stripSurface.toComposeColor()
+            // Its content in the strip colour, which is clear on a crafted theme: there, onInk.
+            val onInk = (if (theme.crafted != null) theme.onInk else stripSurface).toComposeColor()
             Row(
                 Modifier
                     .weight(1f)

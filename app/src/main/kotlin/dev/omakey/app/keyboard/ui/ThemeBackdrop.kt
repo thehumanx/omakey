@@ -10,6 +10,7 @@ import android.util.LruCache
 import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
@@ -64,7 +65,9 @@ fun Modifier.craftedBackdrop(theme: OmakeyTheme, shape: Shape = RectangleShape, 
     }
     val texture = (backdrop as? Backdrop.Solid)?.texture?.let { BackdropImages.texture(context, it) }
     val base = look.base.toComposeColor()
-    return drawWithCache {
+    // Remembered, so the keyboard recomposing on a keystroke hands Compose the same modifier and
+    // its draw cache (clip path, brushes, shader) survives; it rebuilds only when an input changes.
+    return then(remember(backdrop, image, texture, base, shape) { Modifier.drawWithCache {
         val outline = shape.createOutline(size, layoutDirection, this)
         val clip = Path().apply { addOutline(outline) }
         val gradient = (backdrop as? Backdrop.Gradient)?.spec?.let { gradientBrushes(it, size.width, size.height) }
@@ -77,7 +80,7 @@ fun Modifier.craftedBackdrop(theme: OmakeyTheme, shape: Shape = RectangleShape, 
                 if (textureBrush != null) drawRect(textureBrush)
             }
         }
-    }
+    } })
 }
 
 /** [image] scaled to cover, bottom-aligned: the same window the builder cut. */
@@ -123,12 +126,17 @@ object BackdropImages {
     private val executor = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     private val ready = mutableStateMapOf<String, ImageBitmap>()
-    private val cache = object : LruCache<String, ImageBitmap>(24) {
+    // Sized in bytes: a portrait painting is ~3.9 MB decoded, and a keyboard process shouldn't
+    // hold more than a few of them (Settings' thumbnails are ~0.3 MB each).
+    private val cache = object : LruCache<String, ImageBitmap>(CACHE_BYTES) {
+        override fun sizeOf(key: String, value: ImageBitmap): Int = value.width * value.height * 4
+
         override fun entryRemoved(evicted: Boolean, key: String, oldValue: ImageBitmap, newValue: ImageBitmap?) {
             if (evicted) main.post { ready.remove(key) }
         }
     }
-    private val loading = HashSet<String>()
+    private val gate = LoadGate()
+    private const val CACHE_BYTES = 16 * 1024 * 1024
 
     /** `<assetId>_<tall|wide>`, decoded no larger than needed for [targetWidthPx]; null until ready. */
     fun painting(context: Context, assetId: String, landscape: Boolean, targetWidthPx: Int): ImageBitmap? =
@@ -165,20 +173,45 @@ object BackdropImages {
     private fun get(context: Context, path: String, decode: (ByteArray) -> Bitmap?): ImageBitmap? {
         ready[path]?.let { return it }
         cache.get(path)?.let { return it }
-        synchronized(loading) { if (!loading.add(path)) return null }
+        if (!gate.tryStart(path)) return null
         val app = context.applicationContext
         executor.execute {
-            // A missing or corrupt asset leaves the base colour showing; it is never retried in a
-            // loop, and never crashes the keyboard.
+            // A missing or corrupt asset, or one that couldn't be decoded for lack of memory, leaves
+            // the base colour showing and is not asked for again until memory is trimmed
+            // ([onTrimMemory]); the keyboard recomposes on every keystroke and would otherwise
+            // re-read it each time.
             val image = runCatching { app.assets.open(path).use { it.readBytes() }.let(decode)?.asImageBitmap() }.getOrNull()
             main.post {
                 if (image != null) {
                     cache.put(path, image)
                     ready[path] = image
                 }
-                synchronized(loading) { loading.remove(path) }
+                gate.finish(path, succeeded = image != null)
             }
         }
         return null
     }
+
+    /** Drops cached images and lets failed ones be tried again — called when the system asks the
+     * keyboard to free memory. */
+    fun onTrimMemory() {
+        cache.evictAll()
+        gate.reset()
+    }
+}
+
+/** Which images are being loaded, and which failed and shouldn't be asked for again until
+ * [reset]. Thread-safe; pure, so it is unit-tested (BackdropLoadGateTest). */
+internal class LoadGate {
+    private val inFlight = HashSet<String>()
+    private val failed = HashSet<String>()
+
+    @Synchronized fun tryStart(key: String): Boolean = key !in failed && inFlight.add(key)
+
+    @Synchronized fun finish(key: String, succeeded: Boolean) {
+        inFlight.remove(key)
+        if (!succeeded) failed.add(key)
+    }
+
+    @Synchronized fun reset() = failed.clear()
 }

@@ -42,6 +42,21 @@ class FloatingSurfaceGuardTest {
         assertEquals(emptyList<String>(), offenders(Regex("""\.background\(theme\.keyboardBackground\.toComposeColor\(\), RoundedCornerShape\(topStart""")))
     }
 
+    @Test fun `ink chips draw their content in onInk, not a clear strip colour`() {
+        // The snippet chip drew its icon and text in stripSurface, which is clear on a crafted theme.
+        assertEquals(emptyList<String>(), offenders(Regex("""val onInk = stripSurface\.toComposeColor\(\)""")))
+    }
+
+    @Test fun `the clipboard notice pill is solid`() {
+        assertEquals(emptyList<String>(), offenders(Regex("""\.background\(theme\.keyBackground\.toComposeColor\(\), RoundedCornerShape\(50\)\)""")))
+    }
+
+    @Test fun `the Settings size preview draws the theme's backdrop`() {
+        val overlays = File(repoRoot, "app/src/main/kotlin/dev/omakey/app/settings/SettingsOverlays.kt").readText()
+        assertTrue(overlays.contains("craftedBackdrop(theme"))
+        assertEquals(0, Regex("""\.background\(theme\.keyboardBackground\.toComposeColor\(\)\)""").findAll(overlays).count())
+    }
+
     @Test fun `autofill chips are solid`() {
         // Android draws them in its own surface: a see-through key colour has nothing behind it.
         assertTrue(sources.getValue("InlineAutofillStyle.kt").contains("theme.floatSurface"))
