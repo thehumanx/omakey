@@ -4,7 +4,7 @@
 
 # omakey
 
-**The keyboard for people who type like they mean it.**
+**Your keyboard, set up your way.**
 
 Fast. Gesture-driven. Nothing you type ever leaves your phone.
 

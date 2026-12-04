@@ -94,7 +94,7 @@ internal fun AboutSection(releases: List<Release>, onOpenWhatsNew: () -> Unit) {
             )
             Text("omakey", style = Omakey.type.title.copy(fontSize = 24.sp, fontWeight = FontWeight.Bold), color = c.ink, modifier = Modifier.padding(top = 12.dp))
             Text(
-                "The keyboard for people who type like they mean it.",
+                "Your keyboard, set up your way.",
                 style = Omakey.type.caption.copy(fontSize = 14.sp, lineHeight = 19.sp),
                 color = c.muted,
                 textAlign = TextAlign.Center,
