@@ -113,12 +113,13 @@ THEMES: list[ThemeRecipe] = [
         _lin(180, (0xFF0C1712, 0), (0xFF1D3A2B, 1)))),
     # Fun.
     ThemeRecipe("fun_paper", "Paper", "FUN", Solid(0xFFF4EFE4, 0xFF1D1B17, texture="PAPER"), look=OUTLINE,
-                fixed={"label": (0xFF2B2620, 0xFFE8E1D2)}),
+                fixed={"label": (0xFF2B2620, 0xFFE8E1D2), "accent": (0xFF8E5B2A, 0xFFD8A56A)}),  # sepia ink
     # Light: cream keycaps with typewriter ink on a warmer body (dark keys with cream letters left
     # the letters unreadable on the bare body in Grid mode / with key backgrounds off).
     ThemeRecipe("fun_typewriter", "Typewriter", "FUN", Solid(0xFFE3DCCB, 0xFF141311, texture="PAPER"), look=KEYCAP,
                 shape=PILL, font="typewriter",
-                fixed={"key": (0xFFFBF7EE, 0xFF2A2825), "label": (0xFF2A2825, 0xFFE9E0CC)}),
+                fixed={"key": (0xFFFBF7EE, 0xFF2A2825), "label": (0xFF2A2825, 0xFFE9E0CC),
+                       "accent": (0xFFA3302A, 0xFFE07A6C)}),  # ribbon red
     ThemeRecipe("fun_terminal", "Terminal", "FUN", Solid(0xFFEEF5EE, 0xFF050805, texture="GRAIN"), look=OUTLINE,
                 shape=SQUARE, font="mono",
                 fixed={"label": (0xFF1B5E20, 0xFF39FF88), "accent": (0xFF1B5E20, 0xFF39FF88)}),
