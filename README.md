@@ -321,6 +321,9 @@ Swipe to the Tools tab for:
   keyboard from your wallpaper's colours (Android 12 and newer) and follows your light/dark
   setting. New installs start on Wallpaper where the phone has it. Plus an option to pull just the
   accent from your wallpaper on any theme.
+- 18 designed themes in three groups: six omanote paintings, eight gradients, and four just for
+  fun (Paper, Typewriter, Terminal, Graphite). Each one sets every colour on the keyboard for you,
+  in light and dark.
 - Settings with one calm look throughout: grouped pages, search, sheets that ask before anything
   is deleted, and drag to reorder wherever order matters.
 - One colour rule everywhere: whatever you're pressing fills with the theme's tap colour, and

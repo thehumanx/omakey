@@ -3,6 +3,18 @@
 All notable changes to omakey are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/).
 
+## [Unreleased]
+
+### Added
+- **18 new themes, each built around a painting or a gradient.** Six omanote paintings (Calm
+  morning, Blue afternoon, Aurora, Evergreen meadow, Iridescent evening, Silent night), eight
+  gradients (Dawn, Ocean, Lilac mist, Mint, Sunset, Ember, Opal, Forest) and four for fun
+  (Paper, Typewriter, Terminal, Graphite). Pick one and that's it: the keys, letters, accent,
+  popups and panels all come from the theme, and every theme has a light and a dark version that
+  follows your phone. Settings → Theme, below your own themes.
+- Each theme's colours were chosen ahead of time and checked so every letter, icon and popup stays
+  readable on its painting, in Grid mode and with key backgrounds off too.
+
 ## [6.1.0] — 2026-12-01
 
 Emoji search, a peek at the symbols page while you hold a letter, autocorrect that sees past a
