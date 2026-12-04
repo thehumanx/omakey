@@ -8,6 +8,7 @@
 
 Fast. Gesture-driven. Nothing you type ever leaves your phone.
 
+[![Get it on Google Play](https://img.shields.io/badge/Google%20Play-get%20it-414141?logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=dev.omakey.app)
 [![Latest release](https://img.shields.io/github/v/release/thehumanx/omakey?label=latest%20release)](https://github.com/thehumanx/omakey/releases/latest)
 [![Download APK](https://img.shields.io/badge/download-latest%20APK-blue)](https://github.com/thehumanx/omakey/releases/latest)
 [![Total downloads](https://img.shields.io/github/downloads/thehumanx/omakey/total?label=downloads)](https://github.com/thehumanx/omakey/releases)
@@ -37,9 +38,9 @@ So I built the keyboard I actually wanted to use.
 omakey is the result of a habit around my own typing. Every feature in here exists because I
 wanted it on my own phone — like undo/redo (I used to root my phone and install Xposed modules
 just for this, back in the day). I use it as my default keyboard, with a bunch of my Android friends
-testing fast typing, autocorrect, and everything else. I'm improving it on a regular basis. Until
-Google allows sideloading, this is probably where it stays — and maybe after that, I put it on
-the Store.
+testing fast typing, autocorrect, and everything else. I'm improving it on a regular basis. It's
+now on the [Google Play Store](https://play.google.com/store/apps/details?id=dev.omakey.app), and
+the APK stays here on GitHub too.
 
 It's offline by default. The only things that ever touch the network are checking for app updates
 and downloading a language pack when you ask for one — nothing you type, copy, or type into any app
@@ -47,17 +48,18 @@ ever leaves your phone.
 
 ## App Updates / Plans and PSA
 - I've publicly shared this keyboard only on Reddit threads (besides my website) and few kind volunteers have tried and provided feedback on fixes/improvements and features. 
+- **6.2.0** brings 18 designed themes (omanote paintings, gradients and a few for fun), new key sounds including Kalimba, Bubble and Pencil, light and dark as their own choice with a quick-settings tile, suggestions that finish the word you're typing instead of guessing a different one, capitals in suggestions with caps lock on, and a new About page with what's new.
 - **6.1.0** adds emoji search, a peek at the symbols page while you hold a letter, and autocorrect that fixes a digit hit by mistake inside a word ("h3llo"), plus fixes: swipe left deletes ❤️-style emoji whole, recent emoji hold still, the keyboard returns to letters after you send, and one-handed mode matches the normal keyboard.
 - **6.0.1** fixes a crash when opening emoji, deletes emoji in one press, pastes copied images from clipboard history, and lets you try your settings on the keyboard preview in Settings.
 - **6.0.0** is the biggest update yet: a new look, snippets (saved text and passwords a tap away), split and compact keyboards, hold space to select all, and autocorrect that leaves names and slang alone. Earlier: more languages from 5.0.0 (Spanish, French, Portuguese, Nepali, then Italian and Russian), a number pad, password-manager logins, search in Settings, and many rounds of fixes from testers. The full story is in the [changelog](CHANGELOG.md). More to come.
-- The next build will also be released on the Google Play Store. If you'd like to help test it, reach out to omakey@iambishistha.com.
+- omakey is now live on the **[Google Play Store](https://play.google.com/store/apps/details?id=dev.omakey.app)**. Thanks to everyone who tested it before launch.
 - I am prioritizing more on optimizing the UX and autocorrection/prediction engine as its being written from the scratch.
 - The keyboard is optimized for battery usage as well. Fleksy used to take around 5-10%, while this takes just around 1%.
 - Note: Not tested for old hardwares, if you do, please test and lmk feedback.
 - send feedback or feature requests to omakey@iambishistha.com if you have any. thanks for trying.
 
 ---
-- Upcoming: a second pass on the suggestion engine
+- Upcoming: more work on the suggestion engine
 - Planned features: more languages, voice input
 - Not planned: glide-typing
 
@@ -96,8 +98,6 @@ ever leaves your phone.
   out each word. Every gesture omakey has is documented below.
 - **Not every language.** English is built in; Spanish, French, Brazilian Portuguese, Italian, Russian and Nepali are optional downloads.
   More will follow, one at a time, each tested before it ships.
-- **Not on the Play Store yet.** Sideload it or build it from source — see [Getting
-  started](#getting-started) below.
 - **No cloud backup, no sync.** Your learned words, your clipboard, your settings stay on your
   phone. There's no server to sync any of it to.
 - **No GIF search.** It'd need real, ongoing network access (not the once-in-a-while manual update
@@ -317,10 +317,11 @@ Swipe to the Tools tab for:
 
 ### Make it feel like yours
 
-- Built-in themes — Light, Dark, Auto (follows your phone), and Wallpaper, which builds the whole
-  keyboard from your wallpaper's colours (Android 12 and newer) and follows your light/dark
-  setting. New installs start on Wallpaper where the phone has it. Plus an option to pull just the
-  accent from your wallpaper on any theme.
+- Built-in themes — Plain, and Wallpaper, which builds the whole keyboard from your wallpaper's
+  colours (Android 12 and newer). New installs start on Wallpaper where the phone has it. Plus an
+  option to pull just the accent from your wallpaper on any theme.
+- Light and dark as their own choice: follow your phone, or always light, or always dark, for
+  whichever theme is on — in Settings, or from the Light / dark quick-settings tile.
 - 18 designed themes in three groups: six omanote paintings, eight gradients, and four just for
   fun (Paper, Typewriter, Terminal, Graphite). Each one sets every colour on the keyboard for you,
   in light and dark.
@@ -404,8 +405,10 @@ Neither sends anything you type, or any other data about you.
 
 ## Status
 
-omakey is on release 6.1.0: emoji search, a peek at the symbols page while you hold a letter,
-autocorrect that sees past a stray digit, and a round of fixes. 6.0.0 before it was the biggest
+omakey is on release 6.2.0: 18 designed themes, a new sound for every part of the keyboard,
+light and dark as their own choice, and suggestions that finish your word. 6.1.0 before it added
+emoji search, a peek at the symbols page while you hold a letter, and autocorrect that sees past
+a stray digit. 6.0.0 was the biggest
 update yet: a new look, snippets, split and compact keyboards, holding the spacebar to select all,
 and autocorrect that leaves names and slang alone; 6.0.1 fixed a crash opening emoji and added
 image paste from clipboard history.
@@ -416,15 +419,17 @@ full history.
 
 ## Getting started
 
-Not on the Play Store yet. In the meantime:
-
-1. Grab the latest APK from the **[latest release](https://github.com/thehumanx/omakey/releases/latest)**
-   (always points to the newest build), or build it yourself from source with Gradle.
-2. Sideload it — you'll need to allow installs from whichever app you downloaded it with, the
-   first time.
-3. Open **Settings → System → Languages & input → On-screen keyboard**, and enable omakey.
-4. Switch to it from the keyboard-switcher icon on your current keyboard, or that same Settings
+1. Install omakey from **[Google Play](https://play.google.com/store/apps/details?id=dev.omakey.app)**.
+   Prefer to sideload? Grab the APK from the
+   **[latest release](https://github.com/thehumanx/omakey/releases/latest)** instead, or build it
+   yourself from source with Gradle.
+2. Open **Settings → System → Languages & input → On-screen keyboard**, and enable omakey.
+3. Switch to it from the keyboard-switcher icon on your current keyboard, or that same Settings
    screen.
+
+Already using the GitHub APK? The Play version is signed differently, so it can't install over it.
+To switch, uninstall the GitHub version first. Your learned words and settings go with it, so
+export your snippets before you do.
 
 ## Support
 

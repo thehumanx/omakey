@@ -119,8 +119,10 @@ internal fun AboutSection(releases: List<Release>, onOpenWhatsNew: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Box(Modifier.size(42.dp).background(c.onInk.copy(alpha = 0.12f), RoundedCornerShape(Radius.control)), contentAlignment = Alignment.Center) {
-                Icon(OmakeyIcons.Star, contentDescription = null, tint = Color(0xFFFFD24A), modifier = Modifier.size(22.dp))
+            // A gold tile with a dark star: about 13:1, the same on the light and dark versions of
+            // this card (a yellow star on the card's own colour was faint where ink is light).
+            Box(Modifier.size(42.dp).background(Color(0xFFFFD24A), RoundedCornerShape(Radius.control)), contentAlignment = Alignment.Center) {
+                Icon(OmakeyIcons.Star, contentDescription = null, tint = Color(0xFF161616), modifier = Modifier.size(22.dp))
             }
             Column(Modifier.weight(1f)) {
                 Text(if (isPlayBuild) "Enjoying omakey? Rate it" else "Star omakey on GitHub", style = Omakey.type.row, color = c.onInk)
@@ -157,13 +159,6 @@ internal fun AboutSection(releases: List<Release>, onOpenWhatsNew: () -> Unit) {
                 modifier = Modifier.clickable(role = Role.Button) { sendFeedback(context) },
             )
         }
-        Text(
-            "Your typing never leaves your phone.",
-            style = Omakey.type.caption,
-            color = c.subtle,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-        )
     }
 }
 

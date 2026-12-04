@@ -3,7 +3,10 @@
 All notable changes to omakey are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/).
 
-## [Unreleased]
+## [6.2.0] — 2026-12-04
+
+18 designed themes, a new sound for every part of the keyboard, light and dark as their own
+choice, suggestions that finish your word, and a new About page.
 
 ### Added
 - **18 new themes, each built around a painting or a gradient.** Six omanote paintings (Calm
