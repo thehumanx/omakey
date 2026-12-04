@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 /** Every Quick access tile, in its default order. Extras added later are off until turned on. */
 enum class QuickTileId(val shownByDefault: Boolean = true) {
-    INCOGNITO, ONE_HANDED, FLOATING, RESIZE, GRID, COMPACT, SPLIT, THEME, SETTINGS, LANGUAGE,
+    INCOGNITO, ONE_HANDED, FLOATING, RESIZE, GRID, COMPACT, SPLIT, THEME, LIGHT_DARK, SETTINGS, LANGUAGE,
     AUTOCORRECT(false), CLIPBOARD(false), EMOJI(false),
 }
 

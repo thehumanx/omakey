@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>omakey — key sound shelf (mock)</title>
+<style>
+  :root {
+    --ground:#F3F3F2; --surface:#FFFFFF; --tonal:#ECECEA; --ink:#161616; --on-ink:#FFFFFF;
+    --muted:#5E5E5E; --subtle:#8A8A8A; --hairline:#E4E4E2; --accent:#2F5FF5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --ground:#0E0E0E; --surface:#1A1A1A; --tonal:#262626; --ink:#F2F2F2; --on-ink:#161616;
+      --muted:#A3A3A3; --subtle:#6B6B6B; --hairline:#2E2E2E; --accent:#7C9CFF; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--ground); color:var(--ink);
+    font: 15px/1.4 "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .note { max-width: 760px; margin: 24px auto 0; padding: 0 20px; color: var(--muted); font-size: 13px; }
+  .note b { color: var(--ink); }
+  .stage { display:flex; gap:32px; justify-content:center; flex-wrap:wrap; padding: 20px; }
+  .phone { width: 380px; background: var(--ground); border: 1px solid var(--hairline); border-radius: 28px; padding: 20px 16px 28px; }
+  .phone h1 { font-size: 22px; font-weight: 700; margin: 4px 4px 16px; letter-spacing: -0.01em; }
+  .label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin: 18px 6px 8px; }
+  .card { background: var(--surface); border-radius: 20px; padding: 4px 0; }
+  .row { display:flex; align-items:center; gap:12px; padding: 14px 18px; min-height: 56px; }
+  .row + .row { border-top: 1px solid var(--hairline); }
+  .row .t { flex:1; }
+  .row .t div:first-child { font-weight: 600; }
+  .row .t div + div { color: var(--muted); font-size: 13px; }
+  .switch { width: 46px; height: 28px; border-radius: 14px; background: var(--tonal); position: relative; cursor: pointer; flex: none; border: 0; }
+  .switch::after { content:""; position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background: var(--subtle); transition: left .15s; }
+  .switch[aria-checked="true"] { background: var(--ink); }
+  .switch[aria-checked="true"]::after { left: 21px; background: var(--on-ink); }
+  .slider { padding: 2px 18px 14px; }
+  .slider .ends { display:flex; justify-content:space-between; color: var(--subtle); font-size: 12px; }
+  input[type=range] { width:100%; accent-color: var(--ink); }
+  .hint { padding: 0 18px 14px; color: var(--muted); font-size: 13px; }
+  .hint::before { content: "↳ "; color: var(--subtle); }
+  .group { margin: 14px 6px 8px; font-size: 13px; font-weight: 600; color: var(--ink); }
+  .shelf { display:grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tile { background: var(--surface); border: 1.5px solid transparent; border-radius: 16px; padding: 12px 14px; min-height: 64px;
+    text-align:left; color: var(--ink); font: inherit; cursor: pointer; position: relative; }
+  .tile .n { font-weight: 650; }
+  .tile .d { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .tile[aria-checked="true"] { border-color: var(--ink); }
+  .tile[aria-checked="true"]::after { content:"✓"; position:absolute; top:10px; right:12px; font-weight:700; }
+  .tile.pending .d::after { content: " · recording pending"; color: var(--subtle); }
+  .tile.playing { background: var(--tonal); }
+  .ui-try { display:flex; flex-wrap:wrap; gap:6px; padding: 4px 0 0; }
+  .ui-try button { font: inherit; font-size: 13px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--hairline); background: var(--surface); color: var(--ink); cursor: pointer; }
+  .off .shelf .tile { opacity: .9; }
+</style>
+</head>
+<body>
+<p class="note">
+  <b>Mock for approval.</b> This is the Sound &amp; haptics section with the new shelf.
+  <b>Tap a fun pack to hear its preview phrase</b> using the real built samples: a few letters, space, more letters, backspace, Enter.
+  Every pack is generated, keyboards included. Switch <b>Key sounds</b> off to see the copy change and the shelf stay visible.
+  Names and the one-line descriptions are proposals for you to change.
+  Light or dark follows your system. Open this file from the repo, so the sound paths resolve.
+</p>
+<div class="stage">
+  <section class="phone" id="phone">
+    <h1>Sound &amp; haptics</h1>
+    <div class="card">
+      <div class="row"><div class="t"><div>Haptic feedback</div><div>A light tick on each key press.</div></div>
+        <button class="switch" role="switch" aria-checked="true" aria-label="Haptic feedback"></button></div>
+      <div class="slider"><input type="range" min="10" max="100" value="35" aria-label="Strength">
+        <div class="ends"><span>Light</span><span>Strong</span></div></div>
+      <div class="hint" id="haptic-hint">Vibration matches your key sound.</div>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <div class="row"><div class="t"><div>Key sounds</div><div>A sound on each key press.</div></div>
+        <button class="switch" id="sound-switch" role="switch" aria-checked="true" aria-label="Key sounds"></button></div>
+      <div class="slider" id="volume"><input type="range" min="10" max="100" value="50" aria-label="Volume" id="vol">
+        <div class="ends"><span>Quiet</span><span>Loud</span></div></div>
+    </div>
+
+    <div class="label">Sound</div>
+    <div class="group">Keyboards</div>
+    <div class="shelf" role="radiogroup" aria-label="Keyboards">
+      <button class="tile" role="radio" aria-checked="true" data-id="thock"><div class="n">Thock</div><div class="d">Deep and muffled</div></button>
+      <button class="tile" role="radio" aria-checked="false" data-id="creamy"><div class="n">Creamy</div><div class="d">Smooth and soft</div></button>
+      <button class="tile" role="radio" aria-checked="false" data-id="clack"><div class="n">Clack</div><div class="d">Bright and crisp</div></button>
+      <button class="tile" role="radio" aria-checked="false" data-id="clicky"><div class="n">Clicky</div><div class="d">A tactile click</div></button>
+      <button class="tile" role="radio" aria-checked="false" data-id="typewriter"><div class="n">Typewriter</div><div class="d">Vintage, with a bell</div></button>
+    </div>
+    <div class="group">Just for fun</div>
+    <div class="shelf" role="radiogroup" aria-label="Just for fun">
+      <button class="tile" role="radio" aria-checked="false" data-id="kalimba"><div class="n">Kalimba</div><div class="d">Every key a note</div></button>
+      <button class="tile" role="radio" aria-checked="false" data-id="raindrop"><div class="n">Raindrop</div><div class="d">Drops on glass</div></button>
+      <button class="tile" role="radio" aria-checked="false" data-id="bubble"><div class="n">Bubble</div><div class="d">Soft pops</div></button>
+      <button class="tile" role="radio" aria-checked="false" data-id="retro"><div class="n">Retro</div><div class="d">8-bit blips</div></button>
+      <button class="tile" role="radio" aria-checked="false" data-id="pencil"><div class="n">Pencil</div><div class="d">Nearly silent</div></button>
+    </div>
+  </section>
+
+  <section class="phone" style="width:360px">
+    <h1 style="font-size:17px">Not part of the screen: hear the interface sounds</h1>
+    <p style="color:var(--muted);font-size:13px;margin:0 4px 10px">These are shared by every pack: quieter than typing, and never a keystroke.</p>
+    <div class="ui-try" id="ui-try"></div>
+  </section>
+</div>
+
+<script>
+const ROOT = "../../../app/src/main/assets/sounds/";
+const BUILT = {
+  thock: { letter: 6, space: 3, enter: 3, backspace: 3, release: 4 },
+  creamy: { letter: 6, space: 3, enter: 3, backspace: 3, release: 4 },
+  clack: { letter: 6, space: 3, enter: 3, backspace: 3, release: 4 },
+  clicky: { letter: 6, space: 3, enter: 3, backspace: 3, release: 4 },
+  typewriter: { letter: 6, space: 3, enter: 2, backspace: 3, release: 4 },
+  pencil: { letter: 5, space: 3, enter: 2, backspace: 3 },
+  kalimba: { letter: 10, space: 3, enter: 2, backspace: 3 },
+  raindrop: { letter: 5, space: 3, enter: 2, backspace: 3 },
+  bubble: { letter: 5, space: 3, enter: 2, backspace: 3 },
+  retro: { letter: 5, space: 3, enter: 2, backspace: 3 },
+};
+const UI = { panel_open: 2, panel_close: 2, page_swipe: 3, toggle_on: 2, toggle_off: 2, action: 3, cursor_step: 3, variant_pick: 3 };
+let soundOn = true, timers = [];
+const vol = () => document.getElementById("vol").value / 100 * 0.5 * 2; // mock: louder than the phone's base
+
+function play(path, rate = 1) {
+  const a = new Audio(ROOT + path);
+  a.volume = Math.min(1, vol() * (0.84 + Math.random() * 0.16));
+  a.playbackRate = rate;
+  a.preservesPitch = false;
+  a.play().catch(() => {});
+}
+const last = {};
+function take(pack, event, n) {
+  let i = Math.floor(Math.random() * (n - 1));
+  if (last[pack + event] !== undefined && i >= last[pack + event]) i++;
+  if (n === 1) i = 0;
+  last[pack + event] = i;
+  return `${pack}/${event}_${i}.ogg`;
+}
+// The preview phrase from the plan: letters, space, letters, backspace, enter.
+const PHRASE = [[0,"letter"],[110,"letter"],[230,"letter"],[330,"letter"],[450,"letter"],[600,"space"],
+                [720,"letter"],[830,"letter"],[950,"letter"],[1100,"backspace"],[1300,"enter"]];
+function preview(pack) {
+  timers.forEach(clearTimeout); timers = [];
+  const counts = BUILT[pack];
+  if (!soundOn || !counts) return;
+  const tile = document.querySelector(`[data-id="${pack}"]`);
+  tile.classList.add("playing");
+  let k = 0;
+  for (const [ms, ev] of PHRASE) {
+    timers.push(setTimeout(() => {
+      if (pack === "kalimba" && ev === "letter") play(`kalimba/letter_${[0,2,4,7,5,3,6,8,9][k++ % 9]}.ogg`);
+      else play(take(pack, ev, counts[ev]), 0.97 + Math.random() * 0.06);
+    }, ms));
+    if (ev === "letter" && counts.release) timers.push(setTimeout(() => play(take(pack, "release", counts.release)), ms + 70));
+  }
+  timers.push(setTimeout(() => tile.classList.remove("playing"), 1500));
+}
+document.querySelectorAll(".tile").forEach(t => t.addEventListener("click", () => {
+  document.querySelectorAll(".tile").forEach(o => o.setAttribute("aria-checked", String(o === t)));
+  preview(t.dataset.id);
+}));
+document.getElementById("sound-switch").addEventListener("click", e => {
+  soundOn = !soundOn;
+  e.currentTarget.setAttribute("aria-checked", String(soundOn));
+  document.getElementById("volume").style.display = soundOn ? "" : "none";
+  document.getElementById("haptic-hint").textContent = soundOn
+    ? "Vibration matches your key sound."
+    : "Turn on key sounds to feel each sound's own vibration.";
+  document.getElementById("phone").classList.toggle("off", !soundOn);
+});
+document.querySelectorAll(".switch:not(#sound-switch)").forEach(s => s.addEventListener("click", () =>
+  s.setAttribute("aria-checked", String(s.getAttribute("aria-checked") !== "true"))));
+const tray = document.getElementById("ui-try");
+for (const [ev, n] of Object.entries(UI)) {
+  const b = document.createElement("button");
+  b.textContent = ev.replace("_", " ");
+  b.onclick = () => play(take("interface", ev, n));
+  tray.appendChild(b);
+}
+</script>
+</body>
+</html>

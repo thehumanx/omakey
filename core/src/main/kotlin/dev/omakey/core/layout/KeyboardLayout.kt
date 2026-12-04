@@ -52,8 +52,9 @@ data class KeyDefinition(
      * only: what the key types and long-presses is unchanged. */
     val hint: String? = null,
 ) {
-    /** The string a tap on this key commits. */
-    val committedText: String get() = text ?: String(Character.toChars(code))
+    /** The string a tap on this key commits; empty for a special key, whose negative [code] is
+     * no character (Character.toChars threw on it and crashed the keyboard). */
+    val committedText: String get() = text ?: if (Character.isValidCodePoint(code)) String(Character.toChars(code)) else ""
 
     /**
      * The character drawn small in the key's corner when "Show secondary symbols" is on, and what

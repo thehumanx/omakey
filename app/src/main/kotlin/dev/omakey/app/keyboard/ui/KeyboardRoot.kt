@@ -96,7 +96,9 @@ fun KeyboardRoot(
     // keyboard (including ExtensionPanelSlot's panels) on the same theme.
     val theme = dev.omakey.core.theme.LocalOmakeyTheme.current
     val scope = rememberCoroutineScope()
-    val fontFamily = remember(uiState.fontId) { FontCatalog.resolve(uiState.fontId) }
+    // Typewriter and Terminal bring their own letters; every other theme follows the Font setting.
+    val craftedFont = theme.crafted?.fontId
+    val fontFamily = remember(uiState.fontId, craftedFont) { craftedFont?.let(FontCatalog::forTheme) ?: FontCatalog.resolve(uiState.fontId) }
 
     // Edge-to-edge surface-wide swipe gestures inherently conflict with TalkBack's touch
     // exploration (both want to own raw touch events on the same surface). Accessible mode drops
@@ -202,7 +204,7 @@ fun KeyboardRoot(
     // the main source of typing lag. Memoizing them (stable identity) lets Compose skip the whole
     // key grid on state changes that don't actually affect it, like suggestions or theme.
     val onKeyTapStable = remember(viewModel, feedback) {
-        { code: Int -> feedback.onKeyPress(); viewModel.onKeyTap(code) }
+        { code: Int -> feedback.onKeyDown(code, isCharacter = code > 0); viewModel.onKeyTap(code) }
     }
     // Null while the key grid is off screen. Opening the emoji (or clipboard) panel removes the
     // grid but leaves keysAreaCoordinates pointing at its now-detached layout, and the bar's
@@ -304,7 +306,13 @@ fun KeyboardRoot(
                         // width), so it showed as an empty strip instead of matching docked.
                         // After the headroom padding, so the space above the keys stays clear.
                         .then(
-                            if (placement.isOneHanded) Modifier.background(theme.keyboardBackground.toComposeColor()) else Modifier,
+                            if (placement.isOneHanded) {
+                                // A crafted theme's gutter is its base colour: a second copy of the
+                                // painting here wouldn't line up with the one behind the keys.
+                                Modifier.background((theme.crafted?.base ?: theme.keyboardBackground).toComposeColor())
+                            } else {
+                                Modifier
+                            },
                         )
                 },
             ),
@@ -362,9 +370,9 @@ fun KeyboardRoot(
                 if (placement == KeyboardPlacement.FLOATING) {
                     Modifier
                         .shadow(16.dp, androidx.compose.foundation.shape.RoundedCornerShape(24.dp), clip = false)
-                        .background(theme.keyboardBackground.toComposeColor(), androidx.compose.foundation.shape.RoundedCornerShape(24.dp))
+                        .craftedBackdrop(theme, androidx.compose.foundation.shape.RoundedCornerShape(24.dp))
                 } else {
-                    Modifier.background(theme.keyboardBackground.toComposeColor())
+                    Modifier.craftedBackdrop(theme)
                 },
             )
             // Leaves a gap for the system gesture pill / 3-button nav bar instead of drawing under
@@ -621,7 +629,7 @@ fun KeyboardRoot(
                 val ink = theme.labelOn(theme.keyboardBackground)
                 Text(
                     text = lastBanner,
-                    color = theme.keyboardBackground.toComposeColor(),
+                    color = theme.onInk.toComposeColor(),
                     fontFamily = fontFamily ?: dev.omakey.app.design.Figtree,
                     fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
                     fontSize = 14.sp,
@@ -721,7 +729,10 @@ internal fun ExtensionPanelSlot(
     val host = remember(viewModel, feedback) {
         val base = viewModel.extensionHost
         object : dev.omakey.extapi.ExtensionHost by base {
-            override fun keyFeedback() = feedback.onKeyPress()
+            override fun keyFeedback() = feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION)
+            override fun typingFeedback() = feedback.play(dev.omakey.core.feedback.FeedbackEvent.LETTER)
+            override fun backspaceFeedback(repeat: Int) = feedback.play(dev.omakey.core.feedback.FeedbackEvent.BACKSPACE, repeat)
+            override fun closeFeedback() = feedback.play(dev.omakey.core.feedback.FeedbackEvent.PANEL_CLOSE)
         }
     }
     // A misbehaving third-party-style extension must not be able to take down the whole IME
@@ -768,7 +779,7 @@ internal fun ExtensionPanelSlot(
                                 .clickable(
                                     interactionSource = interactionSource,
                                     indication = null,
-                                ) { feedback.onKeyPress(); viewModel.selectExtension(ext.id) }
+                                ) { feedback.play(dev.omakey.core.feedback.FeedbackEvent.PANEL_OPEN); viewModel.selectExtension(ext.id) }
                                 .background(
                                     when {
                                         // Selected = accent, held = key tap colour: the same two
@@ -817,7 +828,7 @@ internal fun ExtensionPanelSlot(
                             .clickable(
                                 interactionSource = closeInteractionSource,
                                 indication = null,
-                            ) { feedback.onKeyPress(); host.close() }
+                            ) { feedback.play(dev.omakey.core.feedback.FeedbackEvent.PANEL_CLOSE); host.close() }
                             .let { m ->
                                 if (isGridMode) {
                                     m.background(if (closeIsPressed) theme.keyBackgroundPressed.toComposeColor() else theme.keyboardBackground.toComposeColor())

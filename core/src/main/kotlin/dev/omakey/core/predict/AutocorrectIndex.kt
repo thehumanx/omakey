@@ -350,6 +350,99 @@ class AutocorrectIndex(
     }
 
     /**
+     * The strip for a word still being typed: [completions] (words starting with [typed], best
+     * first, from the prediction engine), the typed word itself, and corrections of it — ranked
+     * together on the correction scale, `-cost + λ·logP(word | context)`.
+     *
+     * They used to be two lists with corrections always first, so a correctly typed "teach" showed
+     * reach, each, tech, tracy, yeah, track and never "teach" or "teacher" (report, 2026-12-04):
+     * the typed word was skipped as "distance 0", and completions had no score at all. Now:
+     *  - the typed word, when it is a word, costs nothing — it is exactly what was typed;
+     *  - a completion costs [COMPLETION_BASE_COST] plus [COMPLETION_COST_PER_LETTER] for each
+     *    letter not typed yet: a guess about letters to come, cheaper than an edit to letters
+     *    that were typed;
+     *  - a correction costs what [alternatives] charges.
+     * Corrections must be within [browsableScoreMargin] of the best candidate, so lookalikes no
+     * longer fill the strip when the word was typed right. Completions stay regardless: they agree
+     * with every letter typed.
+     *
+     * Words this can't score on the model (an elided "l'h…", a digit slip, a two-word split, a
+     * contraction) keep the order [alternatives] gave them, placed by the reading before them.
+     */
+    /** [words], best first; [corrections] is what [alternatives] gave for the typed word, which
+     * the caller needs too (it decides whether the strip fixes or completes) — computed once. */
+    data class InProgress(val words: List<String>, val corrections: List<String>)
+
+    fun rankInProgress(
+        typed: String,
+        completions: List<String>,
+        limit: Int,
+        context: Context = Context.NONE,
+        taps: TouchTrace.Taps? = null,
+    ): InProgress {
+        val corrections = alternatives(typed, limit, context, taps)
+        return InProgress(rank(typed, corrections, completions, limit, context, taps), corrections)
+    }
+
+    private fun rank(
+        typed: String,
+        corrections: List<String>,
+        completions: List<String>,
+        limit: Int,
+        context: Context,
+        taps: TouchTrace.Taps?,
+    ): List<String> {
+        val languageModel = model
+        val lower = typed.toLookupForm()
+        if (languageModel == null || profile.splitClitic(typed) != null || digitSlipForms(lower).isNotEmpty()) {
+            return (corrections + completions.filterNot { c -> corrections.any { it.equals(c, ignoreCase = true) } }).take(limit)
+        }
+        fun language(id: Int) = channel.languageModelWeight *
+            personal.adjustById(id, languageModel.logProbability(id, context.previousId, context.beforePreviousId))
+
+        val scores = LinkedHashMap<String, Float>()
+        val fromCorrection = HashSet<String>()
+        fun offer(word: String, score: Float, isCorrection: Boolean) {
+            val key = word.lowercase()
+            if ((scores[key] ?: Float.NEGATIVE_INFINITY) < score) scores[key] = score
+            if (isCorrection) fromCorrection += key else fromCorrection -= key
+        }
+        val typedId = languageModel.indexOf(lower)
+        if (typedId != LanguageModel.NO_WORD && !languageModel.isFragment(typedId)) offer(lower, language(typedId), isCorrection = false)
+        for ((rank, word) in completions.withIndex()) {
+            val id = languageModel.indexOf(word.toLookupForm())
+            if (id == LanguageModel.NO_WORD) {
+                // Not in the bundled vocabulary: a word the user taught the keyboard, which the
+                // engine already puts first on purpose. Kept there, in its order.
+                offer(word, Float.MAX_VALUE / 2 - rank, isCorrection = false)
+                continue
+            }
+            val untyped = (word.length - lower.length).coerceAtLeast(0)
+            val cost = if (untyped == 0) 0f else COMPLETION_BASE_COST + COMPLETION_COST_PER_LETTER * untyped
+            offer(word, -cost + language(id), isCorrection = false)
+        }
+        var previous = Float.POSITIVE_INFINITY
+        for (word in corrections) {
+            val id = if (' ' in word) LanguageModel.NO_WORD else languageModel.indexOf(word.toLookupForm())
+            val score = if (id == LanguageModel.NO_WORD || word == contractionFor(lower)) {
+                // Unscorable here: keep it where alternatives() put it, just after what preceded it.
+                if (previous.isInfinite()) Float.MAX_VALUE else previous - 0.001f
+            } else {
+                -channelCost(languageModel, lower, id, taps) + language(id)
+            }
+            if (word.lowercase() !in scores || word.lowercase() in fromCorrection) offer(word, score, isCorrection = true)
+            previous = score
+        }
+        val ranked = scores.entries.sortedByDescending { it.value }
+        val best = ranked.firstOrNull()?.value ?: return emptyList()
+        val original = (corrections + completions).associateBy { it.lowercase() }
+        return ranked
+            .filter { (word, score) -> word !in fromCorrection || score >= best - browsableScoreMargin }
+            .map { (word, _) -> original[word] ?: word }
+            .take(limit)
+    }
+
+    /**
      * A corrected (lowercase) word if [typed] is confidently a typo of a much more likely word, or
      * null to leave it alone — already known, too short, contains non-letters, or nothing scores
      * well enough.
@@ -818,6 +911,12 @@ class AutocorrectIndex(
         /** How far below the best candidate's score a strip candidate may fall and still be shown.
          * 4 trims noise for almost no recall (−0.4 pt); 3 and 2 cost 1–3 pt and were rejected. */
         const val BROWSABLE_SCORE_MARGIN = 4f
+
+        /** What a completion pays for being a guess about letters not typed yet: a little up front,
+         * a little per letter — well under one edit (DELETION_COST, 3), since every typed letter
+         * agrees with it. See [rankInProgress]. */
+        const val COMPLETION_BASE_COST = 0.5f
+        const val COMPLETION_COST_PER_LETTER = 0.15f
 
         /** Typical number of candidates that clear the floor and the edit bound — sizing the list
          * up front avoids regrowth on the typing hot path. */

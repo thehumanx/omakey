@@ -74,15 +74,20 @@ class SuggestionComposer(
         beforePreviousWord: String?,
     ): Suggestions {
         val context = autocorrectIndex.contextOf(previousWord, beforePreviousWord)
-        val alternatives = withContext(Dispatchers.Default) { alternatives(prefix, context) }
         val predicted = predictionEngine.suggestNext(
             beforePreviousWord = beforePreviousWord,
             previousWord = previousWord,
             currentPrefix = prefix,
             limit = limit,
         )
-        val merged = cased(alternatives + predicted.filterNot { p -> alternatives.any { it.equals(p, ignoreCase = true) } })
-            .take(limit)
+        // One ranking for completions, the typed word and corrections (see rankInProgress).
+        val (ranked, alternatives) = withContext(Dispatchers.Default) { autocorrectIndex.rankInProgress(prefix, predicted, limit, context) }
+        val contraction = autocorrectIndex.contractionFor(prefix)
+        // Every word follows the typed capitals ("Teach" → "Teacher", "TEACH" → "TEACHER"); only
+        // corrections did before, so completions came out lowercase under Shift or caps lock.
+        val merged = cased(
+            ranked.map { w -> if (w == contraction || ' ' in w) w else WordCasing.forTyped(prefix, w, profile(), spellingOf) },
+        ).take(limit)
         // Nothing starts with what was typed and it isn't a word: probably a name or a word the
         // keyboard doesn't know ("bibek"). Keep it in the strip, last, so it can be picked and the
         // guesses don't look like the only options. Not while a prefix still completes to

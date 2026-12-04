@@ -100,7 +100,7 @@ class ClipboardHistoryExtension : OmakeyExtension {
             }
         }
         fun paste(item: ClipboardItem) {
-            host.keyFeedback()
+            host.typingFeedback()
             when (item.contentType) {
                 ClipboardContentType.TEXT -> host.insertText(item.content)
                 ClipboardContentType.IMAGE -> {
@@ -199,14 +199,17 @@ class ClipboardHistoryExtension : OmakeyExtension {
             // in-tree overlay instead of a system Dialog — same trick every other popup in this
             // app (AccentDragPopup, SymbolModeOverlay, KeyboardRoot's own banner) already uses.
             notice?.let { text ->
+                // Floats over the list, so it needs a solid fill: a crafted theme's key colour is
+                // see-through.
+                val pill = if (theme.crafted != null) theme.floatSurface else theme.keyBackground
                 Text(
                     text,
-                    color = theme.labelOn(theme.keyBackground).toComposeColor(),
+                    color = theme.labelOn(pill).toComposeColor(),
                     fontSize = 14.sp,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .padding(bottom = 16.dp)
-                        .background(theme.keyBackground.toComposeColor(), RoundedCornerShape(50))
+                        .background(pill.toComposeColor(), RoundedCornerShape(50))
                         .padding(horizontal = 16.dp, vertical = 10.dp)
                         .semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
                 )
@@ -225,7 +228,7 @@ class ClipboardHistoryExtension : OmakeyExtension {
                     Column(
                         Modifier
                             .fillMaxWidth()
-                            .background(theme.keyboardBackground.toComposeColor(), RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+                            .background(theme.floatSurface.takeIf { theme.crafted != null }?.toComposeColor() ?: theme.keyboardBackground.toComposeColor(), RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
                             .let { m -> if (isGridMode) m.border(gridBorderWidth, gridBorderColor, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)) else m }
                             .combinedClickable(onClick = {}, onLongClick = {})
                             .padding(vertical = 8.dp),

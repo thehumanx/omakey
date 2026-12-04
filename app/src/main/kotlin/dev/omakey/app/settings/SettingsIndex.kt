@@ -37,7 +37,7 @@ internal enum class SettingsPage(val title: String, val summary: String, val gro
     SOUND("Sound & vibration", "Key sounds, vibration", SettingsGroup.MORE),
     PRIVACY("Privacy", "Learning and learned words", SettingsGroup.MORE),
     ACCESSIBILITY("Accessibility", "Screen reader mode", SettingsGroup.MORE),
-    ABOUT("About", "Version and updates", SettingsGroup.MORE),
+    ABOUT("About", "What's new, feedback, version", SettingsGroup.MORE),
 }
 
 /** One section card. Declared in the order the cards appear on their page: the page renders
@@ -82,7 +82,13 @@ internal enum class SettingKey(
     val minSdk: Int = 0,
 ) {
     LAYOUT_STYLE("Layout style", SettingsSectionKey.LAYOUT_STYLE, listOf("normal", "grid"), sectionLevel = true),
-    THEME("Theme", SettingsSectionKey.THEME, listOf("dark", "light", "colour", "color", "accent", "custom", "editor"), sectionLevel = true),
+    THEME(
+        "Theme",
+        SettingsSectionKey.THEME,
+        listOf("dark", "light", "colour", "color", "accent", "custom", "editor", "omanote", "painting", "gradient", "wallpaper") +
+            dev.omakey.core.theme.crafted.CraftedThemes.all.map { it.name.lowercase() },
+        sectionLevel = true,
+    ),
     SYSTEM_ACCENT("Pick accent color from system", SettingsSectionKey.THEME, listOf("material you", "dynamic", "colour"), minSdk = 31),
     KEY_BACKGROUNDS("Key backgrounds", SettingsSectionKey.KEYS, listOf("box", "border")),
     HOME_ROW_HIGHLIGHT("Home row highlight", SettingsSectionKey.KEYS, listOf("stripe", "asdf")),
@@ -124,8 +130,15 @@ internal enum class SettingKey(
     WHAT_LEAVES("What leaves your phone", SettingsSectionKey.WHAT_LEAVES, listOf("privacy", "network", "internet", "data", "offline"), sectionLevel = true),
     HAPTIC_FEEDBACK("Vibration", SettingsSectionKey.SOUND_HAPTICS, listOf("haptic", "vibrate", "buzz", "strength")),
     KEY_SOUNDS("Key sounds", SettingsSectionKey.SOUND_HAPTICS, listOf("click", "audio", "volume")),
+    SOUND_PACK(
+        "Sound",
+        SettingsSectionKey.SOUND_HAPTICS,
+        listOf("sound pack", "keyboard sound", "mechanical") +
+            dev.omakey.core.feedback.SoundPacks.all.map { it.displayName.lowercase() },
+    ),
     ACCESSIBLE_MODE("Accessible mode", SettingsSectionKey.ACCESSIBILITY, listOf("talkback", "screen reader", "blind")),
-    AUTO_UPDATE_CHECKS("Automatic update checks", SettingsSectionKey.UPDATES, listOf("version", "notification")),
+    ABOUT_OMAKEY("What's new", SettingsSectionKey.UPDATES, listOf("changelog", "release notes", "about", "version", "rate", "review", "feedback", "contact", "support")),
+    AUTO_UPDATE_CHECKS("Automatic update checks", SettingsSectionKey.UPDATES, listOf("notification", "update")),
     CHECK_FOR_UPDATES("Check for updates", SettingsSectionKey.UPDATES, listOf("version", "release", "upgrade")),
 }
 
@@ -137,8 +150,11 @@ internal object SettingsIndex {
 
     /** Search over the entries this Android version shows. */
     fun searchFor(sdkInt: Int): SettingsSearch<SettingKey> = SettingsSearch(
-        SettingKey.entries.filter { sdkInt >= it.minSdk && (dev.omakey.app.BuildConfig.SELF_UPDATE || it.section != SettingsSectionKey.UPDATES) }.map { key ->
+        SettingKey.entries.filter { sdkInt >= it.minSdk && (dev.omakey.app.BuildConfig.SELF_UPDATE || it !in UPDATE_ONLY) }.map { key ->
             SearchDocument(key, key.title, key.keywords, listOf(key.section.title, key.section.page.title))
         },
     )
 }
+
+/** Rows the Play build doesn't have (it updates through Play). About's own entry stays. */
+private val UPDATE_ONLY = setOf(SettingKey.AUTO_UPDATE_CHECKS, SettingKey.CHECK_FOR_UPDATES)

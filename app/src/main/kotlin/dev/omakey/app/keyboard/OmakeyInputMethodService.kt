@@ -492,7 +492,7 @@ class OmakeyInputMethodService :
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
                 val uiState by viewModel.uiState.collectAsState()
-                val effectiveTheme = resolveEffectiveTheme(uiState.storedTheme, uiState.useSystemAccent)
+                val effectiveTheme = resolveEffectiveTheme(uiState.storedTheme, uiState.useSystemAccent, uiState.themeMode)
                 androidx.compose.runtime.SideEffect { drawnTheme = effectiveTheme }
                 androidx.compose.runtime.CompositionLocalProvider(
                     LocalOmakeyTheme provides effectiveTheme,
@@ -564,6 +564,7 @@ class OmakeyInputMethodService :
             stored = themeRepository.currentTheme.value,
             useSystemAccent = themeRepository.useSystemAccent.value,
             systemDark = isNightMode(),
+            mode = themeRepository.themeMode.value,
         )
         // The same rule the suggestion bar draws its buttons by (SuggestionBarButtons), so the
         // chips get exactly the room the buttons leave.
@@ -779,6 +780,14 @@ class OmakeyInputMethodService :
             return true
         }
         return super.onKeyDown(keyCode, event)
+    }
+
+    // A crafted theme's paintings are the keyboard's largest allocations: give them back when the
+    // system asks, which also lets one that failed to decode for lack of memory be tried again.
+    @Suppress("DEPRECATION") // ComponentCallbacks2.onTrimMemory(Int) is the API on every supported version.
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        dev.omakey.app.keyboard.ui.BackdropImages.onTrimMemory()
     }
 
     override fun onDestroy() {

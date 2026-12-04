@@ -39,4 +39,7 @@ object WordCasing {
      * capitals ([AutoCapitalization.capitalizedSuggestion]). */
     fun forSuggestion(word: String, profile: LanguageProfile, userSpelling: (String) -> String?): String =
         userFixed(word, profile, userSpelling) ?: AutoCapitalization.capitalizedSuggestion(word, profile)
+
+    /** The strip with caps lock on: every suggestion in capitals, as the letters typed are. */
+    fun forCapsLock(words: List<String>): List<String> = words.map { it.uppercase() }
 }

@@ -247,7 +247,7 @@ class EmojiPanelExtension : OmakeyExtension {
                                         interactionSource = interactionSource,
                                         indication = null,
                                     ) {
-                                        host.keyFeedback()
+                                        host.typingFeedback()
                                         host.insertText(emoji)
                                         recentsRepository?.recordUse(emoji)
                                     }
@@ -311,7 +311,7 @@ class EmojiPanelExtension : OmakeyExtension {
                         .clickable(
                             interactionSource = abcInteractionSource,
                             indication = null,
-                        ) { host.keyFeedback(); host.close() }
+                        ) { host.closeFeedback(); host.close() }
                         .let { m ->
                             if (isGridMode) {
                                 m.background(if (abcIsPressed) theme.keyBackgroundPressed.toComposeColor() else theme.keyboardBackground.toComposeColor())
@@ -436,12 +436,13 @@ class EmojiPanelExtension : OmakeyExtension {
                                 awaitEachGesture {
                                     awaitFirstDown()
                                     isPressed = true
-                                    host.keyFeedback()
+                                    host.backspaceFeedback()
                                     var more = host.deleteBackward()
                                     val repeat = repeatScope.launch {
                                         delay(BACKSPACE_REPEAT_DELAY_MS)
+                                        var repeats = 0
                                         while (more) {
-                                            host.keyFeedback()
+                                            host.backspaceFeedback(repeat = ++repeats)
                                             more = host.deleteBackward()
                                             delay(BACKSPACE_REPEAT_INTERVAL_MS)
                                         }

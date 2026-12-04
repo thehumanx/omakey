@@ -42,4 +42,13 @@ class KeyboardLayoutTest {
         // deciding which page the SYMBOLS toggle should switch to next.
         assertEquals(true, Layouts.Symbols1.id != Layouts.Symbols2.id)
     }
+
+    @Test
+    fun `a special key commits nothing instead of crashing`() {
+        // Special keys have negative codes; Character.toChars(-2) threw and took the keyboard down
+        // (crash log, 2026-12-01). Callers check the key type, but the property mustn't throw.
+        val shift = KeyDefinition(label = "shift", code = -1, keyType = KeyType.SPECIAL)
+        org.junit.Assert.assertEquals("", shift.committedText)
+        org.junit.Assert.assertEquals("a", KeyDefinition(label = "a", code = 'a'.code).committedText)
+    }
 }

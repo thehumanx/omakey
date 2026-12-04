@@ -28,8 +28,8 @@ android {
         // refuses same-or-lower versionCode as a downgrade and uninstalling first would wipe local
         // app data (learned words, settings, clipboard history). Bump versionName only when
         // actually cutting a release.
-        versionCode = 64
-        versionName = "6.1.0"
+        versionCode = 69
+        versionName = "6.2.0"
     }
 
     // Two distribution channels from one codebase. `sideload` is the GitHub Releases APK and keeps
@@ -56,6 +56,8 @@ android {
         // megabyte model onto the heap of a process Android kills for memory. Storing it
         // uncompressed costs APK size and buys zero-copy loading.
         noCompress += "bin"
+        // SoundPool opens key sounds by asset file descriptor, which needs them stored uncompressed.
+        noCompress += "ogg"
     }
 
     signingConfigs {
@@ -113,6 +115,30 @@ android {
             val tag = if (flavorName == "play") "-play" else ""
             output.outputFileName = "omakey$tag-${versionName}.apk"
         }
+    }
+}
+
+
+// Settings → About → What's new reads CHANGELOG.md, copied into the APK's assets at build time so
+// it is never out of date. A generated source directory (not a srcDir) so Gradle knows which task
+// makes it.
+abstract class CopyChangelog : DefaultTask() {
+    @get:InputFile abstract val source: RegularFileProperty
+    @get:OutputDirectory abstract val outputDir: DirectoryProperty
+
+    @TaskAction fun copy() {
+        val out = outputDir.get().asFile.apply { mkdirs() }
+        source.get().asFile.copyTo(File(out, "CHANGELOG.md"), overwrite = true)
+    }
+}
+
+val copyChangelog = tasks.register<CopyChangelog>("copyChangelog") {
+    source.set(rootProject.layout.projectDirectory.file("CHANGELOG.md"))
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(copyChangelog, CopyChangelog::outputDir)
     }
 }
 

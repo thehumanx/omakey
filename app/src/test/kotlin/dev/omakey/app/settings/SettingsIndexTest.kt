@@ -45,6 +45,20 @@ class SettingsIndexTest {
     }
 
     @Test
+    fun `about is found by what it now holds`() {
+        for (q in listOf("changelog", "what's new", "rate", "feedback")) {
+            assertEquals(q, SettingKey.ABOUT_OMAKEY, search.search(q).firstOrNull()?.id)
+        }
+    }
+
+    @Test
+    fun `crafted theme names and groups find the theme picker`() {
+        for (q in listOf("aurora", "gradient", "omanote", "typewriter", "silent night", "painting")) {
+            assertEquals(q, SettingKey.THEME, search.search(q).firstOrNull()?.id)
+        }
+    }
+
+    @Test
     fun `real queries land where expected`() {
         assertEquals(SettingKey.HAPTIC_FEEDBACK, search.search("vibrate").first().id)
         assertEquals(SettingKey.THEME, search.search("dark").first().id)
@@ -100,5 +114,12 @@ class SettingsIndexTest {
         assertEquals(SettingsPage.KEYS, SettingKey.EMOJI_SKIN_TONE.section.page)
         assertEquals("Extension bar pages", SettingsPage.BAR_PAGES.title)
         assertEquals(SettingKey.QUICK_ACCESS_TILES, search.search("quick settings").first().id)
+    }
+
+    @Test
+    fun `settings search finds key sound shelf by pack name`() {
+        for (name in listOf("deep", "crisp", "kalimba", "pencil", "sound pack")) {
+            assertEquals(name, SettingKey.SOUND_PACK, search.search(name).first().id)
+        }
     }
 }

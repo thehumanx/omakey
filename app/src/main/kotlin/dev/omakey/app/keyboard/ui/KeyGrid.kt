@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -48,6 +49,8 @@ import androidx.compose.ui.unit.sp
 import dev.omakey.app.keyboard.KeyboardFeedback
 import dev.omakey.app.keyboard.KeyboardViewModel
 import dev.omakey.core.theme.toComposeColor
+import dev.omakey.core.feedback.FeedbackEvent
+import dev.omakey.core.feedback.TouchFeedbackPlan
 import dev.omakey.core.theme.toDp
 import dev.omakey.core.theme.gridCellBorder
 import dev.omakey.core.icons.PhosphorArrowLeft
@@ -258,6 +261,19 @@ internal fun KeyGrid(
                             ),
                         )
                         val machine = GestureStateMachine(thresholds, hitTester)
+                        // When each finger's keystroke sounds: on its down, as a real key does,
+                        // with a release on lift only for a plain tap. See TouchFeedbackPlan.
+                        val touchPlan = TouchFeedbackPlan()
+                        fun keyDownFeedback(pointerId: Long, x: Float, y: Float) {
+                            val code = hitTester.keyCodeAt(x, y)
+                            val isCharacter = keyLookupByCode(code)?.keyType == dev.omakey.core.layout.KeyType.CHARACTER
+                            touchPlan.down(pointerId, code, isCharacter) ?: return
+                            // A grid position, not a key identity, so Kalimba plays in tune on any
+                            // layout or language.
+                            val column = (x / size.width.coerceAtLeast(1) * 10).toInt().coerceIn(0, 9)
+                            val row = (y / size.height.coerceAtLeast(1) * 4).toInt().coerceIn(0, 3)
+                            feedback.onKeyDown(code, isCharacter, column, row)
+                        }
                         // Parent of the jobs a touch starts (held-Backspace repeat, swipe-and-hold
                         // delete), made a child of this handler's own coroutine. A touch's
                         // finger-up cancels them, but a touch can also end without one: this
@@ -277,9 +293,13 @@ internal fun KeyGrid(
 
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
+                            // A new gesture starts with every finger up: drop any whose lift
+                            // the last gesture never saw.
+                            touchPlan.forgetAll()
                             val downTime = System.currentTimeMillis()
                             onPressedKeyChange(keyEntryAt(down.position.x, down.position.y))
                             machine.onTouch(TouchSample(down.position.x, down.position.y, downTime, TouchAction.DOWN))
+                            keyDownFeedback(down.id.value, down.position.x, down.position.y)
 
                             // Long-press-and-drag-to-move-cursor (spacebar only): once engaged,
                             // this whole gesture is "consumed" by cursor dragging — the normal
@@ -298,6 +318,8 @@ internal fun KeyGrid(
                             // held letter types its letter. It used to type nothing, which made
                             // the spacebar feel less sensitive than the other keys.
                             var cursorDragMoved = false
+                            // Cursor steps this touch, so a long slide's ticks get lighter.
+                            var cursorSteps = 0
                             val cursorDragStepPx = 10.dp.toPx()
 
                             // Swipe-left-and-hold repeats the delete-word gesture, matching held-
@@ -323,8 +345,12 @@ internal fun KeyGrid(
                                         // that cancels this whole job (see the UP branch below).
                                         // Stops once there is nothing left to delete, so it
                                         // doesn't keep vibrating at an empty field.
+                                        touchPlan.suppressRelease(down.id.value)
+                                        var repeats = 0
                                         while (isActive && viewModel.canDeleteBackward()) {
-                                            feedback.onKeyPress()
+                                            // Each repeat a little lighter and quieter, so a
+                                            // hold never builds into a buzz.
+                                            feedback.play(FeedbackEvent.BACKSPACE, repeat = ++repeats)
                                             viewModel.onKeyTap(SpecialKeyCode.BACKSPACE)
                                             delay(60)
                                         }
@@ -335,10 +361,12 @@ internal fun KeyGrid(
                                         // mobile keyboard convention. Routing this through the
                                         // generic KeyLongPress -> onKeyTap fallback below would
                                         // just toggle one-shot shift a second time instead.
-                                        feedback.onKeyPress()
+                                        touchPlan.suppressRelease(down.id.value)
+                                        feedback.play(FeedbackEvent.MODIFIER)
                                         viewModel.enableCapsLock()
                                     } else if (heldKey?.code == SpecialKeyCode.SPACE) {
-                                        feedback.onKeyPress()
+                                        touchPlan.suppressRelease(down.id.value)
+                                        feedback.play(FeedbackEvent.VARIANT_PICK)
                                         cursorDragActive = true
                                         cursorDragAnchorX = lastPointer.x
                                         // The keys hide into the trackpad: no key is pressed now.
@@ -359,7 +387,8 @@ internal fun KeyGrid(
                                         // lift. A letter with accents (é on e) keeps its strip
                                         // below, and so does every key when the user set their own
                                         // long-press symbols — those are the whole popup.
-                                        feedback.onKeyPress()
+                                        touchPlan.suppressRelease(down.id.value)
+                                        feedback.play(FeedbackEvent.VARIANT_PICK)
                                         accentMoved = false
                                         tapPreview.hide()
                                         peekBounds.value = emptyMap()
@@ -377,7 +406,8 @@ internal fun KeyGrid(
                                         // KeyLongPress fallback below — see AccentDragState's doc
                                         // and the MOVE/UP handling further down for how the rest
                                         // of this same touch drives it.
-                                        feedback.onKeyPress()
+                                        touchPlan.suppressRelease(down.id.value)
+                                        feedback.play(FeedbackEvent.VARIANT_PICK)
                                         // With hints on keys, a plain hold-and-release types the
                                         // hint — the symbol the key advertises — as on keyboards
                                         // that draw these; sliding still reaches the others.
@@ -436,6 +466,7 @@ internal fun KeyGrid(
                                                 // a tap — finalize it as one right now, before this
                                                 // key, so commit order matches press order.
                                                 if (machine.isPendingTap()) {
+                                                    touchPlan.resolvedTap(down.id.value)
                                                     longPressJob.cancel()
                                                     onPressedKeyChange(null)
                                                     val primaryPosition = event.changes.firstOrNull { it.id == down.id }?.position
@@ -449,7 +480,7 @@ internal fun KeyGrid(
                                                         onSwipeDeleteTriggered = onSwipeDeleteTriggeredStable,
                                                     )
                                                 }
-                                                feedback.onKeyPress()
+                                                keyDownFeedback(other.id.value, other.position.x, other.position.y)
                                                 // The copy this finger is on, so a split keyboard's
                                                 // right-hand G previews over itself, not the left one.
                                                 onPreviewEntry(keyEntryAt(other.position.x, other.position.y))
@@ -457,6 +488,15 @@ internal fun KeyGrid(
                                                 viewModel.onKeyTap(code)
                                             }
                                         }
+                                    }
+                                }
+
+                                // A rolled-over finger lifting: its release, if it was a plain tap.
+                                event.changes.forEach { other ->
+                                    if (other.id != down.id && (other.previousPressed && !other.pressed) &&
+                                        touchPlan.up(other.id.value, cancelled = other.isConsumed, tapResolved = true) != null
+                                    ) {
+                                        feedback.onKeyUp()
                                     }
                                 }
 
@@ -472,7 +512,7 @@ internal fun KeyGrid(
                                         // consumed lift is Compose cancelling the touch.
                                         when (SpacebarTrackpad.onLift(trackpadOnPill, cursorDragMoved, cancelled = change.isConsumed, selectedAll = trackpadSelectedAll)) {
                                             SpacebarTrackpad.Lift.SELECT_ALL -> {
-                                                feedback.onKeyPress()
+                                                feedback.play(FeedbackEvent.ACTION)
                                                 viewModel.onSelectAll()
                                             }
                                             SpacebarTrackpad.Lift.SPACE -> {
@@ -484,6 +524,7 @@ internal fun KeyGrid(
                                         trackpadShown = false
                                         trackpadOnPill = false
                                         trackpadSelectedAll = false
+                                        touchPlan.up(down.id.value, cancelled = true, tapResolved = false)
                                         settled = true
                                     } else if (dragState != null) {
                                         // Commits whichever option is selected: the one the finger
@@ -498,6 +539,7 @@ internal fun KeyGrid(
                                         }
                                         accentDragState = null
                                         machine.onTouch(TouchSample(change.position.x, change.position.y, now, TouchAction.UP))
+                                        touchPlan.up(down.id.value, cancelled = true, tapResolved = false)
                                         settled = true
                                     } else {
                                         val gestureEvent = machine.onTouch(
@@ -508,6 +550,14 @@ internal fun KeyGrid(
                                             onPreviewKey, onOpenSettings, feedback,
                                             onSwipeDeleteTriggered = onSwipeDeleteTriggeredStable,
                                         )
+                                        // A release only for a plain tap; a held key that typed
+                                        // its letter, a too-long press, a cancel stay quiet.
+                                        val released = touchPlan.up(
+                                            down.id.value,
+                                            cancelled = change.isConsumed,
+                                            tapResolved = gestureEvent is GestureEvent.KeyTap,
+                                        )
+                                        if (released != null) feedback.onKeyUp()
                                         settled = true
                                     }
                                 } else if (cursorDragActive) {
@@ -526,7 +576,7 @@ internal fun KeyGrid(
                                     if (nowOnPill != trackpadOnPill) {
                                         trackpadOnPill = nowOnPill
                                         if (nowOnPill) {
-                                            feedback.onKeyPress()
+                                            feedback.play(FeedbackEvent.VARIANT_PICK)
                                             // Selects the moment the finger gets there, as Fleksy does.
                                             if (SpacebarTrackpad.onReachPill(trackpadSelectedAll)) {
                                                 trackpadSelectedAll = true
@@ -544,12 +594,12 @@ internal fun KeyGrid(
                                         // selected, moving the cursor would undo it, so it stays.
                                     } else if (delta >= cursorDragStepPx) {
                                         cursorDragMoved = true
-                                        feedback.onKeyPress()
+                                        feedback.play(FeedbackEvent.CURSOR_STEP, repeat = ++cursorSteps)
                                         viewModel.moveCursor(forward = true)
                                         cursorDragAnchorX = change.position.x
                                     } else if (delta <= -cursorDragStepPx) {
                                         cursorDragMoved = true
-                                        feedback.onKeyPress()
+                                        feedback.play(FeedbackEvent.CURSOR_STEP, repeat = ++cursorSteps)
                                         viewModel.moveCursor(forward = false)
                                         cursorDragAnchorX = change.position.x
                                     }
@@ -575,7 +625,7 @@ internal fun KeyGrid(
                                             // asking it for its text throws (the crash sliding
                                             // over ABC or backspace).
                                             val text = if (key.keyType == dev.omakey.core.layout.KeyType.CHARACTER) key.committedText else null
-                                            if (text != null && text != dragState.peekText) feedback.onKeyPress()
+                                            if (text != null && text != dragState.peekText) feedback.play(FeedbackEvent.VARIANT_PICK)
                                             accentDragState = dragState.copy(peekEntry = hit.key, peekText = text)
                                         }
                                     } else {
@@ -599,6 +649,7 @@ internal fun KeyGrid(
                                             geometry = dev.omakey.core.layout.PopupStripGeometry.of(widthPx, paddingPx, options.size - 1, minCellPx, maxCellPx)
                                         }
                                         val index = geometry.indexAt(change.position.x) + 1
+                                        if (index != dragState.highlightedIndex) feedback.play(FeedbackEvent.VARIANT_PICK)
                                         if (options !== dragState.options || index != dragState.highlightedIndex) {
                                             accentDragState = dragState.copy(options = options, highlightedIndex = index)
                                         }
@@ -607,6 +658,7 @@ internal fun KeyGrid(
                                     val gestureEvent = machine.onTouch(
                                         TouchSample(change.position.x, change.position.y, now, TouchAction.MOVE),
                                     )
+                                    if (gestureEvent is GestureEvent.Swipe) touchPlan.swipeCommitted(down.id.value)
                                     if (gestureEvent != null) {
                                         longPressJob.cancel()
                                         // A swipe, not a tap: the key under the finger isn't
@@ -632,8 +684,9 @@ internal fun KeyGrid(
                                             delay(400)
                                             // Stops once there is nothing left to delete, so it
                                             // doesn't keep vibrating at an empty field.
+                                            var repeats = 0
                                             while (isActive && viewModel.canDeleteBackward()) {
-                                                feedback.onSwipeDelete()
+                                                feedback.play(FeedbackEvent.SWIPE_DELETE, repeat = ++repeats)
                                                 onSwipeDeleteTriggeredStable()
                                                 viewModel.onSwipeLeft()
                                                 delay(150)
@@ -783,7 +836,7 @@ private fun TrackpadOverlay(
             .fillMaxWidth()
             .height(gridHeightDp.dp)
             .alpha(alpha)
-            .background(theme.keyboardBackground.toComposeColor()),
+            .background(theme.solidBackground.toComposeColor()),
     ) {
         val pillShape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp)
         val pillContent = (if (onPill) theme.onAccent else theme.labelOn(theme.keyBackground)).toComposeColor()
@@ -860,7 +913,7 @@ private fun SymbolPeekOverlay(
             .fillMaxWidth()
             .height(gridHeightDp.dp)
             .alpha(alpha)
-            .background(theme.keyboardBackground.toComposeColor())
+            .background(theme.solidBackground.toComposeColor())
             // The same side gutter as the letters, so each symbol sits where the keys do.
             .let { m -> if (isGridMode) m else m.padding(PaddingValues(horizontal = 4.dp)) },
     ) {
@@ -916,7 +969,7 @@ private fun SymbolModeOverlay(
             .fillMaxWidth()
             .height(gridHeightDp.dp)
             .alpha(alpha)
-            .background(theme.keyboardBackground.toComposeColor()),
+            .background(theme.solidBackground.toComposeColor()),
         contentAlignment = if (state.heldRect == null) Alignment.Center else Alignment.TopStart,
     ) {
         // On the held key's row, centred on it, where the finger already is; the middle of the
@@ -1077,8 +1130,8 @@ private fun handleGestureEvent(
 ) {
     when (event) {
         is GestureEvent.KeyTap -> {
+            // Its sound and buzz already played on the key's down (KeyGrid's keyDownFeedback).
             if (event.keyCode != 0) {
-                feedback.onKeyPress()
                 if (event.keyCode == SpecialKeyCode.SETTINGS) {
                     // Opens Settings directly, same as long-pressing the emoji/extensions key
                     // does — intercepted here rather than routed through KeyboardViewModel.
@@ -1096,14 +1149,13 @@ private fun handleGestureEvent(
             // (see SpacebarLanguageSwipe). Checked first: it takes the spacebar's left/right swipes
             // ahead of swipe-right-for-space and the spacebar's reserved swipe-left below.
             if (viewModel.onSpacebarLanguageSwipe(event.direction, event.downKeyCode)) {
-                feedback.onSwipe()
+                feedback.play(FeedbackEvent.SWIPE)
                 return
             }
             // A thumb sliding along the spacebar as it taps: a space, not a gesture. Also keeps
             // swipe-left off word-delete from the spacebar, so it can't race the hold-to-move-
             // cursor gesture there (see SpacebarSwipe).
             if (dev.omakey.core.gesture.SpacebarSwipe.typesSpace(event.direction, event.downKeyCode)) {
-                feedback.onKeyPress()
                 onPreviewKey(SpecialKeyCode.SPACE)
                 viewModel.onKeyTap(SpecialKeyCode.SPACE)
                 return
@@ -1115,11 +1167,11 @@ private fun handleGestureEvent(
             if (event.direction == SwipeDirection.LEFT) {
                 // No swoosh or buzz for a delete with nothing to delete.
                 if (viewModel.canDeleteBackward()) {
-                    feedback.onSwipeDelete()
+                    feedback.play(FeedbackEvent.SWIPE_DELETE)
                     onSwipeDeleteTriggered()
                 }
             } else {
-                feedback.onSwipe()
+                feedback.play(FeedbackEvent.SWIPE)
             }
             when (event.direction) {
                 SwipeDirection.LEFT -> viewModel.onSwipeLeft()
@@ -1131,7 +1183,10 @@ private fun handleGestureEvent(
         is GestureEvent.KeyLongPress -> {
             val key = keyLookupByCode(event.keyCode)
             when {
-                key?.code == SpecialKeyCode.LANGUAGE -> viewModel.openLanguagePicker()
+                key?.code == SpecialKeyCode.LANGUAGE -> {
+                    feedback.play(FeedbackEvent.PANEL_OPEN)
+                    viewModel.openLanguagePicker()
+                }
                 // A key with popupChars is intercepted earlier, in KeyGrid's own long-press-timer
                 // handling, which enters accent-drag mode directly instead of ever emitting this
                 // KeyLongPress event for it — so by the time one reaches here, it's guaranteed to
@@ -1139,8 +1194,7 @@ private fun handleGestureEvent(
                 event.keyCode != 0 -> {
                     // No accent variants (or popups disabled in Settings): a held key still types
                     // its base character rather than silently doing nothing once the tap-resolution
-                    // window has passed.
-                    feedback.onKeyPress()
+                    // window has passed. Its sound already played on the key's down.
                     onPreviewKey(event.keyCode)
                     viewModel.onKeyTap(event.keyCode)
                 }
@@ -1183,7 +1237,7 @@ internal fun KeyRowView(
     enterAction: Int = android.view.inputmethod.EditorInfo.IME_ACTION_NONE,
     // Right-to-left gradient shimmer along the home row's top/bottom borders — a quick, purely
     // decorative "something got swept away" cue timed with swipe-left's delete-word gesture (see
-    // feedback.onSwipeDelete's matching swoosh sound). 1f = just-triggered (band at the right
+    // the SWIPE_DELETE sound). 1f = just-triggered (band at the right
     // edge), animates down to 0f (band swept off the left edge); 0 also means "not currently
     // shimmering." Owned and animated by [KeyGrid] (see its own `shimmerProgress`), just drawn
     // here — it used to be owned locally in this composable via its own `remember`d `Animatable`
@@ -1446,7 +1500,7 @@ private fun KeyCell(
     val keyShapeForMode = if (isGridMode) {
         androidx.compose.foundation.shape.RoundedCornerShape(0.dp)
     } else {
-        androidx.compose.foundation.shape.RoundedCornerShape(10.dp)
+        craftedKeyShape(theme) ?: androidx.compose.foundation.shape.RoundedCornerShape(10.dp)
     }
     val gridBorderColor = theme.gridBorderColor.toComposeColor()
     Box(
@@ -1481,7 +1535,7 @@ private fun KeyCell(
                 horizontal = if (isGridMode) 0.dp else dev.omakey.core.layout.KeyInsets.HORIZONTAL_DP.dp,
                 vertical = if (isGridMode) 0.dp else dev.omakey.core.layout.KeyInsets.verticalDp(rowHeightDp).dp,
             )
-            .background(keyBackground, keyShapeForMode)
+            .craftedKeyFace(theme, keyBackground, keyShapeForMode, drawsFace = keyBackgroundSpec != null && !isGridMode, isPressed = isPressed)
             // Home-row tint layered on top of the cell's own opaque fill, not
             // instead of the row's own background behind it. Real bug, fixed:
             // middleRowStripeColor previously only ever painted the row's own
@@ -1565,3 +1619,51 @@ private const val SPACEBAR_LABEL_ALPHA = 0.4f
 
 /** How faded a key's secondary symbol is: readable, but clearly second to the letter. */
 private const val SECONDARY_SYMBOL_ALPHA = 0.55f
+
+/** A crafted theme's own key corners (Typewriter round, Terminal square); null keeps the
+ * keyboard's one 10 dp radius, which every other theme uses. */
+internal fun craftedKeyShape(theme: dev.omakey.core.theme.OmakeyTheme): androidx.compose.ui.graphics.Shape? {
+    if (theme.crafted == null) return null
+    return when (theme.keyShape) {
+        dev.omakey.core.theme.KeyShape.PILL -> androidx.compose.foundation.shape.RoundedCornerShape(50)
+        dev.omakey.core.theme.KeyShape.SQUARE -> androidx.compose.foundation.shape.RoundedCornerShape(4.dp)
+        dev.omakey.core.theme.KeyShape.ROUNDED -> androidx.compose.foundation.shape.RoundedCornerShape(10.dp)
+    }
+}
+
+/**
+ * The key's face. Every theme but a crafted one: its fill, as always. A crafted theme adds its
+ * look when the key draws a face at all (not in Grid mode, not with key backgrounds off):
+ * FROSTED a hairline edge, lighter at the top, so a see-through key still reads as a key;
+ * KEYCAP a 2 dp darker lip along the bottom that the press sinks into; OUTLINE a 1 dp stroke.
+ */
+private fun Modifier.craftedKeyFace(
+    theme: dev.omakey.core.theme.OmakeyTheme,
+    fill: Color,
+    shape: androidx.compose.ui.graphics.Shape,
+    drawsFace: Boolean,
+    isPressed: Boolean,
+): Modifier {
+    val look = theme.crafted?.keyLook
+    if (look == null || !drawsFace) return background(fill, shape)
+    val label = theme.keyTextColor.toComposeColor()
+    return when (look) {
+        dev.omakey.core.theme.crafted.KeyLook.FROSTED -> background(fill, shape).let { m ->
+            if (isPressed) m else m.border(
+                0.75.dp,
+                androidx.compose.ui.graphics.Brush.verticalGradient(listOf(label.copy(alpha = 0.20f), label.copy(alpha = 0.06f))),
+                shape,
+            )
+        }
+        dev.omakey.core.theme.crafted.KeyLook.KEYCAP -> if (isPressed) background(fill, shape) else drawBehind {
+            val lip = 2.dp.toPx()
+            val shade = androidx.compose.ui.graphics.lerp(fill, Color.Black, 0.22f)
+            drawOutline(shape.createOutline(size, layoutDirection, this), shade)
+            drawOutline(shape.createOutline(androidx.compose.ui.geometry.Size(size.width, size.height - lip), layoutDirection, this), fill)
+        }
+        dev.omakey.core.theme.crafted.KeyLook.OUTLINE -> background(fill, shape).let { m ->
+            if (isPressed) m else m.border(1.dp, theme.gridBorderColor.toComposeColor(), shape)
+        }
+        dev.omakey.core.theme.crafted.KeyLook.SOLID -> background(fill, shape)
+    }
+}

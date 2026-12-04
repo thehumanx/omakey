@@ -1,5 +1,6 @@
 package dev.omakey.app.settings
 
+import dev.omakey.app.keyboard.ui.craftedBackdrop
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -163,7 +164,7 @@ internal fun KeyboardSizePositionOverlay(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(36.dp)
-                    .background(theme.keyboardBackground.toComposeColor())
+                    .background(theme.solidBackground.toComposeColor())
                     .draggable(
                         orientation = Orientation.Vertical,
                         state = rememberDraggableState { deltaPx ->
@@ -185,7 +186,7 @@ internal fun KeyboardSizePositionOverlay(
                 Modifier
                     .fillMaxWidth()
                     .height(keyboardTotalHeightDp.dp)
-                    .background(theme.keyboardBackground.toComposeColor()),
+                    .craftedBackdrop(theme),
             ) {
                 // Provides the user's actual current layout mode — without this,
                 // LocalKeyboardLayoutMode defaults to NORMAL (nothing else in Settings' compose
@@ -244,7 +245,7 @@ internal fun KeyboardSizePositionOverlay(
                     Modifier
                         .fillMaxWidth()
                         .height(offsetDp.dp)
-                        .background(theme.keyboardBackground.toComposeColor()),
+                        .background(theme.solidBackground.toComposeColor()),
                 )
             }
             Box(Modifier.fillMaxWidth().navigationBarsPadding())
@@ -571,7 +572,7 @@ internal fun TestKeyboardOverlay(onClose: () -> Unit, onSwitchKeyboard: () -> Un
 /** A full-screen page opened from a Settings page: ground colour, back arrow and title, and a
  * scrolling list of the caller's items. Used by the pages that used to be overlays. */
 @Composable
-private fun OverlayPage(title: String, onBack: () -> Unit, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
+internal fun OverlayPage(title: String, onBack: () -> Unit, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
     Surface(modifier = Modifier.fillMaxSize(), color = Omakey.colors.ground) {
         LazyColumn(
             modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding(),

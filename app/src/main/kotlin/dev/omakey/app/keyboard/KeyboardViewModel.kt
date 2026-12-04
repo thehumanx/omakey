@@ -144,6 +144,8 @@ class KeyboardViewModel(
         KeyboardUiState(
             storedTheme = themeRepository.currentTheme.value,
             useSystemAccent = themeRepository.useSystemAccent.value,
+            themeMode = themeRepository.themeMode.value,
+            themeName = dev.omakey.core.theme.themeDisplayName(themeRepository.currentTheme.value),
             layoutMode = themeRepository.layoutMode.value,
             layoutSettings = layoutPreferences.settings.value,
             fontId = fontPreferences.fontId.value,
@@ -354,10 +356,13 @@ class KeyboardViewModel(
         // Keeps an already-open keyboard in sync if the user changes theme/layout settings from
         // Settings while the IME view is alive (same process, different Activity).
         themeRepository.currentTheme
-            .onEach { theme -> _uiState.update { it.copy(storedTheme = theme) } }
+            .onEach { theme -> _uiState.update { it.copy(storedTheme = theme, themeName = dev.omakey.core.theme.themeDisplayName(theme)) } }
             .launchIn(scope)
         themeRepository.useSystemAccent
             .onEach { enabled -> _uiState.update { it.copy(useSystemAccent = enabled) } }
+            .launchIn(scope)
+        themeRepository.themeMode
+            .onEach { mode -> _uiState.update { it.copy(themeMode = mode) } }
             .launchIn(scope)
         themeRepository.layoutMode
             .onEach { mode -> _uiState.update { it.copy(layoutMode = mode) } }
@@ -789,13 +794,24 @@ class KeyboardViewModel(
     fun setResizing(resizing: Boolean) =
         _uiState.update { it.copy(resizing = resizing, quickAccessOpen = false) }
 
-    /** The Theme tile: built-in presets, then the user's own themes — see [nextTheme]. */
+    /** The Theme tile: Plain → Wallpaper → the theme last picked — see [nextTheme]. */
     fun cycleTheme() {
-        // The presets Settings offers: no wallpaper-coloured Accent on Android 11 and older.
-        val presets = themePresetChoices(android.os.Build.VERSION.SDK_INT, themeRepository.currentTheme.value.id)
-        val next = nextTheme(themeRepository.currentTheme.value.id, presets, customThemes())
+        // Plain and, where the phone has wallpaper colours (Android 12+), Wallpaper.
+        val plainAndWallpaper = themePresetChoices(android.os.Build.VERSION.SDK_INT, themeRepository.currentTheme.value.id)
+        val next = nextTheme(themeRepository.currentTheme.value.id, plainAndWallpaper, themeRepository.pickedTheme.value)
         themeRepository.setTheme(next)
-        showBanner(next.name)
+        showBanner(dev.omakey.core.theme.themeDisplayName(next))
+    }
+
+    /** The Light / dark tile: Phone → Light → Dark. Themes you made yourself have one look. */
+    fun cycleThemeMode() {
+        if (themeRepository.currentTheme.value.id.startsWith(dev.omakey.core.theme.CustomThemePreferences.ID_PREFIX)) {
+            showBanner("This theme has one look", durationMs = 1200)
+            return
+        }
+        val next = themeRepository.themeMode.value.next()
+        themeRepository.setThemeMode(next)
+        showBanner(themeModeLabel(next))
     }
 
     fun selectTopStripTab(tab: TopStripTab) {
@@ -2195,6 +2211,19 @@ class KeyboardViewModel(
         _uiState.update {
             it.copy(shiftOn = true, capsLockOn = capsLock, layout = shiftLayer?.let(::display) ?: it.layout)
         }
+        if (capsLock) recaseStrip()
+    }
+
+    /** What [show] last put in the strip, to tell its strips from ones set elsewhere. */
+    private var lastShown: List<String> = emptyList()
+
+    /** Caps lock turned on or off: the strip already showing changes case with it — only one
+     * [show] composed; a strip set another way (cursor alternatives) is left as it is. */
+    private fun recaseStrip() {
+        if (_uiState.value.suggestions != lastShown) return
+        val words = casedForCapsLock(lastComposed.words)
+        lastShown = words
+        _uiState.update { it.copy(suggestions = words) }
     }
 
     /** Shift and caps lock off, and back from a shift layer to the layer it came from. */
@@ -2205,6 +2234,7 @@ class KeyboardViewModel(
             val onShiftLayer = !profile.hasCase && it.layout.id == base.shiftLayoutId
             it.copy(shiftOn = false, capsLockOn = false, layout = if (onShiftLayer) display(base) else it.layout)
         }
+        recaseStrip()
     }
 
     private fun switchLayout(layout: KeyboardLayout) {
@@ -2565,10 +2595,20 @@ class KeyboardViewModel(
 
     /** The single place suggestions reach the UI, so the strip and [SuggestionKind] can never
      * disagree about whether the first entry replaces a word or appends one. */
+    /** The last strip as composed, before caps lock casing, so toggling caps lock can re-case it. */
+    private var lastComposed: SuggestionComposer.Suggestions = SuggestionComposer.Suggestions.None
+
+    /** Caps lock on: the strip in capitals, as the letters typed are (and what a tap commits). */
+    private fun casedForCapsLock(words: List<String>): List<String> =
+        if (_uiState.value.capsLockOn && profile.hasCase) dev.omakey.core.predict.WordCasing.forCapsLock(words) else words
+
     private fun show(result: SuggestionComposer.Suggestions) {
+        lastComposed = result
+        val words = casedForCapsLock(result.words)
+        lastShown = words
         _uiState.update {
             it.copy(
-                suggestions = result.words,
+                suggestions = words,
                 firstSuggestionKind = if (result.fromCorrection) SuggestionKind.CORRECTION else SuggestionKind.PLAIN,
             )
         }
@@ -2606,4 +2646,11 @@ class KeyboardViewModel(
 private fun hintLanguagesOf(info: EditorInfo?): List<String> {
     val hints = info?.hintLocales ?: return emptyList()
     return (0 until hints.size()).map { hints[it].language }
+}
+
+/** What the Light / dark tile and its banner call a [dev.omakey.core.theme.ThemeMode]. */
+internal fun themeModeLabel(mode: dev.omakey.core.theme.ThemeMode): String = when (mode) {
+    dev.omakey.core.theme.ThemeMode.PHONE -> "Phone"
+    dev.omakey.core.theme.ThemeMode.LIGHT -> "Light"
+    dev.omakey.core.theme.ThemeMode.DARK -> "Dark"
 }

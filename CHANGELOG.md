@@ -3,6 +3,57 @@
 All notable changes to omakey are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/).
 
+## [6.2.0] — 2026-12-04
+
+18 designed themes, a new sound for every part of the keyboard, light and dark as their own
+choice, suggestions that finish your word, and a new About page.
+
+### Added
+- **18 new themes, each built around a painting or a gradient.** Six omanote paintings (Calm
+  morning, Blue afternoon, Aurora, Evergreen meadow, Iridescent evening, Silent night), eight
+  gradients (Dawn, Ocean, Lilac mist, Mint, Sunset, Ember, Opal, Forest) and four for fun
+  (Paper, Typewriter, Terminal, Graphite). Pick one and that's it: the keys, letters, accent,
+  popups and panels all come from the theme, and every theme has a light and a dark version that
+  follows your phone. Settings → Theme, below your own themes.
+- Each theme's colours were chosen ahead of time and checked so every letter, icon and popup stays
+  readable on its painting, in Grid mode and with key backgrounds off too.
+- **Light and dark is its own choice.** Settings → Theme has Plain or Wallpaper, plus Light and
+  dark: follow your phone, or always light, or always dark, for whichever theme is on. A new
+  Light / dark quick-settings tile switches it from the keyboard.
+- **About, rebuilt.** What's new (this list, inside the app), a way to send feedback, and a nudge
+  to rate omakey or star it on GitHub.
+
+### Changed
+- **The Theme quick-settings tile goes Plain → Wallpaper → your theme**, the one you last picked
+  (a painting, a gradient, a fun theme or your own), and back. It used to drop a picked theme with
+  no way back to it. Each tile shows what's on under its name.
+- **Key sounds land on the touch.** The click now plays the moment your finger touches a key, not
+  when you lift it. The clicks themselves were trimmed too: Deep and Crisp had a sliver of silence
+  before the click that you could feel as lag.
+- **Cleaner, more natural clicks.** Deep, Crisp, Soft and Classic fade out cleanly instead of
+  ending on a hiss, all play at the same loudness, and no two presses sound exactly alike. Space,
+  Enter and Backspace sound like the bigger keys they are.
+- **Every part of the keyboard has its own sound.** Opening and closing panels, quick settings
+  toggles (on and off sound different), page swipes and cursor moves get their own quieter sounds,
+  so you can tell them from typing without looking. They're made from the sound you picked: with
+  Deep, opening a panel is a quick double Deep click; with Kalimba, two notes. A held backspace gets gentler as it goes
+  instead of buzzing.
+- **Three new sounds just for fun:** Kalimba (every key a note, always in tune), Bubble and Pencil.
+
+### Fixed
+- **Suggestions while you type finish your word instead of guessing a different one.** Typing
+  "teach" offered reach, each, tech, tracy — not teach or teacher. Corrections used to fill the
+  strip before any completion, and a word typed correctly wasn't offered at all. Now the word you
+  typed, its completions and its corrections compete on one score, so "teach" offers teach,
+  teacher, teaching, and a real typo ("thier") is still fixed first. Measured on 1,200 words:
+  the word you're after shows in the first three slots after fewer letters (47% of letters
+  saved, up from 33%), and a correctly typed word is always offered back (up from 17%).
+- **With caps lock on, suggestions are in capitals too**, and a word started with Shift gets
+  capitalised completions ("Teach" → "Teacher").
+- **Vibration works when your phone's touch feedback is off.** Android was silently dropping the
+  keyboard's vibration whenever the phone's own touch feedback setting was off. omakey's own
+  Vibration switch now decides.
+
 ## [6.1.0] — 2026-12-01
 
 Emoji search, a peek at the symbols page while you hold a letter, autocorrect that sees past a

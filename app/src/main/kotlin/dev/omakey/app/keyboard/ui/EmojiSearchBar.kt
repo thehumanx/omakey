@@ -74,7 +74,7 @@ internal fun EmojiSearchBar(
                 .fillMaxHeight()
                 .width(44.dp)
                 .clickable(interactionSource = backSource, indication = null) {
-                    feedback.onKeyPress()
+                    feedback.play(dev.omakey.core.feedback.FeedbackEvent.PANEL_CLOSE)
                     viewModel.closeEmojiSearch(backToPanel = false)
                 }
                 .padding(vertical = 4.dp, horizontal = 2.dp)
@@ -155,7 +155,7 @@ internal fun EmojiSearchBar(
                                 .fillMaxHeight()
                                 .width(44.dp)
                                 .clickable(interactionSource = source, indication = null) {
-                                    feedback.onKeyPress()
+                                    feedback.play(dev.omakey.core.feedback.FeedbackEvent.LETTER)
                                     viewModel.onEmojiSearchResult(emoji)
                                 }
                                 .padding(vertical = 4.dp, horizontal = 2.dp)

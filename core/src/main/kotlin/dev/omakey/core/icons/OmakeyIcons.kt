@@ -55,6 +55,14 @@ object OmakeyIcons {
     val OneHanded: ImageVector by lazy { lineIcon(P("M11.5 5H17.5C18.8807 5 20 6.11929 20 7.5V16.5C20 17.8807 18.8807 19 17.5 19H11.5C10.1193 19 9 17.8807 9 16.5V7.5C9 6.11929 10.1193 5 11.5 5Z", true, false), P("M5 9V15", true, false)) }
     val Incognito: ImageVector by lazy { lineIcon(P("M3 12C3 12 6.5 6 12 6C17.5 6 21 12 21 12C21 12 17.5 18 12 18C6.5 18 3 12 3 12Z", true, false), P("M4 20L20 4", true, false)) }
     val Resize: ImageVector by lazy { lineIcon(P("M4 9V4H9M20 9V4H15M4 15V20H9M20 15V20H15", true, false)) }
+    /** About: rate / star, what's new, send feedback. */
+    val Star: ImageVector by lazy { lineIcon(P("M12 3.5l2.6 5.3 5.9.86-4.25 4.14 1 5.86L12 16.9l-5.25 2.76 1-5.86L3.5 9.66l5.9-.86L12 3.5Z", true, false)) }
+    val Sparkle: ImageVector by lazy { lineIcon(P("M12 3.5c.6 4.2 2.3 5.9 6.5 6.5-4.2.6-5.9 2.3-6.5 6.5-.6-4.2-2.3-5.9-6.5-6.5 4.2-.6 5.9-2.3 6.5-6.5Z", true, false), P("M18.5 16v4M16.5 18h4", true, false)) }
+    val Mail: ImageVector by lazy { lineIcon(P("M4.5 5.5h15a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1Z", true, false), P("M4 6.5l8 6 8-6", true, false)) }
+    /** Light and dark: a sun, a moon, and a phone for "follow the phone". */
+    val Sun: ImageVector by lazy { lineIcon(P("M12 16.25a4.25 4.25 0 1 0 0-8.5 4.25 4.25 0 0 0 0 8.5Z", true, false), P("M12 2.75v2M12 19.25v2M2.75 12h2M19.25 12h2M5.46 5.46l1.41 1.41M17.13 17.13l1.41 1.41M5.46 18.54l1.41-1.41M17.13 6.87l1.41-1.41", true, false)) }
+    val Moon: ImageVector by lazy { lineIcon(P("M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z", true, false)) }
+    val Phone: ImageVector by lazy { lineIcon(P("M8 3h8a1.5 1.5 0 0 1 1.5 1.5v15A1.5 1.5 0 0 1 16 21H8a1.5 1.5 0 0 1-1.5-1.5v-15A1.5 1.5 0 0 1 8 3Z", true, false), P("M10.75 18h2.5", true, false)) }
     val Theme: ImageVector by lazy { lineIcon(P("M20.5 12C20.5 16.6944 16.6944 20.5 12 20.5C7.30558 20.5 3.5 16.6944 3.5 12C3.5 7.30558 7.30558 3.5 12 3.5C16.6944 3.5 20.5 7.30558 20.5 12Z", true, false), P("M12 3.5C9.74566 3.5 7.58365 4.39553 5.98959 5.98959C4.39553 7.58365 3.5 9.74566 3.5 12C3.5 14.2543 4.39553 16.4163 5.98959 18.0104C7.58365 19.6045 9.74566 20.5 12 20.5V3.5Z", true, true)) }
     val Search: ImageVector by lazy { lineIcon(P("M17.5 11C17.5 14.5899 14.5899 17.5 11 17.5C7.41015 17.5 4.5 14.5899 4.5 11C4.5 7.41015 7.41015 4.5 11 4.5C14.5899 4.5 17.5 7.41015 17.5 11Z", true, false), P("M20 20L15.8 15.8", true, false)) }
     val Copy: ImageVector by lazy { lineIcon(P("M10.5 8H17.5C18.8807 8 20 9.11929 20 10.5V17.5C20 18.8807 18.8807 20 17.5 20H10.5C9.11929 20 8 18.8807 8 17.5V10.5C8 9.11929 9.11929 8 10.5 8Z", true, false), P("M16 8V6C16 5.46957 15.7893 4.96086 15.4142 4.58579C15.0391 4.21071 14.5304 4 14 4H6C5.46957 4 4.96086 4.21071 4.58579 4.58579C4.21071 4.96086 4 5.46957 4 6V14C4 14.5304 4.21071 15.0391 4.58579 15.4142C4.96086 15.7893 5.46957 16 6 16H8", true, false)) }
