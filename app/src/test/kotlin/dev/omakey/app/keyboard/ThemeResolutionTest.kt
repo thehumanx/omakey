@@ -64,6 +64,17 @@ class ThemeResolutionTest {
         assertEquals(resolve(stored, systemDark = true), resolve(stored, systemDark = true, useSystemAccent = true))
     }
 
+    @Test fun `light and dark choose the version whatever the phone is set to`() {
+        val aurora = dev.omakey.core.theme.crafted.CraftedThemes.byId("omanote_aurora")!!.storedFallback()
+        val ctx = { stored: OmakeyTheme, systemDark: Boolean, mode: dev.omakey.core.theme.ThemeMode ->
+            resolve(stored, systemDark = mode.isDark(systemDark))
+        }
+        assertFalse(ctx(aurora, true, dev.omakey.core.theme.ThemeMode.LIGHT).isDark)
+        assertTrue(ctx(aurora, false, dev.omakey.core.theme.ThemeMode.DARK).isDark)
+        assertTrue(ctx(Presets.Auto, true, dev.omakey.core.theme.ThemeMode.PHONE).isDark)
+        assertFalse(ctx(Presets.Auto, true, dev.omakey.core.theme.ThemeMode.LIGHT).isDark)
+    }
+
     @Test fun `auto follows a light system`() {
         assertFalse(resolve(Presets.Auto, systemDark = false).isDark)
         assertEquals(Presets.Light.keyboardBackground, resolve(Presets.Auto, systemDark = false).keyboardBackground)

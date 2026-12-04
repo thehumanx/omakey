@@ -444,6 +444,7 @@ private fun quickTileName(t: dev.omakey.core.layout.QuickTileId) = when (t) {
     dev.omakey.core.layout.QuickTileId.COMPACT -> "Compact"
     dev.omakey.core.layout.QuickTileId.SPLIT -> "Split"
     dev.omakey.core.layout.QuickTileId.THEME -> "Theme"
+    dev.omakey.core.layout.QuickTileId.LIGHT_DARK -> "Light / dark"
     dev.omakey.core.layout.QuickTileId.SETTINGS -> "Settings"
     dev.omakey.core.layout.QuickTileId.LANGUAGE -> "Language"
     dev.omakey.core.layout.QuickTileId.AUTOCORRECT -> "Autocorrect"
@@ -467,6 +468,7 @@ private fun quickTileIcon(t: dev.omakey.core.layout.QuickTileId) = when (t) {
     dev.omakey.core.layout.QuickTileId.COMPACT -> OmakeyIcons.LayoutRows
     dev.omakey.core.layout.QuickTileId.SPLIT -> OmakeyIcons.Split
     dev.omakey.core.layout.QuickTileId.THEME -> OmakeyIcons.Theme
+    dev.omakey.core.layout.QuickTileId.LIGHT_DARK -> OmakeyIcons.Moon
     dev.omakey.core.layout.QuickTileId.SETTINGS -> OmakeyIcons.Settings
     dev.omakey.core.layout.QuickTileId.LANGUAGE -> OmakeyIcons.Globe
     dev.omakey.core.layout.QuickTileId.AUTOCORRECT -> OmakeyIcons.Check

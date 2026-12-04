@@ -68,6 +68,11 @@ data class KeyboardUiState(
      * since it's an orthogonal flag (see `resolveEffectiveTheme`, which is what actually applies
      * it), not a property of the theme data itself. */
     val useSystemAccent: Boolean = false,
+    /** Mirrors [ThemeRepository.themeMode]: which version of the theme the service resolves. */
+    val themeMode: dev.omakey.core.theme.ThemeMode = dev.omakey.core.theme.ThemeMode.PHONE,
+    /** What the Theme tile calls the theme that's on ("Plain", "Wallpaper", "Aurora"): a label,
+     * so keyboard UI never needs [storedTheme] itself. */
+    val themeName: String = "Plain",
     /** Mirrors [ThemeRepository.layoutMode] — Normal vs. Grid keyboard structure, orthogonal to
      * [storedTheme]'s color. See [dev.omakey.core.theme.LayoutMode]'s doc. */
     val layoutMode: dev.omakey.core.theme.LayoutMode = dev.omakey.core.theme.LayoutMode.NORMAL,

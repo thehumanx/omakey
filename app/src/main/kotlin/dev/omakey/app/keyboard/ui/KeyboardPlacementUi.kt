@@ -256,6 +256,8 @@ private data class QuickTile(
     val badge: String? = null,
     /** On/off modes (incognito, floating…) are read out with their state; actions aren't. */
     val toggle: Boolean = true,
+    /** What a cycling tile is on now (Theme: "Aurora"; Light / dark: "Dark"), under its name. */
+    val detail: String? = null,
     val onClick: () -> Unit,
 )
 
@@ -298,6 +300,7 @@ internal fun QuickAccessPanel(
     androidx.compose.runtime.DisposableEffect(tilePrefs) { onDispose { tilePrefs.close() } }
     val chosen by tilePrefs.tiles.collectAsState()
     val autocorrectOn by viewModel.autocorrectOn.collectAsState()
+    val ui by viewModel.uiState.collectAsState()
     fun tileFor(id: dev.omakey.core.layout.QuickTileId): QuickTile? = when (id) {
         // Here rather than in the text tools: it is a mode, like one-handed or floating, and the
         // moment you want it is while typing — leaving the field to find it in Settings defeats it.
@@ -326,8 +329,21 @@ internal fun QuickAccessPanel(
         dev.omakey.core.layout.QuickTileId.SPLIT -> QuickTile("Split", PhosphorSplit, split) {
             feedback.play(if (split) dev.omakey.core.feedback.FeedbackEvent.TOGGLE_OFF else dev.omakey.core.feedback.FeedbackEvent.TOGGLE_ON); viewModel.toggleSplit(screenWidthDp)
         }
-        dev.omakey.core.layout.QuickTileId.THEME -> QuickTile("Theme", PhosphorPalette, false, toggle = false) {
+        dev.omakey.core.layout.QuickTileId.THEME -> QuickTile("Theme", PhosphorPalette, false, toggle = false, detail = ui.themeName) {
             feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION); viewModel.cycleTheme()
+        }
+        dev.omakey.core.layout.QuickTileId.LIGHT_DARK -> QuickTile(
+            "Light / dark",
+            when (ui.themeMode) {
+                dev.omakey.core.theme.ThemeMode.PHONE -> dev.omakey.core.icons.OmakeyIcons.Phone
+                dev.omakey.core.theme.ThemeMode.LIGHT -> dev.omakey.core.icons.OmakeyIcons.Sun
+                dev.omakey.core.theme.ThemeMode.DARK -> dev.omakey.core.icons.OmakeyIcons.Moon
+            },
+            false,
+            toggle = false,
+            detail = dev.omakey.app.keyboard.themeModeLabel(ui.themeMode),
+        ) {
+            feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION); viewModel.cycleThemeMode()
         }
         dev.omakey.core.layout.QuickTileId.SETTINGS -> QuickTile("Settings", PhosphorGear, false, toggle = false) {
             feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION); viewModel.closeQuickAccess(); onOpenSettings()
@@ -538,6 +554,17 @@ private fun TilePanel(
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                             modifier = Modifier.padding(top = 8.dp, start = 4.dp, end = 4.dp),
                         )
+                        if (tile.detail != null) {
+                            Text(
+                                text = tile.detail,
+                                color = theme.fadedLabelOn(background, 0.4f).toComposeColor(),
+                                fontFamily = fontFamily ?: dev.omakey.app.design.Figtree,
+                                fontSize = 10.5.sp,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(start = 4.dp, end = 4.dp),
+                            )
+                        }
                     }
                 }
             }

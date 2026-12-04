@@ -8,6 +8,7 @@ import dev.omakey.core.theme.CustomThemePreferences
 import dev.omakey.core.theme.OmakeyTheme
 import dev.omakey.core.theme.Presets
 import dev.omakey.core.theme.SystemAccent
+import dev.omakey.core.theme.ThemeMode
 import dev.omakey.core.theme.systemAccent
 import dev.omakey.core.theme.systemDynamicTheme
 import dev.omakey.core.theme.crafted.CraftedThemes
@@ -28,16 +29,17 @@ import dev.omakey.core.theme.crafted.toOmakeyTheme
  * re-provided the stored theme underneath, which is why the emoji and clipboard panels stayed dark
  * on a light phone under Auto and Accent. `ThemeProvisionGuardTest` now holds that line. */
 @Composable
-fun resolveEffectiveTheme(stored: OmakeyTheme, useSystemAccent: Boolean): OmakeyTheme =
-    resolveTheme(LocalContext.current, stored, useSystemAccent, systemDark = isSystemInDarkTheme())
+fun resolveEffectiveTheme(stored: OmakeyTheme, useSystemAccent: Boolean, mode: ThemeMode = ThemeMode.PHONE): OmakeyTheme =
+    resolveTheme(LocalContext.current, stored, useSystemAccent, systemDark = isSystemInDarkTheme(), mode = mode)
 
 /** [resolveEffectiveTheme] for callers outside composition (the service's inline-autofill request,
  * which can arrive before the keyboard has drawn), with the system's darkness passed in. */
-fun resolveTheme(context: Context, stored: OmakeyTheme, useSystemAccent: Boolean, systemDark: Boolean): OmakeyTheme =
+fun resolveTheme(context: Context, stored: OmakeyTheme, useSystemAccent: Boolean, systemDark: Boolean, mode: ThemeMode = ThemeMode.PHONE): OmakeyTheme =
     resolveTheme(
         stored = stored,
         useSystemAccent = useSystemAccent,
-        systemDark = systemDark,
+        // Light and dark is its own choice (ThemeMode); Phone follows the phone as before.
+        systemDark = mode.isDark(systemDark),
         dynamicTheme = { dark ->
             systemDynamicTheme(context, forDarkTheme = dark, id = Presets.Accent.id, name = Presets.Accent.name)
         },
@@ -104,6 +106,7 @@ internal fun resolveTheme(
  */
 internal fun themePresetChoices(sdk: Int, currentId: String): List<dev.omakey.core.theme.OmakeyTheme> {
     val presets = dev.omakey.core.theme.Presets
-    val base = listOf(presets.Light, presets.Dark, presets.Auto)
+    // Plain and Wallpaper: light and dark are chosen separately (ThemeMode) since 2026-12-04.
+    val base = listOf(presets.Auto)
     return if (sdk >= android.os.Build.VERSION_CODES.S || currentId == presets.Accent.id) base + presets.Accent else base
 }

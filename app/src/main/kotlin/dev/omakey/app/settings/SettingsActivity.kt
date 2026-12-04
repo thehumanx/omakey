@@ -227,7 +227,8 @@ private fun SettingsScreen(
     // The raw stored theme (above) is what ThemePicker highlights as "selected" — this resolved
     // version (following "Follow system"/"pick accent from system" if either is on) is what every
     // live preview mock should actually show, so previews reflect what really gets applied.
-    val effectiveTheme = dev.omakey.app.keyboard.resolveEffectiveTheme(currentTheme, useSystemAccent)
+    val themeMode by themeRepository.themeMode.collectAsState()
+    val effectiveTheme = dev.omakey.app.keyboard.resolveEffectiveTheme(currentTheme, useSystemAccent, themeMode)
     val currentFontId by fontPreferences.fontId.collectAsState()
     // The keyboard preview renders in the chosen font, so picking one shows what it looks like on
     // actual keycaps rather than only in the picker's own label.

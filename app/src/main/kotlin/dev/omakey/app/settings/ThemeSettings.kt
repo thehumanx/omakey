@@ -148,22 +148,37 @@ internal fun ThemePicker(
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         val presetLabels = mapOf(
-            Presets.Light.id to "Light",
-            Presets.Dark.id to "Dark",
-            Presets.Auto.id to "Auto",
+            Presets.Auto.id to "Plain",
             Presets.Accent.id to "Wallpaper",
         )
         // Accent (wallpaper colours) only where the phone has them: see themePresetChoices.
         val presetOptions = dev.omakey.app.keyboard.themePresetChoices(android.os.Build.VERSION.SDK_INT, currentTheme.id)
             .map { it.id to presetLabels.getValue(it.id) }
-        val presets = listOf(Presets.Light, Presets.Dark, Presets.Auto, Presets.Accent).associateBy { it.id }
-        // A custom theme is on: no preset is chosen, and the segmented control shows none lit.
+        val presets = listOf(Presets.Auto, Presets.Accent).associateBy { it.id }
+        // One of your themes or a shelf theme is on: neither is lit.
         Segmented(presetOptions, currentTheme.id, onSelect = { id -> presets[id]?.let(themeRepository::setTheme) })
+        if (presetOptions.any { it.first == Presets.Accent.id }) {
+            SettingDescription("Wallpaper takes its colours from your wallpaper.", Modifier.padding(horizontal = 4.dp))
+        }
+
+        // Light and dark, for whichever theme is on (ThemeMode). Themes you make yourself have
+        // one set of colours, so it says so rather than appearing to do nothing.
+        val themeMode by themeRepository.themeMode.collectAsState()
+        SectionLabel("Light and dark", Modifier.padding(top = 12.dp))
+        Segmented(
+            listOf(
+                dev.omakey.core.theme.ThemeMode.PHONE.name to "Phone",
+                dev.omakey.core.theme.ThemeMode.LIGHT.name to "Light",
+                dev.omakey.core.theme.ThemeMode.DARK.name to "Dark",
+            ),
+            themeMode.name,
+            onSelect = { name -> themeRepository.setThemeMode(dev.omakey.core.theme.ThemeMode.valueOf(name)) },
+        )
         SettingDescription(
-            if (presetOptions.any { it.first == Presets.Accent.id }) {
-                "Auto follows your phone's light and dark mode. Wallpaper takes its colours from your wallpaper."
+            if (currentTheme.id.startsWith(CustomThemePreferences.ID_PREFIX)) {
+                "This theme has one look, so this applies to the others."
             } else {
-                "Auto follows your phone's light and dark mode."
+                "Phone follows your phone's dark mode."
             },
             Modifier.padding(horizontal = 4.dp),
         )
@@ -216,12 +231,13 @@ internal fun ThemePicker(
     themeToDelete?.let { theme ->
         ConfirmSheet(
             title = "Delete \"${theme.name}\"?",
-            message = if (currentTheme.id == theme.id) "It's on now, so the keyboard goes back to Dark." else "You can't get it back.",
+            message = if (currentTheme.id == theme.id) "It's on now, so the keyboard goes back to Plain." else "You can't get it back.",
             confirmLabel = "Delete",
             destructive = true,
             onConfirm = {
                 customThemePreferences.delete(theme.id)
-                if (currentTheme.id == theme.id) themeRepository.setTheme(Presets.Dark)
+                themeRepository.forgetPicked(theme.id)
+                if (currentTheme.id == theme.id) themeRepository.setTheme(Presets.Auto)
                 themeToDelete = null
             },
             onDismiss = { themeToDelete = null },

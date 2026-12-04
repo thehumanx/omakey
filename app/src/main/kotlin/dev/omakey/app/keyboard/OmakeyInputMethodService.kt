@@ -492,7 +492,7 @@ class OmakeyInputMethodService :
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
                 val uiState by viewModel.uiState.collectAsState()
-                val effectiveTheme = resolveEffectiveTheme(uiState.storedTheme, uiState.useSystemAccent)
+                val effectiveTheme = resolveEffectiveTheme(uiState.storedTheme, uiState.useSystemAccent, uiState.themeMode)
                 androidx.compose.runtime.SideEffect { drawnTheme = effectiveTheme }
                 androidx.compose.runtime.CompositionLocalProvider(
                     LocalOmakeyTheme provides effectiveTheme,
@@ -564,6 +564,7 @@ class OmakeyInputMethodService :
             stored = themeRepository.currentTheme.value,
             useSystemAccent = themeRepository.useSystemAccent.value,
             systemDark = isNightMode(),
+            mode = themeRepository.themeMode.value,
         )
         // The same rule the suggestion bar draws its buttons by (SuggestionBarButtons), so the
         // chips get exactly the room the buttons leave.

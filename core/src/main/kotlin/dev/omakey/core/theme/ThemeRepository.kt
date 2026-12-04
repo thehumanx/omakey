@@ -37,8 +37,34 @@ class ThemeRepository(context: Context) {
     private val layoutModeStore = PreferenceStore(context, PREFS_NAME, ::loadPersistedLayoutMode)
     val layoutMode: StateFlow<LayoutMode> = layoutModeStore.settings
 
+    /** Light, dark, or follow the phone — for whichever theme is on. See [ThemeMode]. */
+    private val modeStore = PreferenceStore(context, PREFS_NAME) { prefs ->
+        ThemeMode.loadFrom(prefs.getString(KEY_THEME_MODE, null), storedThemeId(prefs))
+    }
+    val themeMode: StateFlow<ThemeMode> = modeStore.settings
+
+    /** The theme the quick-settings Theme tile comes back to after Plain and Wallpaper: the
+     * crafted or custom theme last picked. Null until one has been. */
+    private val pickedStore = PreferenceStore(context, PREFS_NAME) { prefs ->
+        val stored = prefs.getString(KEY_PICKED_JSON, null)?.let { runCatching { ThemeSerializer.fromJson(it) }.getOrNull() }
+        pickedFrom(stored, loadPersistedTheme(prefs))
+    }
+    val pickedTheme: StateFlow<OmakeyTheme?> = pickedStore.settings
+
+    /** Picking anything but Plain or Wallpaper also makes it the theme the Theme tile returns to. */
     fun setTheme(theme: OmakeyTheme) =
-        themeStore.edit { putString(KEY_THEME_JSON, ThemeSerializer.toJson(theme)) }
+        themeStore.edit {
+            putString(KEY_THEME_JSON, ThemeSerializer.toJson(theme))
+            if (!isBuiltInTheme(theme.id)) putString(KEY_PICKED_JSON, ThemeSerializer.toJson(theme))
+        }
+
+    fun setThemeMode(mode: ThemeMode) =
+        modeStore.edit { putString(KEY_THEME_MODE, mode.name) }
+
+    /** A deleted custom theme stops being the one the Theme tile returns to. */
+    fun forgetPicked(id: String) {
+        if (pickedTheme.value?.id == id) pickedStore.edit { remove(KEY_PICKED_JSON) }
+    }
 
     fun setUseSystemAccent(enabled: Boolean) =
         accentStore.edit { putBoolean(KEY_USE_SYSTEM_ACCENT, enabled) }
@@ -50,13 +76,20 @@ class ThemeRepository(context: Context) {
         themeStore.close()
         accentStore.close()
         layoutModeStore.close()
+        modeStore.close()
+        pickedStore.close()
     }
 
 
+    // The retired Light and Dark presets load as Plain; [themeMode] carries which one they were.
     private fun loadPersistedTheme(prefs: SharedPreferences): OmakeyTheme {
         val json = prefs.getString(KEY_THEME_JSON, null) ?: return defaultThemeFor(android.os.Build.VERSION.SDK_INT)
-        return runCatching { ThemeSerializer.fromJson(json) }.getOrDefault(Presets.Dark)
+        return plainFor(runCatching { ThemeSerializer.fromJson(json) }.getOrDefault(Presets.Dark))
     }
+
+    private fun storedThemeId(prefs: SharedPreferences): String =
+        prefs.getString(KEY_THEME_JSON, null)?.let { runCatching { ThemeSerializer.fromJson(it).id }.getOrNull() } ?: ""
+
 
     private fun loadPersistedLayoutMode(prefs: SharedPreferences): LayoutMode {
         val stored = prefs.getString(KEY_LAYOUT_MODE, null) ?: return LayoutMode.NORMAL
@@ -72,5 +105,7 @@ class ThemeRepository(context: Context) {
         const val KEY_THEME_JSON = "current_theme_json"
         const val KEY_USE_SYSTEM_ACCENT = "use_system_accent"
         const val KEY_LAYOUT_MODE = "layout_mode"
+        const val KEY_THEME_MODE = "theme_mode"
+        const val KEY_PICKED_JSON = "picked_theme_json"
     }
 }
