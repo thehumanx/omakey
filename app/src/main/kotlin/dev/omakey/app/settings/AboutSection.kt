@@ -30,7 +30,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -41,7 +43,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.omakey.app.BuildConfig
-import dev.omakey.app.R
 import dev.omakey.app.design.IconTile
 import dev.omakey.app.design.Omakey
 import dev.omakey.app.design.Radius
@@ -87,7 +88,7 @@ internal fun AboutSection(releases: List<Release>, onOpenWhatsNew: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Image(
-                painterResource(R.mipmap.ic_launcher_round),
+                rememberAppIcon(sizeDp = 76),
                 contentDescription = null,
                 modifier = Modifier.size(76.dp).clip(RoundedCornerShape(22.dp)),
             )
@@ -229,4 +230,22 @@ private fun sendFeedback(context: Context) {
         .putExtra(Intent.EXTRA_SUBJECT, "omakey ${BuildConfig.VERSION_NAME} feedback")
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     runCatching { context.startActivity(mail) }
+}
+
+/**
+ * The launcher icon as a bitmap. It's an adaptive icon (XML layers) on Android 8+, which
+ * painterResource can't draw — About crashed on it (2026-12-04) — so it is drawn through Android's
+ * own Drawable at the size shown.
+ */
+@Composable
+private fun rememberAppIcon(sizeDp: Int): ImageBitmap {
+    val context = LocalContext.current
+    val px = with(LocalDensity.current) { (sizeDp * density).toInt() }
+    return remember(px) {
+        val drawable = context.packageManager.getApplicationIcon(context.applicationInfo)
+        val bitmap = android.graphics.Bitmap.createBitmap(px, px, android.graphics.Bitmap.Config.ARGB_8888)
+        drawable.setBounds(0, 0, px, px)
+        drawable.draw(android.graphics.Canvas(bitmap))
+        bitmap.asImageBitmap()
+    }
 }

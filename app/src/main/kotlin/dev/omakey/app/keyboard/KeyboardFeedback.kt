@@ -59,7 +59,8 @@ class VibratorKeyboardFeedback(
     context: Context,
     private val preferences: HapticSoundPreferences,
     /** Load every pack up front: Settings' sound list, where tapping any sound plays it at once. */
-    preloadAllPacks: Boolean = false,
+    /** Settings: have every pack's preview keystroke ready, loaded once the first frame is up. */
+    preloadPreviews: Boolean = false,
 ) : KeyboardFeedback {
     private val appContext = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
@@ -124,7 +125,15 @@ class VibratorKeyboardFeedback(
         requestedPack = currentPack().id
         activePack = ActivePack(requestedPack)
         load(requestedPack)
-        if (preloadAllPacks) manifest.packIds.forEach(::load)
+        // Only the one keystroke a preview plays, and not before Settings has drawn: loading every
+        // take of every pack here (370 files, each opened on the main thread and decoded) held
+        // Settings on a blank screen for 3-4 s (2026-12-04).
+        if (preloadPreviews) {
+            android.os.Looper.myQueue().addIdleHandler {
+                manifest.packIds.forEach { loadAssets(manifest.previewAssets(it)) }
+                false
+            }
+        }
         // Load a newly chosen pack the moment it's picked in Settings (the keyboard and Settings
         // share these preferences), not on the next keystroke, so typing never waits on it.
         scope.launch { preferences.settings.collect { switchIfChosen() } }
@@ -171,7 +180,7 @@ class VibratorKeyboardFeedback(
     fun preview(packId: String) {
         val settings = preferences.settings.value
         val pack = SoundPacks.resolve(packId, manifest.packIds)
-        load(pack.id)
+        loadAssets(manifest.previewAssets(pack.id))
         if (settings.hapticEnabled) {
             val tier = settings.debugForceTier?.takeIf { BuildConfig.DEBUG } ?: deviceTier
             vibrate(FeedbackTuning.haptic(FeedbackEvent.LETTER, pack.haptic, tier, settings.hapticStrength, settings.soundEnabled), tier)
@@ -185,8 +194,10 @@ class VibratorKeyboardFeedback(
 
     private fun currentPack(): SoundPack = SoundPacks.resolve(preferences.settings.value.soundChoice, manifest.packIds)
 
-    private fun load(packId: String) {
-        for (asset in manifest.allAssets(packId)) {
+    private fun load(packId: String) = loadAssets(manifest.allAssets(packId))
+
+    private fun loadAssets(assets: Set<String>) {
+        for (asset in assets) {
             if (asset in sampleIds) continue
             val id = runCatching {
                 appContext.assets.openFd("${SoundManifest.ASSET_DIR}/$asset").use { soundPool.load(it, 1) }

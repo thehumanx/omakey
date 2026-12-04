@@ -65,4 +65,17 @@ class SoundManifestTest {
             }
         }
     }
+
+    @Test
+    fun `a preview loads one sound's takes, not the whole pack`() {
+        // Settings used to load every take of every pack (370 files) as it opened: 3-4 s of a
+        // blank screen (2026-12-04). A preview plays one keystroke, so that is all it needs.
+        val file = File("src/main/assets/sounds/manifest.json")
+        assumeTrue("manifest not built", file.exists())
+        val m = SoundManifest.parse(file.readText())
+        for (id in m.packIds) assertEquals(id, m.takes(id, FeedbackEvent.LETTER).toSet(), m.previewAssets(id))
+        val previews = m.packIds.sumOf { m.previewAssets(it).size }
+        val everything = m.packIds.flatMap { m.allAssets(it) }.toSet().size
+        assertTrue("previews $previews of $everything", previews * 4 < everything)
+    }
 }

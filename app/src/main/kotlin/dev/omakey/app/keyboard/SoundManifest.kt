@@ -29,6 +29,9 @@ data class SoundManifest(
         }
     }
 
+    /** What a Settings preview plays — one keystroke — so all it needs loaded. */
+    fun previewAssets(packId: String): Set<String> = takes(packId, FeedbackEvent.LETTER).toSet()
+
     /** Every asset a pack can play, family included: what to load before it's ready. */
     fun allAssets(packId: String): Set<String> =
         (packs[packId].orEmpty().values.flatten() + interfaceFamily.values.flatten()).toSet()
