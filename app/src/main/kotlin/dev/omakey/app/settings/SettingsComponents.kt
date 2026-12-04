@@ -48,7 +48,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.sp
-import dev.omakey.app.keyboard.SoundCatalog
 import dev.omakey.app.keyboard.VibratorKeyboardFeedback
 import dev.omakey.app.keyboard.ui.FontCatalog
 import dev.omakey.core.emoji.EmojiSkinTone
@@ -74,6 +73,10 @@ import dev.omakey.core.predict.PredictionPreferences
 import dev.omakey.core.theme.AccessibilityPreferences
 import dev.omakey.core.theme.FontPreferences
 import kotlinx.coroutines.launch
+import dev.omakey.core.feedback.FeedbackEvent
+import dev.omakey.core.feedback.HapticTier
+import dev.omakey.core.feedback.PackGroup
+import dev.omakey.core.feedback.SoundPacks
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.clickable
 import dev.omakey.app.design.ButtonKind
@@ -709,15 +712,16 @@ internal fun FeedbackSettingsSection(preferences: HapticSoundPreferences, feedba
             description = null,
             value = settings.hapticStrength,
             onValueChange = preferences::setHapticStrength,
-            onValueChangeFinished = { feedback.onKeyPress() },
+            onValueChangeFinished = { feedback.play(FeedbackEvent.LETTER) },
             range = HapticSoundSettings.MIN_HAPTIC_STRENGTH..HapticSoundSettings.MAX_HAPTIC_STRENGTH,
             low = "Light",
             high = "Strong",
         )
+        if (dev.omakey.app.BuildConfig.DEBUG) DebugHapticTierPicker(preferences, settings.debugForceTier, feedback)
     }
     SettingToggle(
         key = SettingKey.KEY_SOUNDS,
-        description = "A click on each key press.",
+        description = "A sound on each key press.",
         checked = settings.soundEnabled,
         onCheckedChange = preferences::setSoundEnabled,
     )
@@ -727,36 +731,86 @@ internal fun FeedbackSettingsSection(preferences: HapticSoundPreferences, feedba
             description = null,
             value = settings.soundVolume,
             onValueChange = preferences::setSoundVolume,
-            onValueChangeFinished = { feedback.onKeyPress() },
+            onValueChangeFinished = { feedback.play(FeedbackEvent.LETTER) },
             range = HapticSoundSettings.MIN_SOUND_VOLUME..HapticSoundSettings.MAX_SOUND_VOLUME,
             low = "Quiet",
             high = "Loud",
         )
-        SoundChoicePicker(preferences, settings.soundChoice, feedback)
+    }
+    if (settings.soundEnabled) SoundPackShelf(preferences, settings.soundChoice, feedback)
+}
+
+/** The shelf: finished sound packs, in two groups. Tapping one picks it and plays a single
+ * keystroke in it, with its vibration. */
+@Composable
+private fun SoundPackShelf(preferences: HapticSoundPreferences, currentChoice: String, feedback: VibratorKeyboardFeedback) {
+    val packs = feedback.availablePacks()
+    val current = SoundPacks.resolve(currentChoice, packs.map { it.id }.toSet()).id
+    SettingBlock(rememberSettingHighlight(SettingKey.SOUND_PACK)) {
+        SettingText(SettingKey.SOUND_PACK.title, "Tap one to hear it.")
+        for (group in PackGroup.entries) {
+            val inGroup = packs.filter { it.group == group }
+            if (inGroup.isEmpty()) continue
+            Text(
+                text = if (group == PackGroup.KEYBOARDS) "Keyboards" else "Just for fun",
+                style = Omakey.type.label,
+                color = Omakey.colors.ink,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+            inGroup.chunked(2).forEach { pair ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    pair.forEach { pack ->
+                        val selected = pack.id == current
+                        ChoiceTile(
+                            selected = selected,
+                            onClick = {
+                                preferences.setSoundChoice(pack.id)
+                                feedback.preview(pack.id)
+                            },
+                            modifier = Modifier.weight(1f),
+                            label = pack.displayName,
+                        ) {
+                            Row(
+                                Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(text = pack.displayName, style = Omakey.type.row, color = Omakey.colors.ink)
+                                    Text(text = pack.blurb, style = Omakey.type.caption, color = Omakey.colors.muted)
+                                }
+                                if (selected) Icon(OmakeyIcons.Check, contentDescription = "Chosen", tint = Omakey.colors.ink, modifier = Modifier.size(18.dp))
+                            }
+                        }
+                    }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+        }
     }
 }
 
-/** Tap a sound to choose it and hear it: a sound is meaningless to pick from its name alone. */
+/** Debug builds only: make this phone's motor act like a simpler one, to tune what cheaper
+ * phones feel. Auto is this phone as it really is. */
 @Composable
-private fun SoundChoicePicker(preferences: HapticSoundPreferences, currentChoice: String, feedback: VibratorKeyboardFeedback) {
+private fun DebugHapticTierPicker(preferences: HapticSoundPreferences, current: HapticTier?, feedback: VibratorKeyboardFeedback) {
     SettingBlock {
-        SettingText("Sound", "Tap one to hear it.")
-        SoundCatalog.displayNames.forEach { (id, name) ->
-            val selected = id == currentChoice
-            ChoiceTile(
-                selected = selected,
-                onClick = {
-                    preferences.setSoundChoice(id)
-                    feedback.onKeyPress()
-                },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+        SettingText(
+            "Vibration motor (debug builds only)",
+            "Auto is this phone. Rich, Amplitude and Basic imitate a high-end, a mid-range and a basic motor, so you can feel what cheaper phones get.",
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf<HapticTier?>(null, HapticTier.RICH, HapticTier.AMPLITUDE, HapticTier.BASIC).forEach { tier ->
+                val name = tier?.name?.lowercase()?.replaceFirstChar { it.uppercase() } ?: "Auto"
+                ChoiceTile(
+                    selected = tier == current,
+                    onClick = {
+                        preferences.setDebugForceTier(tier)
+                        feedback.play(FeedbackEvent.LETTER)
+                    },
+                    modifier = Modifier.weight(1f),
+                    label = name,
                 ) {
-                    Text(text = name, style = Omakey.type.row, color = Omakey.colors.ink, modifier = Modifier.weight(1f))
-                    if (selected) Icon(OmakeyIcons.Check, contentDescription = "Chosen", tint = Omakey.colors.ink, modifier = Modifier.size(20.dp))
+                    Text(name, style = Omakey.type.label, color = Omakey.colors.ink, modifier = Modifier.padding(vertical = 12.dp))
                 }
             }
         }

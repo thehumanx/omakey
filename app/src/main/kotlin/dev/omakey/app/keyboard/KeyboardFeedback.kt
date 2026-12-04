@@ -5,47 +5,65 @@ import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.SoundPool
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.util.Log
-import dev.omakey.app.R
-import dev.omakey.core.feedback.FeedbackKind
+import kotlinx.coroutines.launch
+import dev.omakey.app.BuildConfig
+import dev.omakey.core.feedback.ActivePack
+import dev.omakey.core.feedback.FeedbackEvent
+import dev.omakey.core.feedback.FeedbackEvents
 import dev.omakey.core.feedback.FeedbackTuning
+import dev.omakey.core.feedback.HapticPrimitive
+import dev.omakey.core.feedback.HapticRecipe
 import dev.omakey.core.feedback.HapticSoundPreferences
-import dev.omakey.core.feedback.HapticSoundSettings
-import dev.omakey.core.feedback.SoundChoices
+import dev.omakey.core.feedback.HapticTier
+import dev.omakey.core.feedback.SoundPack
+import dev.omakey.core.feedback.SoundPacks
+import dev.omakey.core.feedback.TakePicker
 
-/** Decouples KeyboardViewModel/KeyboardRoot from raw Vibrator/SoundPool calls — those live here,
- * behind two intent-based methods, so the caller doesn't need to know or care how "a key was
- * pressed" turns into an actual vibration or click. */
+/** What the keyboard tells its feedback: which event happened. How that sounds (the chosen pack)
+ * and feels (the motor's tier) is decided behind this interface, so call sites never name a
+ * sample or a vibration. */
 interface KeyboardFeedback {
-    fun onKeyPress()
-    fun onSwipe()
+    /** A key went down. [column]/[row] place it on the grid; Kalimba plays a note per position. */
+    fun onKeyDown(code: Int, isCharacter: Boolean, column: Int = 0, row: Int = 0)
 
-    /** Swipe-left-to-delete-word specifically — a distinct "swoosh" sample rather than
-     * [onSwipe]'s plain click, so a word actually vanishing reads differently than an ordinary
-     * swipe (cycling suggestions, inserting a space). */
-    fun onSwipeDelete()
+    /** A tapped key came up: a recorded board's quieter key-up sound, if the pack has one. */
+    fun onKeyUp()
+
+    /** Anything else: swipes, panels, toggles, cursor steps. [repeat] counts held repeats
+     * (backspace, cursor steps), which only ever get lighter. */
+    fun play(event: FeedbackEvent, repeat: Int = 0)
 }
 
 /**
  * The real engine.
  *
- * **Haptics** use the best form the phone's motor supports — see [FeedbackTuning] for the three
- * forms and the measurement behind preferring primitives. A keypress is a click; a swipe a stronger
- * click; a word deleted the same click as a keypress. It used to be a boosted THUD, which on a
- * Galaxy S25 Ultra felt far heavier than typing, and repeats every 150 ms while held.
+ * **Sound** is a pack of bundled samples played via SoundPool, rather than
+ * AudioManager.playSoundEffect, which silently no-ops on many OEM builds when the phone's own
+ * "Touch sounds" is off. The active pack and the shared interface family are loaded when the
+ * keyboard starts (SoundPool loads asynchronously, and a sample loaded on first use is not ready
+ * for that first play); a newly chosen pack loads in the background while the old one keeps
+ * playing ([ActivePack]). [TakePicker] keeps consecutive presses from repeating. Clicks follow the
+ * phone's silent and vibrate modes.
  *
- * **Sound** is a bundled sample played via SoundPool, rather than AudioManager.playSoundEffect —
- * the system sound-effect API silently no-ops on many OEM builds when the device's own "Touch
- * sounds" setting is off, which made the in-app sound toggle look broken. Every sample is loaded
- * when the keyboard starts: SoundPool loads asynchronously, and a sample loaded on first use is
- * not ready for that first play, so the first click after a restart (and the first swoosh) used to
- * be silent. Clicks follow the phone's silent and vibrate modes, as other keyboards' do.
+ * **Haptics** use the best tier the motor supports ([HapticTier]); [FeedbackTuning] says what each
+ * event feels like on it, and missing primitives fall back one at a time
+ * ([FeedbackTuning.fallbackFor]), not the whole phone at once.
  */
-class VibratorKeyboardFeedback(context: Context, private val preferences: HapticSoundPreferences) : KeyboardFeedback {
+class VibratorKeyboardFeedback(
+    context: Context,
+    private val preferences: HapticSoundPreferences,
+    /** Load every pack up front: Settings' sound list, where tapping any sound plays it at once. */
+    preloadAllPacks: Boolean = false,
+) : KeyboardFeedback {
     private val appContext = context.applicationContext
+    private val main = Handler(Looper.getMainLooper())
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main.immediate)
 
     private val vibrator: Vibrator by lazy {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -58,19 +76,19 @@ class VibratorKeyboardFeedback(context: Context, private val preferences: Haptic
 
     private val audioManager: AudioManager by lazy { appContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
 
-    /** Which haptic form this motor gets, decided once — capabilities don't change at runtime. */
-    private val hapticForm: HapticForm by lazy {
+    /** The motor's real tier, decided once — capabilities don't change at runtime. */
+    private val deviceTier: HapticTier by lazy {
         when {
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
-                vibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_CLICK) -> HapticForm.PRIMITIVE
-            vibrator.hasAmplitudeControl() -> HapticForm.ONE_SHOT
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> HapticForm.PRESET
-            else -> HapticForm.ONE_SHOT
+                vibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_CLICK) -> HapticTier.RICH
+            vibrator.hasAmplitudeControl() -> HapticTier.AMPLITUDE
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> HapticTier.BASIC
+            else -> HapticTier.AMPLITUDE
         }
     }
 
     private val soundPool: SoundPool = SoundPool.Builder()
-        .setMaxStreams(4)
+        .setMaxStreams(MAX_STREAMS)
         .setAudioAttributes(
             AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
@@ -79,90 +97,226 @@ class VibratorKeyboardFeedback(context: Context, private val preferences: Haptic
         )
         .build()
 
-    /** Sample id per sound-choice id, every choice loaded up front (a few KB each) so switching the
-     * click in Settings never lands on an unloaded sample either. */
-    private val clickSoundIds: Map<String, Int> =
-        SoundCatalog.displayNames.associate { (choice, _) -> choice to soundPool.load(appContext, SoundCatalog.resolve(choice), 1) }
+    private val manifest: SoundManifest = runCatching {
+        appContext.assets.open(SoundManifest.ASSET_PATH).bufferedReader().use { SoundManifest.parse(it.readText()) }
+    }.getOrElse {
+        Log.e(TAG, "no sound manifest", it)
+        SoundManifest(emptyMap(), emptyMap())
+    }
 
-    // Always this one fixed sample regardless of the user's click choice — a "swoosh" reads as
-    // "something got deleted" whichever click the rest of the keyboard uses.
-    private val swooshSoundId: Int = soundPool.load(appContext, R.raw.swipe_swoosh, 1)
-
-    /** Samples that finished loading. Written on SoundPool's callback thread, read on main. */
-    private val readySoundIds: MutableSet<Int> = java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap())
+    // All touched on the main thread except readySampleIds (SoundPool's callback thread).
+    private val sampleIds = HashMap<String, Int>()
+    private val assetBySample = HashMap<Int, String>()
+    private val readySampleIds: MutableSet<Int> = java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap())
+    private val picker = TakePicker()
+    private val activePack: ActivePack
+    private var requestedPack: String
+    private var lastColumn = 0
+    private var lastRow = 0
 
     init {
-        soundPool.setOnLoadCompleteListener { _, sampleId, status -> if (status == 0) readySoundIds += sampleId }
-    }
-
-    override fun onKeyPress() = play(FeedbackKind.KEY_PRESS)
-    override fun onSwipe() = play(FeedbackKind.SWIPE)
-    override fun onSwipeDelete() = play(FeedbackKind.SWIPE_DELETE)
-
-    private fun play(kind: FeedbackKind) {
-        val settings = preferences.settings.value
-        if (settings.hapticEnabled) vibrate(kind, settings.hapticStrength)
-        if (settings.soundEnabled) playSound(kind, settings)
-    }
-
-    // primitive() and preset() are reached only through hapticForm, which is chosen by
-    // Build.VERSION checks when this class is created; lint can't follow that.
-    @android.annotation.SuppressLint("NewApi")
-    private fun vibrate(kind: FeedbackKind, strength: Float) {
-        runCatching {
-            val effect = when (hapticForm) {
-                HapticForm.PRIMITIVE -> primitive(kind, strength)
-                HapticForm.ONE_SHOT -> VibrationEffect.createOneShot(
-                    FeedbackTuning.oneShotDurationMs(kind, strength),
-                    FeedbackTuning.oneShotAmplitude(kind, strength),
-                )
-                HapticForm.PRESET -> preset(kind)
+        soundPool.setOnLoadCompleteListener { _, sampleId, status ->
+            if (status == 0) {
+                readySampleIds += sampleId
+                main.post { onSampleReady() }
             }
-            vibrator.vibrate(effect)
-        }.onFailure { Log.w(TAG, "vibrate() failed", it) }
+        }
+        requestedPack = currentPack().id
+        activePack = ActivePack(requestedPack)
+        load(requestedPack)
+        if (preloadAllPacks) manifest.packIds.forEach(::load)
+        // Load a newly chosen pack the moment it's picked in Settings (the keyboard and Settings
+        // share these preferences), not on the next keystroke, so typing never waits on it.
+        scope.launch { preferences.settings.collect { switchIfChosen() } }
     }
 
-    @androidx.annotation.RequiresApi(Build.VERSION_CODES.R)
-    private fun primitive(kind: FeedbackKind, strength: Float): VibrationEffect {
-        return VibrationEffect.startComposition()
-            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, FeedbackTuning.primitiveScale(kind, strength))
-            .compose()
+    override fun onKeyDown(code: Int, isCharacter: Boolean, column: Int, row: Int) {
+        lastColumn = column
+        lastRow = row
+        play(FeedbackEvents.forKeyDown(code, isCharacter))
     }
 
-    @androidx.annotation.RequiresApi(Build.VERSION_CODES.Q)
-    private fun preset(kind: FeedbackKind): VibrationEffect = VibrationEffect.createPredefined(
-        if (kind == FeedbackKind.SWIPE) VibrationEffect.EFFECT_HEAVY_CLICK else VibrationEffect.EFFECT_CLICK,
-    )
+    override fun onKeyUp() {
+        if (currentPack().hasRelease) play(FeedbackEvent.RELEASE)
+    }
 
-    private fun playSound(kind: FeedbackKind, settings: HapticSoundSettings) {
+    override fun play(event: FeedbackEvent, repeat: Int) {
+        val settings = preferences.settings.value
+        val pack = switchIfChosen()
+        if (settings.hapticEnabled) {
+            val tier = settings.debugForceTier?.takeIf { BuildConfig.DEBUG } ?: deviceTier
+            vibrate(FeedbackTuning.haptic(event, pack.haptic, tier, settings.hapticStrength, settings.soundEnabled, repeat), tier)
+        }
+        // Nothing while a newly chosen pack is still loading: never the previous pack's sound.
+        val playing = activePack.playing
+        if (settings.soundEnabled && playing != null) {
+            playSound(playing, event, FeedbackTuning.soundVolume(event, settings.soundVolume, repeat), repeat)
+        }
+    }
+
+    private fun switchIfChosen(): SoundPack {
+        val pack = currentPack()
+        if (pack.id != requestedPack) {
+            requestedPack = pack.id
+            activePack.request(pack.id)
+            load(pack.id)
+        }
+        return pack
+    }
+
+    /** Packs whose audio is in this build, in shelf order. */
+    /** One keystroke in [packId], whatever the current choice: what tapping a sound in Settings
+     * plays. A single key, not a phrase: a 3-second preview on every tap was reported as annoying
+     * (2026-12-03). */
+    fun preview(packId: String) {
+        val settings = preferences.settings.value
+        val pack = SoundPacks.resolve(packId, manifest.packIds)
+        load(pack.id)
+        if (settings.hapticEnabled) {
+            val tier = settings.debugForceTier?.takeIf { BuildConfig.DEBUG } ?: deviceTier
+            vibrate(FeedbackTuning.haptic(FeedbackEvent.LETTER, pack.haptic, tier, settings.hapticStrength, settings.soundEnabled), tier)
+        }
+        if (settings.soundEnabled) {
+            playSound(pack.id, FeedbackEvent.LETTER, FeedbackTuning.soundVolume(FeedbackEvent.LETTER, settings.soundVolume))
+        }
+    }
+
+    fun availablePacks(): List<SoundPack> = SoundPacks.all.filter { it.id in manifest.packIds }
+
+    private fun currentPack(): SoundPack = SoundPacks.resolve(preferences.settings.value.soundChoice, manifest.packIds)
+
+    private fun load(packId: String) {
+        for (asset in manifest.allAssets(packId)) {
+            if (asset in sampleIds) continue
+            val id = runCatching {
+                appContext.assets.openFd("${SoundManifest.ASSET_DIR}/$asset").use { soundPool.load(it, 1) }
+            }.onFailure { Log.w(TAG, "can't load $asset", it) }.getOrNull() ?: continue
+            sampleIds[asset] = id
+            assetBySample[id] = asset
+        }
+        onSampleReady()
+    }
+
+    /** Marks every pack whose samples are all ready as loaded, so [ActivePack] can switch to it. */
+    private fun onSampleReady() {
+        for (id in manifest.packIds) {
+            val assets = manifest.allAssets(id)
+            if (assets.isNotEmpty() && assets.all { a -> sampleIds[a]?.let { it in readySampleIds } == true }) activePack.markLoaded(id)
+        }
+    }
+
+    private fun playSound(packId: String, event: FeedbackEvent, volume: Float, repeat: Int = 0) {
         // Silent and vibrate modes mean "no noise from this phone"; a keyboard clicking anyway is
         // the thing people turn those modes on to stop.
         if (audioManager.ringerMode != AudioManager.RINGER_MODE_NORMAL) return
-        val soundId = if (kind == FeedbackKind.SWIPE_DELETE) {
-            swooshSoundId
+        val takes = manifest.takes(packId, event)
+        if (takes.isEmpty()) return
+        val choice = if (packId == KALIMBA && event == FeedbackEvent.LETTER) {
+            picker.kalimba(lastColumn, lastRow, takes.size)
         } else {
-            clickSoundIds[settings.soundChoice] ?: clickSoundIds.getValue(SoundChoices.DEFAULT)
+            picker.next(event, takes.size, repeat)
         }
-        if (soundId !in readySoundIds) return
-        val volume = FeedbackTuning.soundVolume(kind, settings.soundVolume)
-        soundPool.play(soundId, volume, volume, 1, 0, 1f)
+        val sampleId = sampleIds[takes[choice.index]] ?: return
+        if (sampleId !in readySampleIds) return
+        val v = (volume * choice.gain).coerceIn(0f, 1f)
+        soundPool.play(sampleId, v, v, if (event.isTyping) 2 else 1, 0, choice.rate)
+    }
+
+    // Each branch is reached only for the tier its Build.VERSION check (deviceTier) or the debug
+    // override allows; the per-primitive support check below guards the newer ids. Lint can't
+    // follow that.
+    @android.annotation.SuppressLint("NewApi")
+    private fun vibrate(recipe: HapticRecipe, tier: HapticTier) {
+        runCatching {
+            val effect = when (recipe) {
+                HapticRecipe.None -> return
+                is HapticRecipe.Composition -> {
+                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+                    val c = VibrationEffect.startComposition()
+                    for (step in recipe.steps) c.addPrimitive(supported(step.primitive), step.scale, step.delayMs)
+                    c.compose()
+                }
+                is HapticRecipe.OneShot -> VibrationEffect.createOneShot(
+                    recipe.durationMs,
+                    if (vibrator.hasAmplitudeControl()) recipe.amplitude else VibrationEffect.DEFAULT_AMPLITUDE,
+                )
+                is HapticRecipe.Preset -> {
+                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+                    VibrationEffect.createPredefined(
+                        when {
+                            recipe.heavy -> VibrationEffect.EFFECT_HEAVY_CLICK
+                            recipe.tick -> VibrationEffect.EFFECT_TICK
+                            else -> VibrationEffect.EFFECT_CLICK
+                        },
+                    )
+                }
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                // Not the default TOUCH usage: Android drops TOUCH vibrations when the phone's own
+                // touch feedback is off, which silenced every keystroke on the developer's phone
+                // (dumpsys vibrator_manager: "usage: TOUCH | ignored_for_settings", 2026-12-02).
+                // A key press is hardware-like feedback, and omakey's own Vibration switch already
+                // decides whether it plays.
+                vibrator.vibrate(effect, hardwareFeedback())
+            } else {
+                vibrator.vibrate(effect)
+            }
+        }.onFailure { Log.w(TAG, "vibrate($tier) failed", it) }
+    }
+
+    private var hardwareFeedbackAttrs: Any? = null
+
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    private fun hardwareFeedback(): android.os.VibrationAttributes =
+        hardwareFeedbackAttrs as? android.os.VibrationAttributes
+            ?: android.os.VibrationAttributes.createForUsage(android.os.VibrationAttributes.USAGE_HARDWARE_FEEDBACK)
+                .also { hardwareFeedbackAttrs = it }
+
+    private val primitiveSupport = HashMap<HapticPrimitive, Int>()
+
+    /** The Android primitive id to play for [p]: itself if this motor has it, else the first
+     * supported one down its fallback chain (which ends at CLICK, checked by the tier). */
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.R)
+    private fun supported(p: HapticPrimitive): Int = primitiveSupport.getOrPut(p) {
+        var cur: HapticPrimitive? = p
+        while (cur != null) {
+            val id = androidId(cur)
+            if (id != null && vibrator.areAllPrimitivesSupported(id)) return@getOrPut id
+            cur = FeedbackTuning.fallbackFor(cur)
+        }
+        VibrationEffect.Composition.PRIMITIVE_CLICK
+    }
+
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.R)
+    private fun androidId(p: HapticPrimitive): Int? = when (p) {
+        HapticPrimitive.CLICK -> VibrationEffect.Composition.PRIMITIVE_CLICK
+        HapticPrimitive.TICK -> VibrationEffect.Composition.PRIMITIVE_TICK
+        HapticPrimitive.THUD -> VibrationEffect.Composition.PRIMITIVE_THUD
+        HapticPrimitive.QUICK_RISE -> VibrationEffect.Composition.PRIMITIVE_QUICK_RISE
+        HapticPrimitive.QUICK_FALL -> VibrationEffect.Composition.PRIMITIVE_QUICK_FALL
+        HapticPrimitive.LOW_TICK -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) VibrationEffect.Composition.PRIMITIVE_LOW_TICK else null
     }
 
     /** Frees the SoundPool's decoder and samples. Call when the owner (the keyboard service, the
      * Settings screen) is destroyed; this instance plays nothing afterwards. */
-    fun release() = soundPool.release()
-
-    private enum class HapticForm { PRIMITIVE, ONE_SHOT, PRESET }
+    fun release() {
+        scope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
+        main.removeCallbacksAndMessages(null)
+        soundPool.release()
+    }
 
     private companion object {
         const val TAG = "OmakeyFeedback"
+        const val MAX_STREAMS = 8
+        const val KALIMBA = "kalimba"
+
     }
 }
 
 /** No-op used wherever a KeyboardFeedback is required but there's nothing to hook up to — e.g.
  * the Settings screen's keyboard height preview, which isn't a real typing surface. */
 object NoOpKeyboardFeedback : KeyboardFeedback {
-    override fun onKeyPress() = Unit
-    override fun onSwipe() = Unit
-    override fun onSwipeDelete() = Unit
+    override fun onKeyDown(code: Int, isCharacter: Boolean, column: Int, row: Int) = Unit
+    override fun onKeyUp() = Unit
+    override fun play(event: FeedbackEvent, repeat: Int) = Unit
 }

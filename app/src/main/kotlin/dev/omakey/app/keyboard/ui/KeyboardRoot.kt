@@ -204,7 +204,7 @@ fun KeyboardRoot(
     // the main source of typing lag. Memoizing them (stable identity) lets Compose skip the whole
     // key grid on state changes that don't actually affect it, like suggestions or theme.
     val onKeyTapStable = remember(viewModel, feedback) {
-        { code: Int -> feedback.onKeyPress(); viewModel.onKeyTap(code) }
+        { code: Int -> feedback.onKeyDown(code, isCharacter = code > 0); viewModel.onKeyTap(code) }
     }
     // Null while the key grid is off screen. Opening the emoji (or clipboard) panel removes the
     // grid but leaves keysAreaCoordinates pointing at its now-detached layout, and the bar's
@@ -729,7 +729,10 @@ internal fun ExtensionPanelSlot(
     val host = remember(viewModel, feedback) {
         val base = viewModel.extensionHost
         object : dev.omakey.extapi.ExtensionHost by base {
-            override fun keyFeedback() = feedback.onKeyPress()
+            override fun keyFeedback() = feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION)
+            override fun typingFeedback() = feedback.play(dev.omakey.core.feedback.FeedbackEvent.LETTER)
+            override fun backspaceFeedback(repeat: Int) = feedback.play(dev.omakey.core.feedback.FeedbackEvent.BACKSPACE, repeat)
+            override fun closeFeedback() = feedback.play(dev.omakey.core.feedback.FeedbackEvent.PANEL_CLOSE)
         }
     }
     // A misbehaving third-party-style extension must not be able to take down the whole IME
@@ -776,7 +779,7 @@ internal fun ExtensionPanelSlot(
                                 .clickable(
                                     interactionSource = interactionSource,
                                     indication = null,
-                                ) { feedback.onKeyPress(); viewModel.selectExtension(ext.id) }
+                                ) { feedback.play(dev.omakey.core.feedback.FeedbackEvent.PANEL_OPEN); viewModel.selectExtension(ext.id) }
                                 .background(
                                     when {
                                         // Selected = accent, held = key tap colour: the same two
@@ -825,7 +828,7 @@ internal fun ExtensionPanelSlot(
                             .clickable(
                                 interactionSource = closeInteractionSource,
                                 indication = null,
-                            ) { feedback.onKeyPress(); host.close() }
+                            ) { feedback.play(dev.omakey.core.feedback.FeedbackEvent.PANEL_CLOSE); host.close() }
                             .let { m ->
                                 if (isGridMode) {
                                     m.background(if (closeIsPressed) theme.keyBackgroundPressed.toComposeColor() else theme.keyboardBackground.toComposeColor())

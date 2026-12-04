@@ -617,7 +617,7 @@ internal fun ThemePreviewMock(
                                 val code = hit?.first?.code
                                 val isCharacter = hit?.first?.keyType == dev.omakey.core.layout.KeyType.CHARACTER
                                 pressedCode = code
-                                currentFeedback?.onKeyPress()
+                                if (code != null) currentFeedback?.onKeyDown(code, isCharacter)
                                 if (isCharacter && currentStyle.showsBubble) tapPreview.hold(hit!!)
                                 // The same distance a swipe needs on the keyboard (KeyGrid).
                                 val swipeDistance = size.width * 0.13f * currentSensitivity
@@ -635,10 +635,10 @@ internal fun ThemePreviewMock(
                                         pressedCode = null
                                         tapPreview.hide()
                                         if (dx < 0) {
-                                            currentFeedback?.onSwipeDelete()
+                                            currentFeedback?.play(dev.omakey.core.feedback.FeedbackEvent.SWIPE_DELETE)
                                             shimmerTrigger++
                                         } else {
-                                            currentFeedback?.onSwipe()
+                                            currentFeedback?.play(dev.omakey.core.feedback.FeedbackEvent.SWIPE)
                                         }
                                     }
                                 }

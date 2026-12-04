@@ -63,8 +63,8 @@ internal fun SnippetsTabContent(
                 .combinedClickable(
                     interactionSource = interaction,
                     indication = null,
-                    onClick = { feedback.onKeyPress(); onTap() },
-                    onLongClick = onLongPress?.let { { feedback.onKeyPress(); it() } },
+                    onClick = { feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION); onTap() },
+                    onLongClick = onLongPress?.let { { feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION); it() } },
                 )
                 .semantics { contentDescription = description }
                 .padding(horizontal = 14.dp),

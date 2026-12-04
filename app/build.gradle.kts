@@ -56,6 +56,8 @@ android {
         // megabyte model onto the heap of a process Android kills for memory. Storing it
         // uncompressed costs APK size and buys zero-copy loading.
         noCompress += "bin"
+        // SoundPool opens key sounds by asset file descriptor, which needs them stored uncompressed.
+        noCompress += "ogg"
     }
 
     signingConfigs {

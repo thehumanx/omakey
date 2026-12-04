@@ -15,6 +15,25 @@ All notable changes to omakey are documented here. Format loosely follows
 - Each theme's colours were chosen ahead of time and checked so every letter, icon and popup stays
   readable on its painting, in Grid mode and with key backgrounds off too.
 
+### Changed
+- **Key sounds land on the touch.** The click now plays the moment your finger touches a key, not
+  when you lift it. The clicks themselves were trimmed too: Deep and Crisp had a sliver of silence
+  before the click that you could feel as lag.
+- **Cleaner, more natural clicks.** Deep, Crisp, Soft and Classic fade out cleanly instead of
+  ending on a hiss, all play at the same loudness, and no two presses sound exactly alike. Space,
+  Enter and Backspace sound like the bigger keys they are.
+- **Every part of the keyboard has its own sound.** Opening and closing panels, quick settings
+  toggles (on and off sound different), page swipes and cursor moves get their own quieter sounds,
+  so you can tell them from typing without looking. They're made from the sound you picked: with
+  Deep, opening a panel is a quick double Deep click; with Kalimba, two notes. A held backspace gets gentler as it goes
+  instead of buzzing.
+- **Three new sounds just for fun:** Kalimba (every key a note, always in tune), Bubble and Pencil.
+
+### Fixed
+- **Vibration works when your phone's touch feedback is off.** Android was silently dropping the
+  keyboard's vibration whenever the phone's own touch feedback setting was off. omakey's own
+  Vibration switch now decides.
+
 ## [6.1.0] — 2026-12-01
 
 Emoji search, a peek at the symbols page while you hold a letter, autocorrect that sees past a

@@ -108,4 +108,11 @@ class SettingsIndexTest {
         assertEquals("Extension bar pages", SettingsPage.BAR_PAGES.title)
         assertEquals(SettingKey.QUICK_ACCESS_TILES, search.search("quick settings").first().id)
     }
+
+    @Test
+    fun `settings search finds key sound shelf by pack name`() {
+        for (name in listOf("deep", "crisp", "kalimba", "pencil", "sound pack")) {
+            assertEquals(name, SettingKey.SOUND_PACK, search.search(name).first().id)
+        }
+    }
 }

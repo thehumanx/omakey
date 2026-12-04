@@ -1,0 +1,577 @@
+{
+ "version": 1,
+ "packs": [
+  {
+   "id": "click_deep",
+   "takes": {
+    "letter": [
+     "click_deep/letter_0.ogg",
+     "click_deep/letter_1.ogg",
+     "click_deep/letter_2.ogg",
+     "click_deep/letter_3.ogg",
+     "click_deep/letter_4.ogg"
+    ],
+    "space": [
+     "click_deep/space_0.ogg",
+     "click_deep/space_1.ogg",
+     "click_deep/space_2.ogg"
+    ],
+    "enter": [
+     "click_deep/enter_0.ogg",
+     "click_deep/enter_1.ogg",
+     "click_deep/enter_2.ogg"
+    ],
+    "backspace": [
+     "click_deep/backspace_0.ogg",
+     "click_deep/backspace_1.ogg",
+     "click_deep/backspace_2.ogg"
+    ],
+    "modifier": [
+     "click_deep/modifier_0.ogg",
+     "click_deep/modifier_1.ogg",
+     "click_deep/modifier_2.ogg"
+    ],
+    "swipe": [
+     "click_deep/swipe_0.ogg",
+     "click_deep/swipe_1.ogg"
+    ],
+    "swipe_delete": [
+     "click_deep/swipe_delete_0.ogg",
+     "click_deep/swipe_delete_1.ogg"
+    ],
+    "panel_open": [
+     "click_deep/panel_open_0.ogg",
+     "click_deep/panel_open_1.ogg"
+    ],
+    "panel_close": [
+     "click_deep/panel_close_0.ogg",
+     "click_deep/panel_close_1.ogg"
+    ],
+    "toggle_on": [
+     "click_deep/toggle_on_0.ogg",
+     "click_deep/toggle_on_1.ogg"
+    ],
+    "toggle_off": [
+     "click_deep/toggle_off_0.ogg",
+     "click_deep/toggle_off_1.ogg"
+    ],
+    "action": [
+     "click_deep/action_0.ogg",
+     "click_deep/action_1.ogg",
+     "click_deep/action_2.ogg"
+    ],
+    "page_swipe": [
+     "click_deep/page_swipe_0.ogg",
+     "click_deep/page_swipe_1.ogg",
+     "click_deep/page_swipe_2.ogg"
+    ],
+    "cursor_step": [
+     "click_deep/cursor_step_0.ogg",
+     "click_deep/cursor_step_1.ogg",
+     "click_deep/cursor_step_2.ogg"
+    ],
+    "variant_pick": [
+     "click_deep/variant_pick_0.ogg",
+     "click_deep/variant_pick_1.ogg",
+     "click_deep/variant_pick_2.ogg"
+    ]
+   }
+  },
+  {
+   "id": "click_crisp",
+   "takes": {
+    "letter": [
+     "click_crisp/letter_0.ogg",
+     "click_crisp/letter_1.ogg",
+     "click_crisp/letter_2.ogg",
+     "click_crisp/letter_3.ogg",
+     "click_crisp/letter_4.ogg"
+    ],
+    "space": [
+     "click_crisp/space_0.ogg",
+     "click_crisp/space_1.ogg",
+     "click_crisp/space_2.ogg"
+    ],
+    "enter": [
+     "click_crisp/enter_0.ogg",
+     "click_crisp/enter_1.ogg",
+     "click_crisp/enter_2.ogg"
+    ],
+    "backspace": [
+     "click_crisp/backspace_0.ogg",
+     "click_crisp/backspace_1.ogg",
+     "click_crisp/backspace_2.ogg"
+    ],
+    "modifier": [
+     "click_crisp/modifier_0.ogg",
+     "click_crisp/modifier_1.ogg",
+     "click_crisp/modifier_2.ogg"
+    ],
+    "swipe": [
+     "click_crisp/swipe_0.ogg",
+     "click_crisp/swipe_1.ogg"
+    ],
+    "swipe_delete": [
+     "click_crisp/swipe_delete_0.ogg",
+     "click_crisp/swipe_delete_1.ogg"
+    ],
+    "panel_open": [
+     "click_crisp/panel_open_0.ogg",
+     "click_crisp/panel_open_1.ogg"
+    ],
+    "panel_close": [
+     "click_crisp/panel_close_0.ogg",
+     "click_crisp/panel_close_1.ogg"
+    ],
+    "toggle_on": [
+     "click_crisp/toggle_on_0.ogg",
+     "click_crisp/toggle_on_1.ogg"
+    ],
+    "toggle_off": [
+     "click_crisp/toggle_off_0.ogg",
+     "click_crisp/toggle_off_1.ogg"
+    ],
+    "action": [
+     "click_crisp/action_0.ogg",
+     "click_crisp/action_1.ogg",
+     "click_crisp/action_2.ogg"
+    ],
+    "page_swipe": [
+     "click_crisp/page_swipe_0.ogg",
+     "click_crisp/page_swipe_1.ogg",
+     "click_crisp/page_swipe_2.ogg"
+    ],
+    "cursor_step": [
+     "click_crisp/cursor_step_0.ogg",
+     "click_crisp/cursor_step_1.ogg",
+     "click_crisp/cursor_step_2.ogg"
+    ],
+    "variant_pick": [
+     "click_crisp/variant_pick_0.ogg",
+     "click_crisp/variant_pick_1.ogg",
+     "click_crisp/variant_pick_2.ogg"
+    ]
+   }
+  },
+  {
+   "id": "click_soft",
+   "takes": {
+    "letter": [
+     "click_soft/letter_0.ogg",
+     "click_soft/letter_1.ogg",
+     "click_soft/letter_2.ogg",
+     "click_soft/letter_3.ogg",
+     "click_soft/letter_4.ogg"
+    ],
+    "space": [
+     "click_soft/space_0.ogg",
+     "click_soft/space_1.ogg",
+     "click_soft/space_2.ogg"
+    ],
+    "enter": [
+     "click_soft/enter_0.ogg",
+     "click_soft/enter_1.ogg",
+     "click_soft/enter_2.ogg"
+    ],
+    "backspace": [
+     "click_soft/backspace_0.ogg",
+     "click_soft/backspace_1.ogg",
+     "click_soft/backspace_2.ogg"
+    ],
+    "modifier": [
+     "click_soft/modifier_0.ogg",
+     "click_soft/modifier_1.ogg",
+     "click_soft/modifier_2.ogg"
+    ],
+    "swipe": [
+     "click_soft/swipe_0.ogg",
+     "click_soft/swipe_1.ogg"
+    ],
+    "swipe_delete": [
+     "click_soft/swipe_delete_0.ogg",
+     "click_soft/swipe_delete_1.ogg"
+    ],
+    "panel_open": [
+     "click_soft/panel_open_0.ogg",
+     "click_soft/panel_open_1.ogg"
+    ],
+    "panel_close": [
+     "click_soft/panel_close_0.ogg",
+     "click_soft/panel_close_1.ogg"
+    ],
+    "toggle_on": [
+     "click_soft/toggle_on_0.ogg",
+     "click_soft/toggle_on_1.ogg"
+    ],
+    "toggle_off": [
+     "click_soft/toggle_off_0.ogg",
+     "click_soft/toggle_off_1.ogg"
+    ],
+    "action": [
+     "click_soft/action_0.ogg",
+     "click_soft/action_1.ogg",
+     "click_soft/action_2.ogg"
+    ],
+    "page_swipe": [
+     "click_soft/page_swipe_0.ogg",
+     "click_soft/page_swipe_1.ogg",
+     "click_soft/page_swipe_2.ogg"
+    ],
+    "cursor_step": [
+     "click_soft/cursor_step_0.ogg",
+     "click_soft/cursor_step_1.ogg",
+     "click_soft/cursor_step_2.ogg"
+    ],
+    "variant_pick": [
+     "click_soft/variant_pick_0.ogg",
+     "click_soft/variant_pick_1.ogg",
+     "click_soft/variant_pick_2.ogg"
+    ]
+   }
+  },
+  {
+   "id": "click_classic",
+   "takes": {
+    "letter": [
+     "click_classic/letter_0.ogg",
+     "click_classic/letter_1.ogg",
+     "click_classic/letter_2.ogg",
+     "click_classic/letter_3.ogg",
+     "click_classic/letter_4.ogg"
+    ],
+    "space": [
+     "click_classic/space_0.ogg",
+     "click_classic/space_1.ogg",
+     "click_classic/space_2.ogg"
+    ],
+    "enter": [
+     "click_classic/enter_0.ogg",
+     "click_classic/enter_1.ogg",
+     "click_classic/enter_2.ogg"
+    ],
+    "backspace": [
+     "click_classic/backspace_0.ogg",
+     "click_classic/backspace_1.ogg",
+     "click_classic/backspace_2.ogg"
+    ],
+    "modifier": [
+     "click_classic/modifier_0.ogg",
+     "click_classic/modifier_1.ogg",
+     "click_classic/modifier_2.ogg"
+    ],
+    "swipe": [
+     "click_classic/swipe_0.ogg",
+     "click_classic/swipe_1.ogg"
+    ],
+    "swipe_delete": [
+     "click_classic/swipe_delete_0.ogg",
+     "click_classic/swipe_delete_1.ogg"
+    ],
+    "panel_open": [
+     "click_classic/panel_open_0.ogg",
+     "click_classic/panel_open_1.ogg"
+    ],
+    "panel_close": [
+     "click_classic/panel_close_0.ogg",
+     "click_classic/panel_close_1.ogg"
+    ],
+    "toggle_on": [
+     "click_classic/toggle_on_0.ogg",
+     "click_classic/toggle_on_1.ogg"
+    ],
+    "toggle_off": [
+     "click_classic/toggle_off_0.ogg",
+     "click_classic/toggle_off_1.ogg"
+    ],
+    "action": [
+     "click_classic/action_0.ogg",
+     "click_classic/action_1.ogg",
+     "click_classic/action_2.ogg"
+    ],
+    "page_swipe": [
+     "click_classic/page_swipe_0.ogg",
+     "click_classic/page_swipe_1.ogg",
+     "click_classic/page_swipe_2.ogg"
+    ],
+    "cursor_step": [
+     "click_classic/cursor_step_0.ogg",
+     "click_classic/cursor_step_1.ogg",
+     "click_classic/cursor_step_2.ogg"
+    ],
+    "variant_pick": [
+     "click_classic/variant_pick_0.ogg",
+     "click_classic/variant_pick_1.ogg",
+     "click_classic/variant_pick_2.ogg"
+    ]
+   }
+  },
+  {
+   "id": "kalimba",
+   "takes": {
+    "letter": [
+     "kalimba/letter_0.ogg",
+     "kalimba/letter_1.ogg",
+     "kalimba/letter_2.ogg",
+     "kalimba/letter_3.ogg",
+     "kalimba/letter_4.ogg",
+     "kalimba/letter_5.ogg",
+     "kalimba/letter_6.ogg",
+     "kalimba/letter_7.ogg",
+     "kalimba/letter_8.ogg",
+     "kalimba/letter_9.ogg"
+    ],
+    "space": [
+     "kalimba/space_0.ogg",
+     "kalimba/space_1.ogg",
+     "kalimba/space_2.ogg"
+    ],
+    "enter": [
+     "kalimba/enter_0.ogg",
+     "kalimba/enter_1.ogg"
+    ],
+    "backspace": [
+     "kalimba/backspace_0.ogg",
+     "kalimba/backspace_1.ogg",
+     "kalimba/backspace_2.ogg"
+    ],
+    "modifier": [
+     "kalimba/modifier_0.ogg",
+     "kalimba/modifier_1.ogg",
+     "kalimba/modifier_2.ogg"
+    ],
+    "swipe": [
+     "kalimba/swipe_0.ogg",
+     "kalimba/swipe_1.ogg"
+    ],
+    "swipe_delete": [
+     "kalimba/swipe_delete_0.ogg",
+     "kalimba/swipe_delete_1.ogg"
+    ],
+    "panel_open": [
+     "kalimba/panel_open_0.ogg",
+     "kalimba/panel_open_1.ogg"
+    ],
+    "panel_close": [
+     "kalimba/panel_close_0.ogg",
+     "kalimba/panel_close_1.ogg"
+    ],
+    "toggle_on": [
+     "kalimba/toggle_on_0.ogg",
+     "kalimba/toggle_on_1.ogg"
+    ],
+    "toggle_off": [
+     "kalimba/toggle_off_0.ogg",
+     "kalimba/toggle_off_1.ogg"
+    ],
+    "action": [
+     "kalimba/action_0.ogg",
+     "kalimba/action_1.ogg",
+     "kalimba/action_2.ogg"
+    ],
+    "page_swipe": [
+     "kalimba/page_swipe_0.ogg",
+     "kalimba/page_swipe_1.ogg",
+     "kalimba/page_swipe_2.ogg"
+    ],
+    "cursor_step": [
+     "kalimba/cursor_step_0.ogg",
+     "kalimba/cursor_step_1.ogg",
+     "kalimba/cursor_step_2.ogg"
+    ],
+    "variant_pick": [
+     "kalimba/variant_pick_0.ogg",
+     "kalimba/variant_pick_1.ogg",
+     "kalimba/variant_pick_2.ogg"
+    ]
+   }
+  },
+  {
+   "id": "bubble",
+   "takes": {
+    "letter": [
+     "bubble/letter_0.ogg",
+     "bubble/letter_1.ogg",
+     "bubble/letter_2.ogg",
+     "bubble/letter_3.ogg",
+     "bubble/letter_4.ogg"
+    ],
+    "space": [
+     "bubble/space_0.ogg",
+     "bubble/space_1.ogg",
+     "bubble/space_2.ogg"
+    ],
+    "enter": [
+     "bubble/enter_0.ogg",
+     "bubble/enter_1.ogg"
+    ],
+    "backspace": [
+     "bubble/backspace_0.ogg",
+     "bubble/backspace_1.ogg",
+     "bubble/backspace_2.ogg"
+    ],
+    "modifier": [
+     "bubble/modifier_0.ogg",
+     "bubble/modifier_1.ogg",
+     "bubble/modifier_2.ogg"
+    ],
+    "swipe": [
+     "bubble/swipe_0.ogg",
+     "bubble/swipe_1.ogg"
+    ],
+    "swipe_delete": [
+     "bubble/swipe_delete_0.ogg",
+     "bubble/swipe_delete_1.ogg"
+    ],
+    "panel_open": [
+     "bubble/panel_open_0.ogg",
+     "bubble/panel_open_1.ogg"
+    ],
+    "panel_close": [
+     "bubble/panel_close_0.ogg",
+     "bubble/panel_close_1.ogg"
+    ],
+    "toggle_on": [
+     "bubble/toggle_on_0.ogg",
+     "bubble/toggle_on_1.ogg"
+    ],
+    "toggle_off": [
+     "bubble/toggle_off_0.ogg",
+     "bubble/toggle_off_1.ogg"
+    ],
+    "action": [
+     "bubble/action_0.ogg",
+     "bubble/action_1.ogg",
+     "bubble/action_2.ogg"
+    ],
+    "page_swipe": [
+     "bubble/page_swipe_0.ogg",
+     "bubble/page_swipe_1.ogg",
+     "bubble/page_swipe_2.ogg"
+    ],
+    "cursor_step": [
+     "bubble/cursor_step_0.ogg",
+     "bubble/cursor_step_1.ogg",
+     "bubble/cursor_step_2.ogg"
+    ],
+    "variant_pick": [
+     "bubble/variant_pick_0.ogg",
+     "bubble/variant_pick_1.ogg",
+     "bubble/variant_pick_2.ogg"
+    ]
+   }
+  },
+  {
+   "id": "pencil",
+   "takes": {
+    "letter": [
+     "pencil/letter_0.ogg",
+     "pencil/letter_1.ogg",
+     "pencil/letter_2.ogg",
+     "pencil/letter_3.ogg",
+     "pencil/letter_4.ogg"
+    ],
+    "space": [
+     "pencil/space_0.ogg",
+     "pencil/space_1.ogg",
+     "pencil/space_2.ogg"
+    ],
+    "enter": [
+     "pencil/enter_0.ogg",
+     "pencil/enter_1.ogg"
+    ],
+    "backspace": [
+     "pencil/backspace_0.ogg",
+     "pencil/backspace_1.ogg",
+     "pencil/backspace_2.ogg"
+    ],
+    "modifier": [
+     "pencil/modifier_0.ogg",
+     "pencil/modifier_1.ogg",
+     "pencil/modifier_2.ogg"
+    ],
+    "swipe": [
+     "pencil/swipe_0.ogg",
+     "pencil/swipe_1.ogg"
+    ],
+    "swipe_delete": [
+     "pencil/swipe_delete_0.ogg",
+     "pencil/swipe_delete_1.ogg"
+    ],
+    "panel_open": [
+     "pencil/panel_open_0.ogg",
+     "pencil/panel_open_1.ogg"
+    ],
+    "panel_close": [
+     "pencil/panel_close_0.ogg",
+     "pencil/panel_close_1.ogg"
+    ],
+    "toggle_on": [
+     "pencil/toggle_on_0.ogg",
+     "pencil/toggle_on_1.ogg"
+    ],
+    "toggle_off": [
+     "pencil/toggle_off_0.ogg",
+     "pencil/toggle_off_1.ogg"
+    ],
+    "action": [
+     "pencil/action_0.ogg",
+     "pencil/action_1.ogg",
+     "pencil/action_2.ogg"
+    ],
+    "page_swipe": [
+     "pencil/page_swipe_0.ogg",
+     "pencil/page_swipe_1.ogg",
+     "pencil/page_swipe_2.ogg"
+    ],
+    "cursor_step": [
+     "pencil/cursor_step_0.ogg",
+     "pencil/cursor_step_1.ogg",
+     "pencil/cursor_step_2.ogg"
+    ],
+    "variant_pick": [
+     "pencil/variant_pick_0.ogg",
+     "pencil/variant_pick_1.ogg",
+     "pencil/variant_pick_2.ogg"
+    ]
+   }
+  }
+ ],
+ "interface": {
+  "panel_open": [
+   "interface/panel_open_0.ogg",
+   "interface/panel_open_1.ogg"
+  ],
+  "panel_close": [
+   "interface/panel_close_0.ogg",
+   "interface/panel_close_1.ogg"
+  ],
+  "page_swipe": [
+   "interface/page_swipe_0.ogg",
+   "interface/page_swipe_1.ogg",
+   "interface/page_swipe_2.ogg"
+  ],
+  "toggle_on": [
+   "interface/toggle_on_0.ogg",
+   "interface/toggle_on_1.ogg"
+  ],
+  "toggle_off": [
+   "interface/toggle_off_0.ogg",
+   "interface/toggle_off_1.ogg"
+  ],
+  "action": [
+   "interface/action_0.ogg",
+   "interface/action_1.ogg",
+   "interface/action_2.ogg"
+  ],
+  "cursor_step": [
+   "interface/cursor_step_0.ogg",
+   "interface/cursor_step_1.ogg",
+   "interface/cursor_step_2.ogg"
+  ],
+  "variant_pick": [
+   "interface/variant_pick_0.ogg",
+   "interface/variant_pick_1.ogg",
+   "interface/variant_pick_2.ogg"
+  ]
+ }
+}
