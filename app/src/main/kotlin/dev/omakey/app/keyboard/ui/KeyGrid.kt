@@ -784,7 +784,7 @@ private fun TrackpadOverlay(
             .fillMaxWidth()
             .height(gridHeightDp.dp)
             .alpha(alpha)
-            .background(theme.keyboardBackground.toComposeColor()),
+            .background(theme.solidBackground.toComposeColor()),
     ) {
         val pillShape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp)
         val pillContent = (if (onPill) theme.onAccent else theme.labelOn(theme.keyBackground)).toComposeColor()
@@ -861,7 +861,7 @@ private fun SymbolPeekOverlay(
             .fillMaxWidth()
             .height(gridHeightDp.dp)
             .alpha(alpha)
-            .background(theme.keyboardBackground.toComposeColor())
+            .background(theme.solidBackground.toComposeColor())
             // The same side gutter as the letters, so each symbol sits where the keys do.
             .let { m -> if (isGridMode) m else m.padding(PaddingValues(horizontal = 4.dp)) },
     ) {
@@ -917,7 +917,7 @@ private fun SymbolModeOverlay(
             .fillMaxWidth()
             .height(gridHeightDp.dp)
             .alpha(alpha)
-            .background(theme.keyboardBackground.toComposeColor()),
+            .background(theme.solidBackground.toComposeColor()),
         contentAlignment = if (state.heldRect == null) Alignment.Center else Alignment.TopStart,
     ) {
         // On the held key's row, centred on it, where the finger already is; the middle of the

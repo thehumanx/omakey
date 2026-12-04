@@ -225,7 +225,7 @@ class ClipboardHistoryExtension : OmakeyExtension {
                     Column(
                         Modifier
                             .fillMaxWidth()
-                            .background(theme.keyboardBackground.toComposeColor(), RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+                            .background(theme.floatSurface.takeIf { theme.crafted != null }?.toComposeColor() ?: theme.keyboardBackground.toComposeColor(), RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
                             .let { m -> if (isGridMode) m.border(gridBorderWidth, gridBorderColor, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)) else m }
                             .combinedClickable(onClick = {}, onLongClick = {})
                             .padding(vertical = 8.dp),

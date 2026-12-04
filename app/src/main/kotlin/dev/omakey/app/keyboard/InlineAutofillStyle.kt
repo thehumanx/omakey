@@ -66,8 +66,11 @@ internal object InlineAutofillStyle {
     // of the androidx.autofill style builders, inherited from a restricted base class.
     @android.annotation.SuppressLint("RestrictedApi")
     private fun styles(context: Context, theme: OmakeyTheme): Bundle {
-        val fill = theme.keyBackground.argb.toInt()
-        val label = theme.labelOn(theme.keyBackground).argb.toInt()
+        // Android draws the chips in a surface of its own, so a crafted theme's see-through key
+        // colour would have nothing behind it: those get the theme's solid floating surface.
+        val chip = if (theme.crafted != null) theme.floatSurface else theme.keyBackground
+        val fill = chip.argb.toInt()
+        val label = theme.labelOn(chip).argb.toInt()
         // Subtitles (the site, a masked password) quieter than the account name, as omakey's own
         // secondary text is.
         val subtitle = (label and 0x00FFFFFF) or (0x99 shl 24)

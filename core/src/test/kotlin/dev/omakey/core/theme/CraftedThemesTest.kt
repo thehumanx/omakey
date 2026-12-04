@@ -108,6 +108,19 @@ class CraftedThemesTest {
         }
     }
 
+    @Test fun `floating helpers leave every other theme exactly as it was`() {
+        for (theme in Presets.all + Presets.accentFallback(false)) {
+            assertEquals(theme.keyBackgroundPressed, theme.floatSurface)
+            assertEquals(theme.keyboardBackground, theme.onInk)
+            assertEquals(theme.keyboardBackground, theme.solidBackground)
+        }
+        for (t in CraftedThemes.all) for (dark in listOf(false, true)) {
+            val theme = t.toOmakeyTheme(dark)
+            for (c in listOf(theme.floatSurface, theme.onInk, theme.solidBackground)) assertTrue(t.id, opaque(c))
+            assertTrue(t.id, ThemeDerivation.contrast(theme.onInk, theme.labelOn(theme.keyboardBackground)) >= ThemeDerivation.MIN_TEXT_CONTRAST)
+        }
+    }
+
     @Test fun `isCrafted knows the three prefixes and nothing else`() {
         assertTrue(CraftedThemes.isCrafted("omanote_whatever"))
         assertTrue(CraftedThemes.isCrafted("gradient_x"))

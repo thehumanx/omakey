@@ -629,7 +629,7 @@ fun KeyboardRoot(
                 val ink = theme.labelOn(theme.keyboardBackground)
                 Text(
                     text = lastBanner,
-                    color = theme.keyboardBackground.toComposeColor(),
+                    color = theme.onInk.toComposeColor(),
                     fontFamily = fontFamily ?: dev.omakey.app.design.Figtree,
                     fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
                     fontSize = 14.sp,

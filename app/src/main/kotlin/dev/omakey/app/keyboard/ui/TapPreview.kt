@@ -106,7 +106,13 @@ internal fun TapPreviewBubble(
     // The key tap colour in both modes: the bubble is the tapped key, enlarged. Slim lets a
     // little of what's behind show through, so it reads as lighter.
     // Classic is 70 % opaque too: solid, it read as one blob with the pressed key under it.
-    val background = theme.keyBackgroundPressed.toComposeColor().let { it.copy(alpha = it.alpha * if (slim) SLIM_ALPHA else CLASSIC_ALPHA) }
+    // A crafted theme's bubble is its solid floating surface: over a painting, a see-through
+    // press colour read as a blank white blob (theme-lab spike). Every other theme: unchanged.
+    val background = if (theme.crafted != null) {
+        theme.floatSurface.toComposeColor()
+    } else {
+        theme.keyBackgroundPressed.toComposeColor().let { it.copy(alpha = it.alpha * if (slim) SLIM_ALPHA else CLASSIC_ALPHA) }
+    }
     Box(
         modifier = Modifier
             .offset {
@@ -121,7 +127,7 @@ internal fun TapPreviewBubble(
             }
             .graphicsLayer {
                 alpha = if (state.visible) 1f else 0f
-                if (slim) {
+                if (slim || theme.crafted != null) {
                     shadowElevation = 3.dp.toPx()
                     this.shape = shape
                 }
@@ -136,7 +142,7 @@ internal fun TapPreviewBubble(
     ) {
         Text(
             text = key.label.let { if (it.length == 1) it.uppercase() else it },
-            color = theme.labelOn(theme.keyBackgroundPressed).toComposeColor(),
+            color = theme.labelOn(theme.floatSurface).toComposeColor(),
             fontFamily = fontFamily,
             fontSize = if (slim) 22.sp else 26.sp,
         )

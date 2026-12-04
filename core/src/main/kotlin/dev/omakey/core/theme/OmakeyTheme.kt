@@ -114,6 +114,15 @@ data class OmakeyTheme(
     /** See [floatingSurface]. */
     val floatSurface: ColorSpec get() = floatingSurface ?: keyBackgroundPressed
 
+    /** What text and icons are drawn in on an ink fill (a label-coloured pill or an active tile).
+     * [keyboardBackground] as always, except on a crafted theme, where that is clear. */
+    val onInk: ColorSpec get() = floatingSurface ?: keyboardBackground
+
+    /** An opaque stand-in for the keyboard's background, for overlays drawn over the keys (the
+     * trackpad, the symbols peek, the long-press strip). [keyboardBackground] as always, except on
+     * a crafted theme, where that is clear and the painting's base colour stands in. */
+    val solidBackground: ColorSpec get() = crafted?.base ?: keyboardBackground
+
     /** The theme's accent — see [accentColor]. Falls back to [keyTextColor], which always contrasts
      * with the keys (that is its job), so Light and Dark get a crisp black/white "on" state instead
      * of a colour they never chose. */

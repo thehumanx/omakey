@@ -474,7 +474,7 @@ private fun TilePanel(
                     isGridMode -> theme.keyboardBackground
                     else -> theme.keyBackground
                 }
-                val foreground = if (tile.active) theme.keyboardBackground else theme.labelOn(background)
+                val foreground = if (tile.active) theme.onInk else theme.labelOn(background)
                 val shape = androidx.compose.foundation.shape.RoundedCornerShape(if (isGridMode) 0.dp else 14.dp)
                 Box(
                     modifier = Modifier
@@ -779,7 +779,7 @@ internal fun androidx.compose.foundation.layout.BoxScope.ResizeOverlay(
             .width((place.widthDp - edgePaddingDp * 2).dp)
             .height(totalHeightDp.dp)
             // Dims the keys 40 %, so the handles and Done read as the thing to touch now.
-            .background(theme.keyboardBackground.toComposeColor().copy(alpha = 0.4f)),
+            .background(theme.solidBackground.toComposeColor().copy(alpha = 0.4f)),
     ) {
         @Composable
         fun Corner(alignment: Alignment, horizontalSign: Int, verticalSign: Int, description: String) {
@@ -882,7 +882,7 @@ internal fun androidx.compose.foundation.layout.BoxScope.ResizeOverlay(
         ) {
             Text(
                 text = "Done",
-                color = theme.keyboardBackground.toComposeColor(),
+                color = theme.onInk.toComposeColor(),
                 fontFamily = dev.omakey.app.design.Figtree,
                 fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
                 fontSize = 15.sp,
