@@ -45,6 +45,13 @@ class SettingsIndexTest {
     }
 
     @Test
+    fun `crafted theme names and groups find the theme picker`() {
+        for (q in listOf("aurora", "gradient", "omanote", "typewriter", "silent night", "painting")) {
+            assertEquals(q, SettingKey.THEME, search.search(q).firstOrNull()?.id)
+        }
+    }
+
+    @Test
     fun `real queries land where expected`() {
         assertEquals(SettingKey.HAPTIC_FEEDBACK, search.search("vibrate").first().id)
         assertEquals(SettingKey.THEME, search.search("dark").first().id)

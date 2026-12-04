@@ -369,6 +369,7 @@ private fun SettingsScreen(
                                 onCreateTheme = { themeBeingEdited = null; showThemeEditor = true },
                                 onEditTheme = { theme -> themeBeingEdited = theme; showThemeEditor = true },
                             )
+                            CraftedThemeShelf(themeRepository)
                             if (Build.VERSION.SDK_INT >= SettingKey.SYSTEM_ACCENT.minSdk) SettingsCard(contentPadding = 16.dp) {
                                 SettingToggle(
                                     key = SettingKey.SYSTEM_ACCENT,

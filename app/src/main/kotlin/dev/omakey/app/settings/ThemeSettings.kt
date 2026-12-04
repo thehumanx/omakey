@@ -1,6 +1,7 @@
 package dev.omakey.app.settings
 
 import dev.omakey.core.layout.withSymbolsPage
+import dev.omakey.app.keyboard.ui.craftedBackdrop
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
@@ -553,7 +554,7 @@ internal fun ThemePreviewMock(
     Column(
         Modifier
             .fillMaxWidth()
-            .background(theme.keyboardBackground.toComposeColor(), RoundedCornerShape(8.dp))
+            .craftedBackdrop(theme, RoundedCornerShape(8.dp))
             .padding(horizontal = 4.dp, vertical = 6.dp)
             // Mirrors KeyboardRoot's own gutters, inside the background for the same reason — this
             // preview's whole job is to be what the keyboard will actually look like.

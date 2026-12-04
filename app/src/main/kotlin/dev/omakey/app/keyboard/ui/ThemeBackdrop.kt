@@ -52,14 +52,16 @@ import kotlin.math.sin
  * be, the palette's base colour shows — the key colours don't depend on the image, so nothing jumps.
  */
 @Composable
-fun Modifier.craftedBackdrop(theme: OmakeyTheme, shape: Shape = RectangleShape): Modifier {
+fun Modifier.craftedBackdrop(theme: OmakeyTheme, shape: Shape = RectangleShape, thumbnail: Boolean = false): Modifier {
     val look = theme.crafted ?: return background(theme.keyboardBackground.toComposeColor(), shape)
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val landscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val widthPx = with(LocalDensity.current) { configuration.screenWidthDp * density }.toInt()
     val backdrop = look.backdrop
-    val image = (backdrop as? Backdrop.Scene)?.let { BackdropImages.painting(context, it.assetId, landscape, widthPx) }
+    val image = (backdrop as? Backdrop.Scene)?.let {
+        if (thumbnail) BackdropImages.thumbnail(context, it.assetId) else BackdropImages.painting(context, it.assetId, landscape, widthPx)
+    }
     val texture = (backdrop as? Backdrop.Solid)?.texture?.let { BackdropImages.texture(context, it) }
     val base = look.base.toComposeColor()
     return drawWithCache {
@@ -121,7 +123,7 @@ object BackdropImages {
     private val executor = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     private val ready = mutableStateMapOf<String, ImageBitmap>()
-    private val cache = object : LruCache<String, ImageBitmap>(4) {
+    private val cache = object : LruCache<String, ImageBitmap>(24) {
         override fun entryRemoved(evicted: Boolean, key: String, oldValue: ImageBitmap, newValue: ImageBitmap?) {
             if (evicted) main.post { ready.remove(key) }
         }

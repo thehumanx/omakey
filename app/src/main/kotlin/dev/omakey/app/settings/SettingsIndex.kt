@@ -82,7 +82,13 @@ internal enum class SettingKey(
     val minSdk: Int = 0,
 ) {
     LAYOUT_STYLE("Layout style", SettingsSectionKey.LAYOUT_STYLE, listOf("normal", "grid"), sectionLevel = true),
-    THEME("Theme", SettingsSectionKey.THEME, listOf("dark", "light", "colour", "color", "accent", "custom", "editor"), sectionLevel = true),
+    THEME(
+        "Theme",
+        SettingsSectionKey.THEME,
+        listOf("dark", "light", "colour", "color", "accent", "custom", "editor", "omanote", "painting", "gradient", "wallpaper") +
+            dev.omakey.core.theme.crafted.CraftedThemes.all.map { it.name.lowercase() },
+        sectionLevel = true,
+    ),
     SYSTEM_ACCENT("Pick accent color from system", SettingsSectionKey.THEME, listOf("material you", "dynamic", "colour"), minSdk = 31),
     KEY_BACKGROUNDS("Key backgrounds", SettingsSectionKey.KEYS, listOf("box", "border")),
     HOME_ROW_HIGHLIGHT("Home row highlight", SettingsSectionKey.KEYS, listOf("stripe", "asdf")),
