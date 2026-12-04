@@ -96,7 +96,24 @@ data class OmakeyTheme(
      * state is not right" and "everything is grey/white whatever the theme".
      */
     val accentColor: ColorSpec? = null,
+    /**
+     * What anything drawn *over* other content sits on: the key popup, long-press popups, a
+     * selected tile, keyboard dialogs, autofill chips. Always opaque. Null (every theme but the
+     * crafted ones, and every theme saved before this existed) means [keyBackgroundPressed],
+     * which is what those surfaces used before — see [floatSurface].
+     *
+     * It exists because crafted themes have see-through keys over a painting: a popup filled with
+     * a key colour came out as a blank white bubble (theme-lab spike, 2026-12-03).
+     */
+    val floatingSurface: ColorSpec? = null,
+    /** Set only by resolution, for crafted themes: the backdrop, key look and font to draw with.
+     * Never stored — the theme's id is what persists. */
+    @kotlinx.serialization.Transient
+    val crafted: dev.omakey.core.theme.crafted.CraftedLook? = null,
 ) {
+    /** See [floatingSurface]. */
+    val floatSurface: ColorSpec get() = floatingSurface ?: keyBackgroundPressed
+
     /** The theme's accent — see [accentColor]. Falls back to [keyTextColor], which always contrasts
      * with the keys (that is its job), so Light and Dark get a crisp black/white "on" state instead
      * of a colour they never chose. */

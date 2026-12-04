@@ -5,6 +5,7 @@ import dev.omakey.core.theme.CustomThemePreferences
 import dev.omakey.core.theme.OmakeyTheme
 import dev.omakey.core.theme.Presets
 import dev.omakey.core.theme.SystemAccent
+import dev.omakey.core.theme.crafted.storedFallback
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -39,6 +40,29 @@ class ThemeResolutionTest {
         dynamicTheme = { dark -> if (hasDynamicPalette) dynamicFor(dark) else null },
         systemAccent = { dark -> if (hasDynamicPalette) accentFor(dark) else null },
     )
+
+    @Test fun `a crafted id resolves to that theme's palette for the system's light or dark`() {
+        val aurora = dev.omakey.core.theme.crafted.CraftedThemes.byId("omanote_aurora")!!
+        val stored = aurora.storedFallback()
+        val light = resolve(stored, systemDark = false)
+        val dark = resolve(stored, systemDark = true)
+        assertFalse(light.isDark)
+        assertTrue(dark.isDark)
+        assertEquals(aurora.light.label, light.keyTextColor)
+        assertEquals(aurora.dark.label, dark.keyTextColor)
+        assertEquals(aurora.backdrop(false), light.crafted!!.backdrop)
+        assertEquals(aurora.backdrop(true), dark.crafted!!.backdrop)
+    }
+
+    @Test fun `an unknown crafted id resolves to Dark`() {
+        val gone = Presets.Dark.copy(id = "omanote_retired", name = "Retired")
+        assertEquals(Presets.Dark, resolve(gone, systemDark = false))
+    }
+
+    @Test fun `use system accent leaves crafted themes alone`() {
+        val stored = dev.omakey.core.theme.crafted.CraftedThemes.byId("gradient_sunset")!!.storedFallback()
+        assertEquals(resolve(stored, systemDark = true), resolve(stored, systemDark = true, useSystemAccent = true))
+    }
 
     @Test fun `auto follows a light system`() {
         assertFalse(resolve(Presets.Auto, systemDark = false).isDark)
