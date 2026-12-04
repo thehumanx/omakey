@@ -228,6 +228,7 @@ private fun SettingsScreen(
     // version (following "Follow system"/"pick accent from system" if either is on) is what every
     // live preview mock should actually show, so previews reflect what really gets applied.
     val themeMode by themeRepository.themeMode.collectAsState()
+    val releases = rememberReleases()
     val effectiveTheme = dev.omakey.app.keyboard.resolveEffectiveTheme(currentTheme, useSystemAccent, themeMode)
     val currentFontId by fontPreferences.fontId.collectAsState()
     // The keyboard preview renders in the chosen font, so picking one shows what it looks like on
@@ -242,6 +243,7 @@ private fun SettingsScreen(
     var showTestOverlay by remember { mutableStateOf(false) }
     var showLearnedWordsOverlay by remember { mutableStateOf(false) }
     var showClipboardHistoryOverlay by remember { mutableStateOf(false) }
+    var showWhatsNew by remember { mutableStateOf(false) }
     var showSizePositionOverlay by remember { mutableStateOf(false) }
     // Hoisted up from ThemePicker (which lives inside a LazyColumn item) rather than kept local
     // there — ThemeEditorOverlay's Modifier.verticalScroll() crashes with "measured with an
@@ -441,16 +443,12 @@ private fun SettingsScreen(
                         SettingsSectionKey.SOUND_HAPTICS -> FeedbackSettingsSection(hapticSoundPreferences, feedback)
                         SettingsSectionKey.ACCESSIBILITY -> AccessibleModeToggle(accessibilityPreferences)
                         SettingsSectionKey.UPDATES -> {
-                            // Build number alongside the version name, because they can legitimately
-                            // disagree: versionName is held fixed across dev installs within a release
-                            // cycle while versionCode increments every time.
-                            dev.omakey.app.design.SettingsRowLayout(
-                                title = "Version ${dev.omakey.app.BuildConfig.VERSION_NAME}",
-                                description = "Build ${dev.omakey.app.BuildConfig.VERSION_CODE}",
-                                horizontalPadding = 0.dp,
-                            )
+                            // Version (with the build number: versionName is held across dev
+                            // installs while versionCode moves) sits on the About hero.
+                            AboutSection(releases = releases, onOpenWhatsNew = { showWhatsNew = true })
                             // Play build: no update UI at all (see SELF_UPDATE in app/build.gradle.kts).
                             if (dev.omakey.app.BuildConfig.SELF_UPDATE) {
+                            dev.omakey.app.design.SectionLabel("Updates", Modifier.padding(top = 20.dp))
                             val autoCheckEnabled by updatePreferences.settings.collectAsState()
                             SettingToggle(
                                 key = SettingKey.AUTO_UPDATE_CHECKS,
@@ -488,6 +486,9 @@ private fun SettingsScreen(
             profileOf = { id -> languagePacks.registry[id]?.profile ?: dev.omakey.core.locale.LanguageProfile.English },
             onClose = { showLearnedWordsOverlay = false },
         )
+    }
+    dev.omakey.app.design.PushedPage(showWhatsNew) {
+        WhatsNewOverlay(releases = releases, onClose = { showWhatsNew = false })
     }
     dev.omakey.app.design.PushedPage(showClipboardHistoryOverlay) {
         ClipboardHistoryOverlay(

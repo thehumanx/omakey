@@ -45,6 +45,13 @@ class SettingsIndexTest {
     }
 
     @Test
+    fun `about is found by what it now holds`() {
+        for (q in listOf("changelog", "what's new", "rate", "feedback")) {
+            assertEquals(q, SettingKey.ABOUT_OMAKEY, search.search(q).firstOrNull()?.id)
+        }
+    }
+
+    @Test
     fun `crafted theme names and groups find the theme picker`() {
         for (q in listOf("aurora", "gradient", "omanote", "typewriter", "silent night", "painting")) {
             assertEquals(q, SettingKey.THEME, search.search(q).firstOrNull()?.id)

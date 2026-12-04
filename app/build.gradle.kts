@@ -118,6 +118,30 @@ android {
     }
 }
 
+
+// Settings → About → What's new reads CHANGELOG.md, copied into the APK's assets at build time so
+// it is never out of date. A generated source directory (not a srcDir) so Gradle knows which task
+// makes it.
+abstract class CopyChangelog : DefaultTask() {
+    @get:InputFile abstract val source: RegularFileProperty
+    @get:OutputDirectory abstract val outputDir: DirectoryProperty
+
+    @TaskAction fun copy() {
+        val out = outputDir.get().asFile.apply { mkdirs() }
+        source.get().asFile.copyTo(File(out, "CHANGELOG.md"), overwrite = true)
+    }
+}
+
+val copyChangelog = tasks.register<CopyChangelog>("copyChangelog") {
+    source.set(rootProject.layout.projectDirectory.file("CHANGELOG.md"))
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(copyChangelog, CopyChangelog::outputDir)
+    }
+}
+
 dependencies {
     implementation(project(":core"))
     implementation(project(":extensions-api"))

@@ -572,7 +572,7 @@ internal fun TestKeyboardOverlay(onClose: () -> Unit, onSwitchKeyboard: () -> Un
 /** A full-screen page opened from a Settings page: ground colour, back arrow and title, and a
  * scrolling list of the caller's items. Used by the pages that used to be overlays. */
 @Composable
-private fun OverlayPage(title: String, onBack: () -> Unit, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
+internal fun OverlayPage(title: String, onBack: () -> Unit, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
     Surface(modifier = Modifier.fillMaxSize(), color = Omakey.colors.ground) {
         LazyColumn(
             modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding(),

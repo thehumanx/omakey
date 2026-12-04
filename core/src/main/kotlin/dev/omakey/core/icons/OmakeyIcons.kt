@@ -55,6 +55,10 @@ object OmakeyIcons {
     val OneHanded: ImageVector by lazy { lineIcon(P("M11.5 5H17.5C18.8807 5 20 6.11929 20 7.5V16.5C20 17.8807 18.8807 19 17.5 19H11.5C10.1193 19 9 17.8807 9 16.5V7.5C9 6.11929 10.1193 5 11.5 5Z", true, false), P("M5 9V15", true, false)) }
     val Incognito: ImageVector by lazy { lineIcon(P("M3 12C3 12 6.5 6 12 6C17.5 6 21 12 21 12C21 12 17.5 18 12 18C6.5 18 3 12 3 12Z", true, false), P("M4 20L20 4", true, false)) }
     val Resize: ImageVector by lazy { lineIcon(P("M4 9V4H9M20 9V4H15M4 15V20H9M20 15V20H15", true, false)) }
+    /** About: rate / star, what's new, send feedback. */
+    val Star: ImageVector by lazy { lineIcon(P("M12 3.5l2.6 5.3 5.9.86-4.25 4.14 1 5.86L12 16.9l-5.25 2.76 1-5.86L3.5 9.66l5.9-.86L12 3.5Z", true, false)) }
+    val Sparkle: ImageVector by lazy { lineIcon(P("M12 3.5c.6 4.2 2.3 5.9 6.5 6.5-4.2.6-5.9 2.3-6.5 6.5-.6-4.2-2.3-5.9-6.5-6.5 4.2-.6 5.9-2.3 6.5-6.5Z", true, false), P("M18.5 16v4M16.5 18h4", true, false)) }
+    val Mail: ImageVector by lazy { lineIcon(P("M4.5 5.5h15a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1Z", true, false), P("M4 6.5l8 6 8-6", true, false)) }
     /** Light and dark: a sun, a moon, and a phone for "follow the phone". */
     val Sun: ImageVector by lazy { lineIcon(P("M12 16.25a4.25 4.25 0 1 0 0-8.5 4.25 4.25 0 0 0 0 8.5Z", true, false), P("M12 2.75v2M12 19.25v2M2.75 12h2M19.25 12h2M5.46 5.46l1.41 1.41M17.13 17.13l1.41 1.41M5.46 18.54l1.41-1.41M17.13 6.87l1.41-1.41", true, false)) }
     val Moon: ImageVector by lazy { lineIcon(P("M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z", true, false)) }

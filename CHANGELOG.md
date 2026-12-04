@@ -14,8 +14,16 @@ All notable changes to omakey are documented here. Format loosely follows
   follows your phone. Settings → Theme, below your own themes.
 - Each theme's colours were chosen ahead of time and checked so every letter, icon and popup stays
   readable on its painting, in Grid mode and with key backgrounds off too.
+- **Light and dark is its own choice.** Settings → Theme has Plain or Wallpaper, plus Light and
+  dark: follow your phone, or always light, or always dark, for whichever theme is on. A new
+  Light / dark quick-settings tile switches it from the keyboard.
+- **About, rebuilt.** What's new (this list, inside the app), a way to send feedback, and a nudge
+  to rate omakey or star it on GitHub.
 
 ### Changed
+- **The Theme quick-settings tile goes Plain → Wallpaper → your theme**, the one you last picked
+  (a painting, a gradient, a fun theme or your own), and back. It used to drop a picked theme with
+  no way back to it. Each tile shows what's on under its name.
 - **Key sounds land on the touch.** The click now plays the moment your finger touches a key, not
   when you lift it. The clicks themselves were trimmed too: Deep and Crisp had a sliver of silence
   before the click that you could feel as lag.

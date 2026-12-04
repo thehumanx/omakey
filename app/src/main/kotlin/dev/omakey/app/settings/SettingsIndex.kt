@@ -37,7 +37,7 @@ internal enum class SettingsPage(val title: String, val summary: String, val gro
     SOUND("Sound & vibration", "Key sounds, vibration", SettingsGroup.MORE),
     PRIVACY("Privacy", "Learning and learned words", SettingsGroup.MORE),
     ACCESSIBILITY("Accessibility", "Screen reader mode", SettingsGroup.MORE),
-    ABOUT("About", "Version and updates", SettingsGroup.MORE),
+    ABOUT("About", "What's new, feedback, version", SettingsGroup.MORE),
 }
 
 /** One section card. Declared in the order the cards appear on their page: the page renders
@@ -137,7 +137,8 @@ internal enum class SettingKey(
             dev.omakey.core.feedback.SoundPacks.all.map { it.displayName.lowercase() },
     ),
     ACCESSIBLE_MODE("Accessible mode", SettingsSectionKey.ACCESSIBILITY, listOf("talkback", "screen reader", "blind")),
-    AUTO_UPDATE_CHECKS("Automatic update checks", SettingsSectionKey.UPDATES, listOf("version", "notification")),
+    ABOUT_OMAKEY("What's new", SettingsSectionKey.UPDATES, listOf("changelog", "release notes", "about", "version", "rate", "review", "feedback", "contact", "support")),
+    AUTO_UPDATE_CHECKS("Automatic update checks", SettingsSectionKey.UPDATES, listOf("notification", "update")),
     CHECK_FOR_UPDATES("Check for updates", SettingsSectionKey.UPDATES, listOf("version", "release", "upgrade")),
 }
 
