@@ -150,8 +150,11 @@ internal object SettingsIndex {
 
     /** Search over the entries this Android version shows. */
     fun searchFor(sdkInt: Int): SettingsSearch<SettingKey> = SettingsSearch(
-        SettingKey.entries.filter { sdkInt >= it.minSdk && (dev.omakey.app.BuildConfig.SELF_UPDATE || it.section != SettingsSectionKey.UPDATES) }.map { key ->
+        SettingKey.entries.filter { sdkInt >= it.minSdk && (dev.omakey.app.BuildConfig.SELF_UPDATE || it !in UPDATE_ONLY) }.map { key ->
             SearchDocument(key, key.title, key.keywords, listOf(key.section.title, key.section.page.title))
         },
     )
 }
+
+/** Rows the Play build doesn't have (it updates through Play). About's own entry stays. */
+private val UPDATE_ONLY = setOf(SettingKey.AUTO_UPDATE_CHECKS, SettingKey.CHECK_FOR_UPDATES)
