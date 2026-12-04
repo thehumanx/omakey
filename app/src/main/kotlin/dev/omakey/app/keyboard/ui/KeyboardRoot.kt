@@ -96,7 +96,9 @@ fun KeyboardRoot(
     // keyboard (including ExtensionPanelSlot's panels) on the same theme.
     val theme = dev.omakey.core.theme.LocalOmakeyTheme.current
     val scope = rememberCoroutineScope()
-    val fontFamily = remember(uiState.fontId) { FontCatalog.resolve(uiState.fontId) }
+    // Typewriter and Terminal bring their own letters; every other theme follows the Font setting.
+    val craftedFont = theme.crafted?.fontId
+    val fontFamily = remember(uiState.fontId, craftedFont) { craftedFont?.let(FontCatalog::forTheme) ?: FontCatalog.resolve(uiState.fontId) }
 
     // Edge-to-edge surface-wide swipe gestures inherently conflict with TalkBack's touch
     // exploration (both want to own raw touch events on the same surface). Accessible mode drops
@@ -304,7 +306,13 @@ fun KeyboardRoot(
                         // width), so it showed as an empty strip instead of matching docked.
                         // After the headroom padding, so the space above the keys stays clear.
                         .then(
-                            if (placement.isOneHanded) Modifier.background(theme.keyboardBackground.toComposeColor()) else Modifier,
+                            if (placement.isOneHanded) {
+                                // A crafted theme's gutter is its base colour: a second copy of the
+                                // painting here wouldn't line up with the one behind the keys.
+                                Modifier.background((theme.crafted?.base ?: theme.keyboardBackground).toComposeColor())
+                            } else {
+                                Modifier
+                            },
                         )
                 },
             ),
@@ -362,9 +370,9 @@ fun KeyboardRoot(
                 if (placement == KeyboardPlacement.FLOATING) {
                     Modifier
                         .shadow(16.dp, androidx.compose.foundation.shape.RoundedCornerShape(24.dp), clip = false)
-                        .background(theme.keyboardBackground.toComposeColor(), androidx.compose.foundation.shape.RoundedCornerShape(24.dp))
+                        .craftedBackdrop(theme, androidx.compose.foundation.shape.RoundedCornerShape(24.dp))
                 } else {
-                    Modifier.background(theme.keyboardBackground.toComposeColor())
+                    Modifier.craftedBackdrop(theme)
                 },
             )
             // Leaves a gap for the system gesture pill / 3-button nav bar instead of drawing under

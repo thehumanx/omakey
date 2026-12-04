@@ -59,4 +59,16 @@ object FontCatalog {
         FontChoices.SOLWAY to "Solway",
         FontChoices.ALEO to "Aleo",
     )
+
+    /**
+     * A crafted theme's own letters: "mono" (Terminal) or "typewriter". Android's own fonts, so
+     * nothing new ships in the APK: Cutive Mono where the phone has it (stock Android does), the
+     * system monospace where an OEM build dropped it.
+     */
+    fun forTheme(id: String): FontFamily = when (id) {
+        "typewriter" -> android.graphics.Typeface.create("cutive-mono", android.graphics.Typeface.NORMAL)
+            .takeIf { it != android.graphics.Typeface.DEFAULT }
+            ?.let { FontFamily(it) } ?: FontFamily.Monospace
+        else -> FontFamily.Monospace
+    }
 }

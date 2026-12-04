@@ -95,6 +95,19 @@ class CraftedThemesTest {
         assertEquals(back.keyBackgroundPressed, back.floatSurface)
     }
 
+    @Test fun `labels on see-through surfaces are judged over the backdrop, not the tint alone`() {
+        // A frosted dark key is a pale tint at ~15 %: judged as if solid, the white label "fails"
+        // and labelOn swaps in dark text — the theme-lab spike's wrong-coloured letters.
+        for (t in CraftedThemes.all) for (dark in listOf(false, true)) {
+            val theme = t.toOmakeyTheme(dark)
+            assertEquals("${t.id} dark=$dark key", theme.keyTextColor, theme.labelOn(theme.keyBackground))
+            assertEquals("${t.id} dark=$dark special", theme.keyTextColor, theme.labelOn(theme.keySpecialBackground))
+            assertEquals("${t.id} dark=$dark keyboard", theme.keyTextColor, theme.labelOn(theme.keyboardBackground))
+            val faded = theme.fadedLabelOn(theme.keyBackground, 0.5f)
+            assertTrue("${t.id} dark=$dark faded", (faded.argb ushr 24) == 0xFFL)
+        }
+    }
+
     @Test fun `isCrafted knows the three prefixes and nothing else`() {
         assertTrue(CraftedThemes.isCrafted("omanote_whatever"))
         assertTrue(CraftedThemes.isCrafted("gradient_x"))

@@ -141,7 +141,8 @@ data class OmakeyTheme(
      * surface (`WcagContrastTest` pins that). Every label and every piece of text on a keyboard
      * surface goes through here rather than using [keyTextColor] directly.
      */
-    fun labelOn(background: ColorSpec): ColorSpec {
+    fun labelOn(surface: ColorSpec): ColorSpec {
+        val background = asDrawn(surface)
         if (ThemeDerivation.contrast(keyTextColor, background) >= ThemeDerivation.MIN_TEXT_CONTRAST) return keyTextColor
         keyTextOnAccentColor
             ?.takeIf { ThemeDerivation.contrast(it, background) >= ThemeDerivation.MIN_TEXT_CONTRAST }
@@ -157,7 +158,8 @@ data class OmakeyTheme(
      * the spacebar's language name was fainter still. Fading is a hint that something is
      * secondary, which it can still be at 4.5:1 on a dark theme, where there is room to fade.
      */
-    fun fadedLabelOn(background: ColorSpec, alpha: Float, floor: Double = ThemeDerivation.MIN_TEXT_CONTRAST): ColorSpec {
+    fun fadedLabelOn(surface: ColorSpec, alpha: Float, floor: Double = ThemeDerivation.MIN_TEXT_CONTRAST): ColorSpec {
+        val background = asDrawn(surface)
         val label = labelOn(background)
         val wanted = (1.0 - alpha).coerceIn(0.0, 1.0)
         fun at(t: Double) = ThemeDerivation.mix(label, background, t)
@@ -184,7 +186,21 @@ data class OmakeyTheme(
      * UI. Unchanged whenever it already does, which is every preset and every derived theme.
      */
     fun accentOn(surface: ColorSpec): ColorSpec =
-        ThemeDerivation.towardContrast(accent, surface, ThemeDerivation.MIN_UI_CONTRAST)
+        ThemeDerivation.towardContrast(accent, asDrawn(surface), ThemeDerivation.MIN_UI_CONTRAST)
+
+    /**
+     * [surface] as it actually looks. A crafted theme's keys and strip are see-through over its
+     * backdrop, so a pale 15 % tint on a dark painting is a dark key, not a pale one: judged by its
+     * RGB alone, labelOn "rescued" the white label with dark text. Composited over the backdrop's
+     * base colour, which every crafted label was checked against when the theme was built.
+     * Opaque surfaces, and every other theme, are returned unchanged.
+     */
+    private fun asDrawn(surface: ColorSpec): ColorSpec {
+        val look = crafted ?: return surface
+        val alpha = (surface.argb ushr 24) and 0xFF
+        if (alpha == 0xFFL) return surface
+        return ThemeDerivation.mix(look.base, ColorSpec(surface.argb or 0xFF000000L), alpha / 255.0)
+    }
 }
 
 object ThemeSerializer {

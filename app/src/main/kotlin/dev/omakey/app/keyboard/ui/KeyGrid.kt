@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -1446,7 +1447,7 @@ private fun KeyCell(
     val keyShapeForMode = if (isGridMode) {
         androidx.compose.foundation.shape.RoundedCornerShape(0.dp)
     } else {
-        androidx.compose.foundation.shape.RoundedCornerShape(10.dp)
+        craftedKeyShape(theme) ?: androidx.compose.foundation.shape.RoundedCornerShape(10.dp)
     }
     val gridBorderColor = theme.gridBorderColor.toComposeColor()
     Box(
@@ -1481,7 +1482,7 @@ private fun KeyCell(
                 horizontal = if (isGridMode) 0.dp else dev.omakey.core.layout.KeyInsets.HORIZONTAL_DP.dp,
                 vertical = if (isGridMode) 0.dp else dev.omakey.core.layout.KeyInsets.verticalDp(rowHeightDp).dp,
             )
-            .background(keyBackground, keyShapeForMode)
+            .craftedKeyFace(theme, keyBackground, keyShapeForMode, drawsFace = keyBackgroundSpec != null && !isGridMode, isPressed = isPressed)
             // Home-row tint layered on top of the cell's own opaque fill, not
             // instead of the row's own background behind it. Real bug, fixed:
             // middleRowStripeColor previously only ever painted the row's own
@@ -1565,3 +1566,51 @@ private const val SPACEBAR_LABEL_ALPHA = 0.4f
 
 /** How faded a key's secondary symbol is: readable, but clearly second to the letter. */
 private const val SECONDARY_SYMBOL_ALPHA = 0.55f
+
+/** A crafted theme's own key corners (Typewriter round, Terminal square); null keeps the
+ * keyboard's one 10 dp radius, which every other theme uses. */
+internal fun craftedKeyShape(theme: dev.omakey.core.theme.OmakeyTheme): androidx.compose.ui.graphics.Shape? {
+    if (theme.crafted == null) return null
+    return when (theme.keyShape) {
+        dev.omakey.core.theme.KeyShape.PILL -> androidx.compose.foundation.shape.RoundedCornerShape(50)
+        dev.omakey.core.theme.KeyShape.SQUARE -> androidx.compose.foundation.shape.RoundedCornerShape(4.dp)
+        dev.omakey.core.theme.KeyShape.ROUNDED -> androidx.compose.foundation.shape.RoundedCornerShape(10.dp)
+    }
+}
+
+/**
+ * The key's face. Every theme but a crafted one: its fill, as always. A crafted theme adds its
+ * look when the key draws a face at all (not in Grid mode, not with key backgrounds off):
+ * FROSTED a hairline edge, lighter at the top, so a see-through key still reads as a key;
+ * KEYCAP a 2 dp darker lip along the bottom that the press sinks into; OUTLINE a 1 dp stroke.
+ */
+private fun Modifier.craftedKeyFace(
+    theme: dev.omakey.core.theme.OmakeyTheme,
+    fill: Color,
+    shape: androidx.compose.ui.graphics.Shape,
+    drawsFace: Boolean,
+    isPressed: Boolean,
+): Modifier {
+    val look = theme.crafted?.keyLook
+    if (look == null || !drawsFace) return background(fill, shape)
+    val label = theme.keyTextColor.toComposeColor()
+    return when (look) {
+        dev.omakey.core.theme.crafted.KeyLook.FROSTED -> background(fill, shape).let { m ->
+            if (isPressed) m else m.border(
+                0.75.dp,
+                androidx.compose.ui.graphics.Brush.verticalGradient(listOf(label.copy(alpha = 0.20f), label.copy(alpha = 0.06f))),
+                shape,
+            )
+        }
+        dev.omakey.core.theme.crafted.KeyLook.KEYCAP -> if (isPressed) background(fill, shape) else drawBehind {
+            val lip = 2.dp.toPx()
+            val shade = androidx.compose.ui.graphics.lerp(fill, Color.Black, 0.22f)
+            drawOutline(shape.createOutline(size, layoutDirection, this), shade)
+            drawOutline(shape.createOutline(androidx.compose.ui.geometry.Size(size.width, size.height - lip), layoutDirection, this), fill)
+        }
+        dev.omakey.core.theme.crafted.KeyLook.OUTLINE -> background(fill, shape).let { m ->
+            if (isPressed) m else m.border(1.dp, theme.gridBorderColor.toComposeColor(), shape)
+        }
+        dev.omakey.core.theme.crafted.KeyLook.SOLID -> background(fill, shape)
+    }
+}
