@@ -1,0 +1,1222 @@
+{
+ "themes": [
+  {
+   "id": "omanote_morning",
+   "name": "Calm morning",
+   "group": "OMANOTE",
+   "look": "FROSTED",
+   "shape": "ROUNDED",
+   "font": null,
+   "backdrop": {
+    "kind": "scene"
+   },
+   "light": {
+    "base": "#FFE6E8EF",
+    "key": "#ADFCFCFD",
+    "keySpecial": "#68FCFCFD",
+    "keyPressed": "#FFDCDDDF",
+    "label": "#FF1A1D28",
+    "accent": "#FF1566C1",
+    "onAccent": "#FFF9F9FB",
+    "floating": "#FFFAFAFC",
+    "stripe": "#0B000000",
+    "border": "#FFADAFB7",
+    "strip": "#00E6E8EF",
+    "_ratios": {
+     "label/key": 13.05,
+     "label/bare": 7.55,
+     "label/floating": 16.11,
+     "label/pressed": 12.36,
+     "onAccent/accent": 5.39,
+     "accent/key": 4.41
+    }
+   },
+   "dark": {
+    "base": "#FF403B56",
+    "key": "#14C6C3D5",
+    "keySpecial": "#0CC6C3D5",
+    "keyPressed": "#FF716D80",
+    "label": "#FFF4F4F6",
+    "accent": "#FFC8C9EA",
+    "onAccent": "#FF181429",
+    "floating": "#FF474162",
+    "stripe": "#0FFFFFFF",
+    "border": "#FF726F83",
+    "strip": "#00403B56",
+    "_ratios": {
+     "label/key": 4.53,
+     "label/bare": 5.05,
+     "label/floating": 8.69,
+     "label/pressed": 4.55,
+     "onAccent/accent": 11.1,
+     "accent/key": 3.08
+    }
+   }
+  },
+  {
+   "id": "omanote_afternoon",
+   "name": "Blue afternoon",
+   "group": "OMANOTE",
+   "look": "FROSTED",
+   "shape": "ROUNDED",
+   "font": null,
+   "backdrop": {
+    "kind": "scene"
+   },
+   "light": {
+    "base": "#FFCBDBE8",
+    "key": "#A8FCFCFD",
+    "keySpecial": "#65FCFCFD",
+    "keyPressed": "#FFD4D9DD",
+    "label": "#FF16222D",
+    "accent": "#FF156DC1",
+    "onAccent": "#FFF9FAFB",
+    "floating": "#FFF4F8FB",
+    "stripe": "#0B000000",
+    "border": "#FF98A7B4",
+    "strip": "#00CBDBE8",
+    "_ratios": {
+     "label/key": 12.95,
+     "label/bare": 8.45,
+     "label/floating": 15.12,
+     "label/pressed": 11.35,
+     "onAccent/accent": 5.04,
+     "accent/key": 4.22
+    }
+   },
+   "dark": {
+    "base": "#FF24426D",
+    "key": "#24BDC9DB",
+    "keySpecial": "#15BDC9DB",
+    "keyPressed": "#FF5D708E",
+    "label": "#FFF4F5F6",
+    "accent": "#FFA3C6F5",
+    "onAccent": "#FF141D29",
+    "floating": "#FF244A7F",
+    "stripe": "#0FFFFFFF",
+    "border": "#FF5E7493",
+    "strip": "#0024426D",
+    "_ratios": {
+     "label/key": 4.88,
+     "label/bare": 6.09,
+     "label/floating": 8.15,
+     "label/pressed": 4.61,
+     "onAccent/accent": 9.66,
+     "accent/key": 3.03
+    }
+   }
+  },
+  {
+   "id": "omanote_aurora",
+   "name": "Aurora",
+   "group": "OMANOTE",
+   "look": "FROSTED",
+   "shape": "ROUNDED",
+   "font": null,
+   "backdrop": {
+    "kind": "scene"
+   },
+   "light": {
+    "base": "#FFAAD2E9",
+    "key": "#A3FCFDFD",
+    "keySpecial": "#62FCFDFD",
+    "keyPressed": "#FFC8D5DD",
+    "label": "#FF16242D",
+    "accent": "#FF107D93",
+    "onAccent": "#FFF9FAFB",
+    "floating": "#FFEEF6FB",
+    "stripe": "#0B000000",
+    "border": "#FF81A1B4",
+    "strip": "#00AAD2E9",
+    "_ratios": {
+     "label/key": 11.7,
+     "label/bare": 6.49,
+     "label/floating": 14.51,
+     "label/pressed": 10.58,
+     "onAccent/accent": 4.59,
+     "accent/key": 3.54
+    }
+   },
+   "dark": {
+    "base": "#FF153D46",
+    "key": "#17BDD6DB",
+    "keySpecial": "#0EBDD6DB",
+    "keyPressed": "#FF547379",
+    "label": "#FFF4F6F6",
+    "accent": "#FF7FE6E0",
+    "onAccent": "#FF142529",
+    "floating": "#FF1D6170",
+    "stripe": "#0FFFFFFF",
+    "border": "#FF537177",
+    "strip": "#00153D46",
+    "_ratios": {
+     "label/key": 4.55,
+     "label/bare": 5.2,
+     "label/floating": 6.46,
+     "label/pressed": 4.72,
+     "onAccent/accent": 10.78,
+     "accent/key": 3.36
+    }
+   }
+  },
+  {
+   "id": "omanote_meadow",
+   "name": "Evergreen meadow",
+   "group": "OMANOTE",
+   "look": "FROSTED",
+   "shape": "ROUNDED",
+   "font": null,
+   "backdrop": {
+    "kind": "scene"
+   },
+   "light": {
+    "base": "#FFB5D5CD",
+    "key": "#A8FCFDFD",
+    "keySpecial": "#65FCFDFD",
+    "keyPressed": "#FFCDD7D5",
+    "label": "#FF182A26",
+    "accent": "#FF1879AA",
+    "onAccent": "#FFF9FBFA",
+    "floating": "#FFF0F7F5",
+    "stripe": "#0B000000",
+    "border": "#FF89A59E",
+    "strip": "#00B5D5CD",
+    "_ratios": {
+     "label/key": 11.48,
+     "label/bare": 6.57,
+     "label/floating": 13.83,
+     "label/pressed": 10.21,
+     "onAccent/accent": 4.64,
+     "accent/key": 3.69
+    }
+   },
+   "dark": {
+    "base": "#FF193037",
+    "key": "#24BDD4DB",
+    "keySpecial": "#15BDD4DB",
+    "keyPressed": "#FF5E6F75",
+    "label": "#FFF4F5F6",
+    "accent": "#FF7CBAE9",
+    "onAccent": "#FF142429",
+    "floating": "#FF27515D",
+    "stripe": "#0FFFFFFF",
+    "border": "#FF56676C",
+    "strip": "#00193037",
+    "_ratios": {
+     "label/key": 7.04,
+     "label/bare": 9.63,
+     "label/floating": 7.95,
+     "label/pressed": 4.8,
+     "onAccent/accent": 7.65,
+     "accent/key": 3.68
+    }
+   }
+  },
+  {
+   "id": "omanote_evening",
+   "name": "Iridescent evening",
+   "group": "OMANOTE",
+   "look": "FROSTED",
+   "shape": "ROUNDED",
+   "font": null,
+   "backdrop": {
+    "kind": "scene"
+   },
+   "light": {
+    "base": "#FFECC0B3",
+    "key": "#A3FDFCFC",
+    "keySpecial": "#62FDFCFC",
+    "keyPressed": "#FFDECFCB",
+    "label": "#FF2D1B16",
+    "accent": "#FFB85614",
+    "onAccent": "#FFFBF9F9",
+    "floating": "#FFFCF2EF",
+    "stripe": "#0B000000",
+    "border": "#FFB79287",
+    "strip": "#00ECC0B3",
+    "_ratios": {
+     "label/key": 12.36,
+     "label/bare": 7.38,
+     "label/floating": 14.91,
+     "label/pressed": 10.85,
+     "onAccent/accent": 4.57,
+     "accent/key": 3.61
+    }
+   },
+   "dark": {
+    "base": "#FF663D62",
+    "key": "#14D9BFD6",
+    "keySpecial": "#0CD9BFD6",
+    "keyPressed": "#FF846681",
+    "label": "#FFF6F4F6",
+    "accent": "#FFE6BCD4",
+    "onAccent": "#FF291427",
+    "floating": "#FF683B64",
+    "stripe": "#0FFFFFFF",
+    "border": "#FF8E708B",
+    "strip": "#00663D62",
+    "_ratios": {
+     "label/key": 4.61,
+     "label/bare": 5.11,
+     "label/floating": 8.0,
+     "label/pressed": 4.57,
+     "onAccent/accent": 10.22,
+     "accent/key": 3.0
+    }
+   }
+  },
+  {
+   "id": "omanote_night",
+   "name": "Silent night",
+   "group": "OMANOTE",
+   "look": "FROSTED",
+   "shape": "ROUNDED",
+   "font": null,
+   "backdrop": {
+    "kind": "scene"
+   },
+   "light": {
+    "base": "#FFC2C4D7",
+    "key": "#9EFCFCFD",
+    "keySpecial": "#5FFCFCFD",
+    "keyPressed": "#FFCFD0D7",
+    "label": "#FF1A1C28",
+    "accent": "#FF1530C1",
+    "onAccent": "#FFF9F9FB",
+    "floating": "#FFF3F3F7",
+    "stripe": "#0B000000",
+    "border": "#FF9395A6",
+    "strip": "#00C2C4D7",
+    "_ratios": {
+     "label/key": 12.48,
+     "label/bare": 7.39,
+     "label/floating": 15.29,
+     "label/pressed": 11.01,
+     "onAccent/accent": 8.98,
+     "accent/key": 6.96
+    }
+   },
+   "dark": {
+    "base": "#FF212D52",
+    "key": "#1FBDC4DB",
+    "keySpecial": "#12BDC4DB",
+    "keyPressed": "#FF616985",
+    "label": "#FFF4F4F6",
+    "accent": "#FFA9B8EA",
+    "onAccent": "#FF141929",
+    "floating": "#FF2B3E78",
+    "stripe": "#0FFFFFFF",
+    "border": "#FF5C6580",
+    "strip": "#00212D52",
+    "_ratios": {
+     "label/key": 5.47,
+     "label/bare": 6.73,
+     "label/floating": 9.27,
+     "label/pressed": 4.94,
+     "onAccent/accent": 8.94,
+     "accent/key": 3.07
+    }
+   }
+  },
+  {
+   "id": "gradient_dawn",
+   "name": "Dawn",
+   "group": "GRADIENTS",
+   "look": "FROSTED",
+   "shape": "PILL",
+   "font": null,
+   "backdrop": {
+    "kind": "gradient",
+    "light": {
+     "angle": 160,
+     "stops": [
+      [
+       "#FFFDE2E4",
+       0
+      ],
+      [
+       "#FFFBE7C6",
+       0.5
+      ],
+      [
+       "#FFCDE7F0",
+       1
+      ]
+     ]
+    },
+    "dark": {
+     "angle": 160,
+     "stops": [
+      [
+       "#FF2B1D3A",
+       0
+      ],
+      [
+       "#FF4A2C4F",
+       0.55
+      ],
+      [
+       "#FF1F2A44",
+       1
+      ]
+     ]
+    }
+   },
+   "light": {
+    "base": "#FFF1E6D3",
+    "key": "#ADFDFDFC",
+    "keySpecial": "#68FDFDFC",
+    "keyPressed": "#FFE0DDD7",
+    "label": "#FF2D2416",
+    "accent": "#FF9C6711",
+    "onAccent": "#FFFBFAF9",
+    "floating": "#FFFCFAF6",
+    "stripe": "#0B000000",
+    "border": "#FFBAB09E",
+    "strip": "#00F1E6D3",
+    "_ratios": {
+     "label/key": 13.96,
+     "label/bare": 11.91,
+     "label/floating": 14.64,
+     "label/pressed": 11.26,
+     "onAccent/accent": 4.62,
+     "accent/key": 4.4
+    }
+   },
+   "dark": {
+    "base": "#FF3E2A4A",
+    "key": "#26D0BEDA",
+    "keySpecial": "#17D0BEDA",
+    "keyPressed": "#FF7A6A82",
+    "label": "#FFF5F4F6",
+    "accent": "#FFC990D5",
+    "onAccent": "#FF211429",
+    "floating": "#FF58396A",
+    "stripe": "#0FFFFFFF",
+    "border": "#FF71637A",
+    "strip": "#003E2A4A",
+    "_ratios": {
+     "label/key": 7.89,
+     "label/bare": 10.9,
+     "label/floating": 8.67,
+     "label/pressed": 4.55,
+     "onAccent/accent": 7.05,
+     "accent/key": 3.47
+    }
+   }
+  },
+  {
+   "id": "gradient_ocean",
+   "name": "Ocean",
+   "group": "GRADIENTS",
+   "look": "FROSTED",
+   "shape": "ROUNDED",
+   "font": null,
+   "backdrop": {
+    "kind": "gradient",
+    "light": {
+     "angle": 180,
+     "stops": [
+      [
+       "#FFE3F4FA",
+       0
+      ],
+      [
+       "#FFA9D6E5",
+       1
+      ]
+     ]
+    },
+    "dark": {
+     "angle": 180,
+     "stops": [
+      [
+       "#FF03243D",
+       0
+      ],
+      [
+       "#FF0B4A75",
+       1
+      ]
+     ]
+    }
+   },
+   "light": {
+    "base": "#FFC1E2EE",
+    "key": "#A8FCFDFD",
+    "keySpecial": "#65FCFDFD",
+    "keyPressed": "#FFD1DCDF",
+    "label": "#FF16272D",
+    "accent": "#FF167C9D",
+    "onAccent": "#FFF9FAFB",
+    "floating": "#FFF3FAFC",
+    "stripe": "#0B000000",
+    "border": "#FF91AEB8",
+    "strip": "#00C1E2EE",
+    "_ratios": {
+     "label/key": 13.2,
+     "label/bare": 10.07,
+     "label/floating": 14.6,
+     "label/pressed": 11.02,
+     "onAccent/accent": 4.56,
+     "accent/key": 4.08
+    }
+   },
+   "dark": {
+    "base": "#FF083A5E",
+    "key": "#24BDCEDB",
+    "keySpecial": "#15BDCEDB",
+    "keyPressed": "#FF51748C",
+    "label": "#FFF4F5F6",
+    "accent": "#FF75BEF0",
+    "onAccent": "#FF142029",
+    "floating": "#FF055792",
+    "stripe": "#0FFFFFFF",
+    "border": "#FF4A6E89",
+    "strip": "#00083A5E",
+    "_ratios": {
+     "label/key": 6.66,
+     "label/bare": 8.81,
+     "label/floating": 6.91,
+     "label/pressed": 4.55,
+     "onAccent/accent": 8.18,
+     "accent/key": 3.59
+    }
+   }
+  },
+  {
+   "id": "gradient_lilac",
+   "name": "Lilac mist",
+   "group": "GRADIENTS",
+   "look": "FROSTED",
+   "shape": "PILL",
+   "font": null,
+   "backdrop": {
+    "kind": "gradient",
+    "light": {
+     "base": "#FFF1ECFF",
+     "blobs": [
+      [
+       0.1,
+       0.1,
+       0.7,
+       "#FFD9CCFF"
+      ],
+      [
+       0.9,
+       0.3,
+       0.6,
+       "#FFFFD6EF"
+      ],
+      [
+       0.5,
+       1.1,
+       0.7,
+       "#FFCFE6FF"
+      ]
+     ]
+    },
+    "dark": {
+     "base": "#FF17132B",
+     "blobs": [
+      [
+       0.1,
+       0.1,
+       0.7,
+       "#FF3B2A6B"
+      ],
+      [
+       0.9,
+       0.3,
+       0.6,
+       "#FF5A2A5E"
+      ],
+      [
+       0.5,
+       1.1,
+       0.7,
+       "#FF1F3A6B"
+      ]
+     ]
+    }
+   },
+   "light": {
+    "base": "#FFE7E1FC",
+    "key": "#A8FCFCFD",
+    "keySpecial": "#65FCFCFD",
+    "keyPressed": "#FFDCDBE4",
+    "label": "#FF1B162D",
+    "accent": "#FF4215C1",
+    "onAccent": "#FFF9F9FB",
+    "floating": "#FFFAF8FF",
+    "stripe": "#0B000000",
+    "border": "#FFAEA8C2",
+    "strip": "#00E7E1FC",
+    "_ratios": {
+     "label/key": 15.25,
+     "label/bare": 12.21,
+     "label/floating": 16.62,
+     "label/pressed": 12.75,
+     "onAccent/accent": 9.47,
+     "accent/key": 8.67
+    }
+   },
+   "dark": {
+    "base": "#FF2C2651",
+    "key": "#24C1BDDB",
+    "keySpecial": "#15C1BDDB",
+    "keyPressed": "#FF6B6686",
+    "label": "#FFF4F4F6",
+    "accent": "#FF7B9FEA",
+    "onAccent": "#FF171429",
+    "floating": "#FF3A3172",
+    "stripe": "#0FFFFFFF",
+    "border": "#FF64607F",
+    "strip": "#002C2651",
+    "_ratios": {
+     "label/key": 7.93,
+     "label/bare": 10.53,
+     "label/floating": 10.27,
+     "label/pressed": 4.94,
+     "onAccent/accent": 6.84,
+     "accent/key": 3.31
+    }
+   }
+  },
+  {
+   "id": "gradient_mint",
+   "name": "Mint",
+   "group": "GRADIENTS",
+   "look": "FROSTED",
+   "shape": "ROUNDED",
+   "font": null,
+   "backdrop": {
+    "kind": "gradient",
+    "light": {
+     "angle": 170,
+     "stops": [
+      [
+       "#FFEEFAF4",
+       0
+      ],
+      [
+       "#FFC4EADB",
+       1
+      ]
+     ]
+    },
+    "dark": {
+     "angle": 170,
+     "stops": [
+      [
+       "#FF0D211D",
+       0
+      ],
+      [
+       "#FF16443A",
+       1
+      ]
+     ]
+    }
+   },
+   "light": {
+    "base": "#FFD6F1E6",
+    "key": "#A8FCFDFD",
+    "keySpecial": "#65FCFDFD",
+    "keyPressed": "#FFD7E0DC",
+    "label": "#FF162D23",
+    "accent": "#FF198057",
+    "onAccent": "#FFF9FBFA",
+    "floating": "#FFF7FCFA",
+    "stripe": "#0B000000",
+    "border": "#FFA0BAAF",
+    "strip": "#00D6F1E6",
+    "_ratios": {
+     "label/key": 13.31,
+     "label/bare": 11.38,
+     "label/floating": 14.13,
+     "label/pressed": 10.87,
+     "onAccent/accent": 4.74,
+     "accent/key": 4.47
+    }
+   },
+   "dark": {
+    "base": "#FF12352E",
+    "key": "#24BDDBD5",
+    "keySpecial": "#15BDDBD5",
+    "keyPressed": "#FF59736F",
+    "label": "#FFF4F6F6",
+    "accent": "#FF7BEAD1",
+    "onAccent": "#FF142925",
+    "floating": "#FF1C5F52",
+    "stripe": "#0FFFFFFF",
+    "border": "#FF516B66",
+    "strip": "#0012352E",
+    "_ratios": {
+     "label/key": 7.38,
+     "label/bare": 10.34,
+     "label/floating": 6.89,
+     "label/pressed": 4.71,
+     "onAccent/accent": 10.58,
+     "accent/key": 5.54
+    }
+   }
+  },
+  {
+   "id": "gradient_sunset",
+   "name": "Sunset",
+   "group": "GRADIENTS",
+   "look": "FROSTED",
+   "shape": "ROUNDED",
+   "font": null,
+   "backdrop": {
+    "kind": "gradient",
+    "light": {
+     "angle": 165,
+     "stops": [
+      [
+       "#FFFFE0C2",
+       0
+      ],
+      [
+       "#FFFFB3A7",
+       0.55
+      ],
+      [
+       "#FFD6B1E6",
+       1
+      ]
+     ]
+    },
+    "dark": {
+     "angle": 165,
+     "stops": [
+      [
+       "#FF3A1C2E",
+       0
+      ],
+      [
+       "#FF6B2D3B",
+       0.55
+      ],
+      [
+       "#FF2A1F4A",
+       1
+      ]
+     ]
+    }
+   },
+   "light": {
+    "base": "#FFF7B9B7",
+    "key": "#A8FDFCFC",
+    "keySpecial": "#65FDFCFC",
+    "keyPressed": "#FFE2CECD",
+    "label": "#FF2D1616",
+    "accent": "#FFC12F15",
+    "onAccent": "#FFFBF9F9",
+    "floating": "#FFFEF0F0",
+    "stripe": "#0B000000",
+    "border": "#FFBE8B8A",
+    "strip": "#00F7B9B7",
+    "_ratios": {
+     "label/key": 13.65,
+     "label/bare": 9.18,
+     "label/floating": 15.3,
+     "label/pressed": 11.26,
+     "onAccent/accent": 5.43,
+     "accent/key": 4.59
+    }
+   },
+   "dark": {
+    "base": "#FF57283C",
+    "key": "#24DBBDCA",
+    "keySpecial": "#15DBBDCA",
+    "keyPressed": "#FF886674",
+    "label": "#FFF6F4F5",
+    "accent": "#FFDE879C",
+    "onAccent": "#FF29141D",
+    "floating": "#FF73304D",
+    "stripe": "#0FFFFFFF",
+    "border": "#FF846170",
+    "strip": "#0057283C",
+    "_ratios": {
+     "label/key": 7.21,
+     "label/bare": 9.47,
+     "label/floating": 8.49,
+     "label/pressed": 4.57,
+     "onAccent/accent": 6.64,
+     "accent/key": 3.03
+    }
+   }
+  },
+  {
+   "id": "gradient_ember",
+   "name": "Ember",
+   "group": "GRADIENTS",
+   "look": "FROSTED",
+   "shape": "ROUNDED",
+   "font": null,
+   "backdrop": {
+    "kind": "gradient",
+    "light": {
+     "base": "#FFFFF4EC",
+     "blobs": [
+      [
+       0.5,
+       1.2,
+       0.8,
+       "#FFFFC9A3"
+      ]
+     ]
+    },
+    "dark": {
+     "base": "#FF120B09",
+     "blobs": [
+      [
+       0.5,
+       1.25,
+       0.85,
+       "#FF7A2E12"
+      ]
+     ]
+    }
+   },
+   "light": {
+    "base": "#FFFFE8D8",
+    "key": "#9EFDFCFC",
+    "keySpecial": "#5FFDFCFC",
+    "keyPressed": "#FFE5DCD6",
+    "label": "#FF2D1F16",
+    "accent": "#FFB85814",
+    "onAccent": "#FFFBFAF9",
+    "floating": "#FFFFFAF7",
+    "stripe": "#0B000000",
+    "border": "#FFC4B0A2",
+    "strip": "#00FFE8D8",
+    "_ratios": {
+     "label/key": 13.97,
+     "label/bare": 11.71,
+     "label/floating": 15.37,
+     "label/pressed": 11.78,
+     "onAccent/accent": 4.53,
+     "accent/key": 4.15
+    }
+   },
+   "dark": {
+    "base": "#FF2F150B",
+    "key": "#1FDBC5BD",
+    "keySpecial": "#12DBC5BD",
+    "keyPressed": "#FF6D5952",
+    "label": "#FFF6F4F4",
+    "accent": "#FFF09675",
+    "onAccent": "#FF291A14",
+    "floating": "#FF5E2712",
+    "stripe": "#0FFFFFFF",
+    "border": "#FF67534C",
+    "strip": "#002F150B",
+    "_ratios": {
+     "label/key": 8.72,
+     "label/bare": 11.33,
+     "label/floating": 10.8,
+     "label/pressed": 5.99,
+     "onAccent/accent": 7.45,
+     "accent/key": 4.24
+    }
+   }
+  },
+  {
+   "id": "gradient_opal",
+   "name": "Opal",
+   "group": "GRADIENTS",
+   "look": "FROSTED",
+   "shape": "ROUNDED",
+   "font": null,
+   "backdrop": {
+    "kind": "gradient",
+    "light": {
+     "base": "#FFF7F5FF",
+     "blobs": [
+      [
+       0,
+       0,
+       0.6,
+       "#FFFFD9F2"
+      ],
+      [
+       1,
+       0,
+       0.6,
+       "#FFC9F2FF"
+      ],
+      [
+       0.6,
+       1,
+       0.7,
+       "#FFFFF4C2"
+      ]
+     ]
+    },
+    "dark": {
+     "base": "#FF121420",
+     "blobs": [
+      [
+       0,
+       0,
+       0.6,
+       "#FF4A2449"
+      ],
+      [
+       1,
+       0,
+       0.6,
+       "#FF1D4656"
+      ],
+      [
+       0.6,
+       1,
+       0.7,
+       "#FF4B4426"
+      ]
+     ]
+    }
+   },
+   "light": {
+    "base": "#FFF7F2E9",
+    "key": "#A3FDFDFC",
+    "keySpecial": "#62FDFDFC",
+    "keyPressed": "#FFE2E0DC",
+    "label": "#FF2D2416",
+    "accent": "#FF85700E",
+    "onAccent": "#FFFBFAF9",
+    "floating": "#FFFEFCFA",
+    "stripe": "#0B000000",
+    "border": "#FFBEB8AE",
+    "strip": "#00F7F2E9",
+    "_ratios": {
+     "label/key": 14.09,
+     "label/bare": 12.61,
+     "label/floating": 14.92,
+     "label/pressed": 11.58,
+     "onAccent/accent": 4.66,
+     "accent/key": 4.48
+    }
+   },
+   "dark": {
+    "base": "#FF2A2929",
+    "key": "#21CDCBCB",
+    "keySpecial": "#14CDCBCB",
+    "keyPressed": "#FF696868",
+    "label": "#FFF5F5F5",
+    "accent": "#FF81C1E4",
+    "onAccent": "#FF291414",
+    "floating": "#FF444343",
+    "stripe": "#0FFFFFFF",
+    "border": "#FF636262",
+    "strip": "#002A2929",
+    "_ratios": {
+     "label/key": 7.29,
+     "label/bare": 9.68,
+     "label/floating": 9.04,
+     "label/pressed": 5.09,
+     "onAccent/accent": 8.87,
+     "accent/key": 4.04
+    }
+   }
+  },
+  {
+   "id": "gradient_forest",
+   "name": "Forest",
+   "group": "GRADIENTS",
+   "look": "FROSTED",
+   "shape": "ROUNDED",
+   "font": null,
+   "backdrop": {
+    "kind": "gradient",
+    "light": {
+     "angle": 180,
+     "stops": [
+      [
+       "#FFEEF3EA",
+       0
+      ],
+      [
+       "#FFBCD3B4",
+       1
+      ]
+     ]
+    },
+    "dark": {
+     "angle": 180,
+     "stops": [
+      [
+       "#FF0C1712",
+       0
+      ],
+      [
+       "#FF1D3A2B",
+       1
+      ]
+     ]
+    }
+   },
+   "light": {
+    "base": "#FFD0E0CA",
+    "key": "#A8FCFDFC",
+    "keySpecial": "#65FCFDFC",
+    "keyPressed": "#FFD5DBD4",
+    "label": "#FF1D2A18",
+    "accent": "#FF478132",
+    "onAccent": "#FFFAFBF9",
+    "floating": "#FFF5F9F4",
+    "stripe": "#0B000000",
+    "border": "#FF9EAD98",
+    "strip": "#00D0E0CA",
+    "_ratios": {
+     "label/key": 12.79,
+     "label/bare": 9.61,
+     "label/floating": 14.13,
+     "label/pressed": 10.68,
+     "onAccent/accent": 4.54,
+     "accent/key": 4.01
+    }
+   },
+   "dark": {
+    "base": "#FF162C21",
+    "key": "#24BDDBCC",
+    "keySpecial": "#15BDDBCC",
+    "keyPressed": "#FF5C6E65",
+    "label": "#FFF4F6F5",
+    "accent": "#FF8FD6B2",
+    "onAccent": "#FF14291F",
+    "floating": "#FF26513C",
+    "stripe": "#0FFFFFFF",
+    "border": "#FF54655C",
+    "strip": "#00162C21",
+    "_ratios": {
+     "label/key": 8.28,
+     "label/bare": 11.74,
+     "label/floating": 8.32,
+     "label/pressed": 5.0,
+     "onAccent/accent": 9.09,
+     "accent/key": 5.32
+    }
+   }
+  },
+  {
+   "id": "fun_paper",
+   "name": "Paper",
+   "group": "FUN",
+   "look": "OUTLINE",
+   "shape": "ROUNDED",
+   "font": null,
+   "backdrop": {
+    "kind": "solid",
+    "texture": "PAPER"
+   },
+   "light": {
+    "base": "#FFF4EFE4",
+    "key": "#00F4EFE4",
+    "keySpecial": "#00F4EFE4",
+    "keyPressed": "#FFD8D3C9",
+    "label": "#FF2B2620",
+    "accent": "#FF8E6D25",
+    "onAccent": "#FFFBFAF9",
+    "floating": "#FFFDFCFA",
+    "stripe": "#0B000000",
+    "border": "#FFA09B92",
+    "strip": "#00F4EFE4",
+    "_ratios": {
+     "label/key": 13.07,
+     "label/bare": 13.07,
+     "label/floating": 14.62,
+     "label/pressed": 10.05,
+     "onAccent/accent": 4.62,
+     "accent/key": 4.2
+    }
+   },
+   "dark": {
+    "base": "#FF1D1B17",
+    "key": "#001D1B17",
+    "keySpecial": "#001D1B17",
+    "keyPressed": "#FF393731",
+    "label": "#FFE8E1D2",
+    "accent": "#FF8AB4F8",
+    "onAccent": "#FF292214",
+    "floating": "#FF3C382F",
+    "stripe": "#0FFFFFFF",
+    "border": "#FF726E66",
+    "strip": "#001D1B17",
+    "_ratios": {
+     "label/key": 13.21,
+     "label/bare": 13.21,
+     "label/floating": 8.97,
+     "label/pressed": 9.14,
+     "onAccent/accent": 7.47,
+     "accent/key": 8.16
+    }
+   }
+  },
+  {
+   "id": "fun_typewriter",
+   "name": "Typewriter",
+   "group": "FUN",
+   "look": "KEYCAP",
+   "shape": "PILL",
+   "font": "typewriter",
+   "backdrop": {
+    "kind": "solid",
+    "texture": "PAPER"
+   },
+   "light": {
+    "base": "#FFE3DCCB",
+    "key": "#FFFBF7EE",
+    "keySpecial": "#FFE7E3DB",
+    "keyPressed": "#FFE2DED6",
+    "label": "#FF2A2825",
+    "accent": "#FF897034",
+    "onAccent": "#FFFBFAF9",
+    "floating": "#FFFAF8F4",
+    "stripe": "#0B000000",
+    "border": "#FFAFAA9D",
+    "strip": "#00E3DCCB",
+    "_ratios": {
+     "label/key": 13.75,
+     "label/bare": 10.76,
+     "label/floating": 13.86,
+     "label/pressed": 10.96,
+     "onAccent/accent": 4.55,
+     "accent/key": 4.43
+    }
+   },
+   "dark": {
+    "base": "#FF141311",
+    "key": "#FF2A2825",
+    "keySpecial": "#FF393734",
+    "keyPressed": "#FF595755",
+    "label": "#FFE9E0CC",
+    "accent": "#FF8AB4F8",
+    "onAccent": "#FF292214",
+    "floating": "#FF33302B",
+    "stripe": "#0FFFFFFF",
+    "border": "#FF504C45",
+    "strip": "#00141311",
+    "_ratios": {
+     "label/key": 11.2,
+     "label/bare": 14.15,
+     "label/floating": 10.01,
+     "label/pressed": 5.48,
+     "onAccent/accent": 7.47,
+     "accent/key": 6.97
+    }
+   }
+  },
+  {
+   "id": "fun_terminal",
+   "name": "Terminal",
+   "group": "FUN",
+   "look": "OUTLINE",
+   "shape": "SQUARE",
+   "font": "mono",
+   "backdrop": {
+    "kind": "solid",
+    "texture": "GRAIN"
+   },
+   "light": {
+    "base": "#FFEEF5EE",
+    "key": "#00EEF5EE",
+    "keySpecial": "#00EEF5EE",
+    "keyPressed": "#FFD0E0D1",
+    "label": "#FF1B5E20",
+    "accent": "#FF1B5E20",
+    "onAccent": "#FFF9FBF9",
+    "floating": "#FFFCFDFC",
+    "stripe": "#0B000000",
+    "border": "#FF95B697",
+    "strip": "#00EEF5EE",
+    "_ratios": {
+     "label/key": 7.09,
+     "label/bare": 7.09,
+     "label/floating": 7.72,
+     "label/pressed": 5.72,
+     "onAccent/accent": 7.57,
+     "accent/key": 7.09
+    }
+   },
+   "dark": {
+    "base": "#FF050805",
+    "key": "#00050805",
+    "keySpecial": "#00050805",
+    "keyPressed": "#FF0C2B17",
+    "label": "#FF39FF88",
+    "accent": "#FF39FF88",
+    "onAccent": "#FF142914",
+    "floating": "#FF1B2E1B",
+    "stripe": "#0FFFFFFF",
+    "border": "#FF1B703C",
+    "strip": "#00050805",
+    "_ratios": {
+     "label/key": 15.18,
+     "label/bare": 15.18,
+     "label/floating": 10.9,
+     "label/pressed": 11.53,
+     "onAccent/accent": 11.67,
+     "accent/key": 15.18
+    }
+   }
+  },
+  {
+   "id": "fun_graphite",
+   "name": "Graphite",
+   "group": "FUN",
+   "look": "KEYCAP",
+   "shape": "ROUNDED",
+   "font": null,
+   "backdrop": {
+    "kind": "solid",
+    "texture": null
+   },
+   "light": {
+    "base": "#FFC9CCD1",
+    "key": "#FFF4F5F7",
+    "keySpecial": "#FFE0E1E3",
+    "keyPressed": "#FFDCDCDE",
+    "label": "#FF1E2024",
+    "accent": "#FF3A3D44",
+    "onAccent": "#FFF9FAFB",
+    "floating": "#FFF4F5F6",
+    "stripe": "#0B000000",
+    "border": "#FF999CA1",
+    "strip": "#00C9CCD1",
+    "_ratios": {
+     "label/key": 14.95,
+     "label/bare": 10.13,
+     "label/floating": 14.94,
+     "label/pressed": 11.91,
+     "onAccent/accent": 10.41,
+     "accent/key": 9.97
+    }
+   },
+   "dark": {
+    "base": "#FF16171A",
+    "key": "#FF2A2C31",
+    "keySpecial": "#FF393B3F",
+    "keyPressed": "#FF595A5E",
+    "label": "#FFF4F5F5",
+    "accent": "#FF8A90A0",
+    "onAccent": "#FF141929",
+    "floating": "#FF2F3138",
+    "stripe": "#0FFFFFFF",
+    "border": "#FF545557",
+    "strip": "#0016171A",
+    "_ratios": {
+     "label/key": 12.79,
+     "label/bare": 16.41,
+     "label/floating": 11.89,
+     "label/pressed": 6.31,
+     "onAccent/accent": 5.48,
+     "accent/key": 4.38
+    }
+   }
+  }
+ ]
+}
