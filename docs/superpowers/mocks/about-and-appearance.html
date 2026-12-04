@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>omakey · About, Theme and quick tiles (review mock)</title>
+<!-- Settings tokens from app/.../design/Tokens.kt (light): ground #F3F3F2, surface #FFF, tonal #ECECEA,
+     ink #161616, muted #5E5E5E, subtle #8A8A8A, hairline #E4E4E2. Figtree. 1 px = 1 dp. -->
+<style>
+@font-face { font-family: Figtree; src: url("../../../app/src/main/res/font/figtree_variable.ttf"); font-weight: 300 900; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px; background: #dcdcd8; font-family: Figtree, sans-serif; color: #161616; }
+.row { display: flex; gap: 28px; flex-wrap: wrap; align-items: flex-start; }
+.frame { width: 360px; }
+.cap { font-size: 13px; color: #444; margin: 0 0 8px; font-weight: 600; }
+.note { font-size: 12px; color: #555; margin: 8px 2px 0; line-height: 1.45; }
+.phone { background: #F3F3F2; border-radius: 28px; overflow: hidden; height: 720px; position: relative; box-shadow: 0 1px 0 #c8c8c4; }
+.top { display: flex; align-items: center; gap: 14px; padding: 18px 18px 8px; font-size: 22px; font-weight: 650; }
+.top .back { width: 24px; text-align: center; font-weight: 400; }
+.pad { padding: 4px 16px 24px; }
+.card { background: #fff; border-radius: 20px; padding: 16px; margin-bottom: 12px; }
+.label { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #8A8A8A; font-weight: 650; margin: 14px 4px 8px; }
+.desc { font-size: 13px; color: #5E5E5E; line-height: 1.4; margin: 8px 4px 0; }
+.seg { display: flex; background: #ECECEA; border-radius: 12px; padding: 3px; }
+.seg span { flex: 1; text-align: center; padding: 9px 0; font-size: 14px; font-weight: 550; border-radius: 9px; color: #5E5E5E; }
+.seg span.on { background: #161616; color: #fff; }
+.seg span svg { width: 15px; height: 15px; vertical-align: -2px; margin-right: 5px; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.st { border-radius: 14px; background: #ECECEA; overflow: hidden; }
+.st.on { outline: 2px solid #161616; }
+.st .pv { height: 58px; }
+.st .nm { font-size: 13px; font-weight: 600; padding: 8px 10px; }
+/* About */
+.hero { background: #fff; border-radius: 24px; padding: 26px 20px 22px; text-align: center; margin-bottom: 12px; }
+.hero img { width: 76px; height: 76px; border-radius: 22px; }
+.hero h2 { margin: 12px 0 2px; font-size: 24px; font-weight: 700; letter-spacing: -.01em; }
+.hero .tag { font-size: 14px; color: #5E5E5E; margin: 0 0 12px; }
+.hero .ver { display: inline-block; font-size: 12px; color: #5E5E5E; background: #ECECEA; border-radius: 999px; padding: 5px 11px; font-weight: 550; }
+.list { background: #fff; border-radius: 20px; overflow: hidden; margin-bottom: 12px; }
+.item { display: flex; gap: 14px; align-items: center; padding: 14px 16px; border-top: 1px solid #E4E4E2; }
+.item:first-child { border-top: 0; }
+.item .ic { width: 38px; height: 38px; border-radius: 12px; background: #ECECEA; display: grid; place-items: center; flex: none; }
+.item .ic svg { width: 20px; height: 20px; }
+.item .t { flex: 1; }
+.item .t b { display: block; font-size: 15px; font-weight: 600; }
+.item .t small { display: block; font-size: 12.5px; color: #5E5E5E; margin-top: 2px; line-height: 1.35; }
+.item .go { color: #8A8A8A; font-size: 18px; }
+.cta { background: #161616; color: #fff; border-radius: 20px; padding: 18px; margin-bottom: 12px; display: flex; gap: 14px; align-items: center; }
+.cta .ic { width: 42px; height: 42px; border-radius: 14px; background: rgba(255,255,255,.12); display: grid; place-items: center; flex: none; }
+.cta b { display: block; font-size: 16px; }
+.cta small { display: block; font-size: 12.5px; color: rgba(255,255,255,.72); margin-top: 3px; line-height: 1.35; }
+.stars { color: #FFD24A; letter-spacing: 1px; font-size: 13px; }
+.foot { text-align: center; font-size: 12px; color: #8A8A8A; margin-top: 18px; }
+/* Changelog */
+.rel { background: #fff; border-radius: 20px; padding: 16px 18px; margin-bottom: 12px; }
+.rel h3 { margin: 0; font-size: 17px; display: flex; justify-content: space-between; align-items: baseline; }
+.rel h3 small { font-size: 12px; color: #8A8A8A; font-weight: 500; }
+.rel h4 { font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: #8A8A8A; margin: 14px 0 6px; }
+.rel ul { margin: 0; padding-left: 16px; font-size: 13.5px; line-height: 1.45; color: #2a2a2a; }
+.rel li { margin-bottom: 6px; }
+.rel.collapsed { display: flex; justify-content: space-between; align-items: center; }
+.rel.collapsed b { font-size: 15px; }
+.rel.collapsed small { color: #8A8A8A; font-size: 12px; }
+/* tools panel */
+.kb { background: #1e1e1e; border-radius: 0 0 28px 28px; padding: 10px 8px 16px; display: grid; grid-template-columns: repeat(4, 1fr); }
+.tile { margin: 4px; height: 76px; border-radius: 14px; background: #2c2c2c; color: #f2f2f2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 12px; font-weight: 600; position: relative; }
+.tile svg { width: 22px; height: 22px; }
+.tile small { font-size: 10.5px; color: #a3a3a3; font-weight: 500; margin-top: -3px; }
+.banner { background: #f2f2f2; color: #1e1e1e; border-radius: 20px; padding: 8px 16px; font-size: 14px; font-weight: 500; display: inline-block; }
+</style>
+</head>
+<body>
+<div class="row">
+
+<!-- 1. Quick tiles -->
+<div class="frame">
+  <p class="cap">1 · Quick access: Theme and Light / dark</p>
+  <div class="phone" style="height:auto;border-radius:28px">
+    <div style="padding:14px 16px 6px;text-align:center"><span class="banner">Aurora · Dark</span></div>
+    <div class="kb">
+      <div class="tile"><svg viewBox="0 0 24 24"><rect x="8" y="3.5" width="9" height="17" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>One-handed</div>
+      <div class="tile"><svg viewBox="0 0 24 24"><rect x="4" y="9" width="16" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>Floating</div>
+      <div class="tile"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>Theme<small>Aurora</small></div>
+      <div class="tile"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>Light / dark<small>Dark</small></div>
+    </div>
+  </div>
+  <p class="note"><b>Theme</b> cycles <b>Plain → Wallpaper → your theme</b> (whatever you last picked: an omanote, gradient, fun or your own theme), then back to Plain. The small line under the name says which is on.<br>
+  <b>Light / dark</b> cycles <b>Phone → Light → Dark</b>, for Plain, Wallpaper and the 18 themes. On a theme you made yourself it says "This theme has one look". Both show a banner when tapped. Wallpaper is skipped on Android 11 and older, as today.</p>
+</div>
+
+<!-- 2. Settings → Theme -->
+<div class="frame">
+  <p class="cap">2 · Settings → Theme (top of the page)</p>
+  <div class="phone">
+    <div class="top"><span class="back">‹</span>Theme</div>
+    <div class="pad">
+      <div class="card">
+        <div class="seg"><span>Plain</span><span>Wallpaper</span></div>
+        <p class="desc" style="margin-top:10px">Wallpaper takes its colours from your wallpaper.</p>
+      </div>
+      <div class="label">Light and dark</div>
+      <div class="card">
+        <div class="seg"><span class="on"><svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>Phone</span><span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Light</span><span><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Dark</span></div>
+        <p class="desc" style="margin-top:10px">Applies to every theme. Phone follows your phone's dark mode.</p>
+      </div>
+      <div class="label">Your themes</div>
+      <div style="display:flex;gap:12px;margin:0 2px 6px">
+        <div style="width:80px;height:80px;border-radius:16px;background:#ECECEA;display:grid;place-items:center;font-size:24px">+</div>
+      </div>
+      <div class="label">omanote themes</div>
+      <div class="tiles">
+        <div class="st"><div class="pv" style="background:url('../../../app/src/main/assets/themes/omanote_morning_light_thumb.webp') center bottom/cover"></div><div class="nm">Calm morning</div></div>
+        <div class="st on"><div class="pv" style="background:url('../../../app/src/main/assets/themes/omanote_aurora_light_thumb.webp') center bottom/cover"></div><div class="nm">Aurora</div></div>
+      </div>
+    </div>
+  </div>
+  <p class="note">"Light | Dark | Auto | Wallpaper" becomes <b>Plain | Wallpaper</b>, with <b>Light and dark</b> as its own control. Neither is lit when one of your themes or a shelf theme is on. People already on "Auto" get Plain + Phone, "Light" gets Plain + Light, "Dark" gets Plain + Dark, so nobody's keyboard changes on update.</p>
+</div>
+
+<!-- 3. About, Play build -->
+<div class="frame">
+  <p class="cap">3 · Settings → About (Google Play build)</p>
+  <div class="phone">
+    <div class="top"><span class="back">‹</span>About</div>
+    <div class="pad">
+      <div class="hero">
+        <img src="omakey-icon.png" alt="">
+        <h2>omakey</h2>
+        <p class="tag">The keyboard for people who type like they mean it.</p>
+        <span class="ver">Version 6.1.0 · build 66</span>
+      </div>
+      <div class="cta">
+        <div class="ic"><svg viewBox="0 0 24 24" width="22" height="22"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z" fill="#FFD24A"/></svg></div>
+        <div><b>Enjoying omakey? Rate it</b><small>A rating on Google Play helps other people find it.</small></div>
+      </div>
+      <div class="list">
+        <div class="item"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3" stroke="#161616" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="4.5" fill="none" stroke="#161616" stroke-width="1.8"/></svg></div><div class="t"><b>What's new</b><small>18 new themes, sounds for every key</small></div><span class="go">›</span></div>
+        <div class="item"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 16 0 8 8 0 0 0-16 0zM12 8v4l2.5 2" fill="none" stroke="#161616" stroke-width="1.8" stroke-linecap="round"/></svg></div><div class="t"><b>Send feedback</b><small>omakey@iambishistha.com</small></div><span class="go">›</span></div>
+      </div>
+      <div class="foot">Your typing never leaves your phone.</div>
+    </div>
+  </div>
+  <p class="note">The Play build has no update check (as today), no GitHub and no Ko-fi. "Rate" opens the Play listing. "What's new" opens the changelog (frame 5). Feedback opens your mail app with the address from the README.</p>
+</div>
+
+<!-- 4. About, GitHub build -->
+<div class="frame">
+  <p class="cap">4 · Settings → About (GitHub build)</p>
+  <div class="phone">
+    <div class="top"><span class="back">‹</span>About</div>
+    <div class="pad">
+      <div class="hero">
+        <img src="omakey-icon.png" alt="">
+        <h2>omakey</h2>
+        <p class="tag">The keyboard for people who type like they mean it.</p>
+        <span class="ver">Version 6.1.0 · build 66</span>
+      </div>
+      <div class="cta">
+        <div class="ic"><svg viewBox="0 0 24 24" width="22" height="22"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z" fill="#FFD24A"/></svg></div>
+        <div><b>Star omakey on GitHub</b><small>It's free and open source. A star helps other people find it.</small></div>
+      </div>
+      <div class="list">
+        <div class="item"><div class="ic"><svg viewBox="0 0 24 24"><path d="M6 8h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM17 9.5h1.5a2.5 2.5 0 0 1 0 5H17" fill="none" stroke="#161616" stroke-width="1.8" stroke-linejoin="round"/></svg></div><div class="t"><b>Support the work</b><small>Buy me a coffee on Ko-fi</small></div><span class="go">›</span></div>
+        <div class="item"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3" stroke="#161616" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="4.5" fill="none" stroke="#161616" stroke-width="1.8"/></svg></div><div class="t"><b>What's new</b><small>18 new themes, sounds for every key</small></div><span class="go">›</span></div>
+        <div class="item"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 16 0 8 8 0 0 0-16 0zM12 8v4l2.5 2" fill="none" stroke="#161616" stroke-width="1.8" stroke-linecap="round"/></svg></div><div class="t"><b>Send feedback</b><small>omakey@iambishistha.com</small></div><span class="go">›</span></div>
+      </div>
+      <div class="label">Updates</div>
+      <div class="list"><div class="item"><div class="t"><b>Automatic update checks</b><small>Twice a day. Nothing installs by itself.</small></div><span style="width:44px;height:26px;border-radius:13px;background:#161616;display:inline-block"></span></div><div class="item"><div class="t"><b>Check for updates</b></div><span class="go">›</span></div></div>
+    </div>
+  </div>
+  <p class="note">Same page plus Ko-fi and the existing update rows. "Star" opens github.com/thehumanx/omakey, and "Support" opens ko-fi.com/thehumanx (from the README).</p>
+</div>
+
+<!-- 5. What's new -->
+<div class="frame">
+  <p class="cap">5 · About → What's new</p>
+  <div class="phone">
+    <div class="top"><span class="back">‹</span>What's new</div>
+    <div class="pad">
+      <div class="rel">
+        <h3>Coming next <small>in this build</small></h3>
+        <h4>Added</h4>
+        <ul><li><b>18 new themes, each built around a painting or a gradient.</b> Six omanote paintings, eight gradients and four for fun…</li></ul>
+        <h4>Changed</h4>
+        <ul><li><b>Key sounds land on the touch.</b> The click now plays the moment your finger touches a key…</li><li><b>Three new sounds just for fun:</b> Kalimba, Bubble and Pencil.</li></ul>
+      </div>
+      <div class="rel collapsed"><b>6.1.0</b><small>1 Dec 2026 ›</small></div>
+      <div class="rel collapsed"><b>6.0.1</b><small>28 Nov 2026 ›</small></div>
+      <div class="rel collapsed"><b>6.0.0</b><small>24 Nov 2026 ›</small></div>
+      <div class="rel collapsed"><b>5.8.2</b><small>20 Nov 2026 ›</small></div>
+    </div>
+  </div>
+  <p class="note">Read from CHANGELOG.md, bundled at build time so it's never out of date: the newest release open, older ones tap to open. In the Play build, lines that mention GitHub, the APK or sideloading are left out. "[Unreleased]" shows as "Coming next" in dev builds, and as the version number in a release.</p>
+</div>
+
+</div>
+</body>
+</html>
