@@ -31,9 +31,23 @@ data class TopStripSettings(
             kept + MOVABLE_DEFAULT.filter { it !in kept }
         }
 
-    /** The pages shown, in swipe order. Never empty. */
-    val pages: List<TopStripTab>
-        get() = (listOf(TopStripTab.SUGGESTIONS) + movableOrder).filter { it !in hidden }.ifEmpty { PAGE_ORDER }
+    /** The pages shown, in swipe order, with the number row off. Never empty. */
+    val pages: List<TopStripTab> get() = pages(numberRow = false)
+
+    /**
+     * The pages shown, in swipe order. Never empty. While the keyboard has its own number row
+     * (`LayoutSettings.numberRow`) the Numbers page is left out: the same digits twice, one above
+     * the other, is only a taller keyboard. Its own on/off in [hidden] is untouched, so turning the
+     * row off brings it back as it was. Should that leave nothing, Suggestions is shown.
+     */
+    fun pages(numberRow: Boolean): List<TopStripTab> =
+        shown(hidden, numberRow).ifEmpty { if (numberRow) listOf(TopStripTab.SUGGESTIONS) else PAGE_ORDER }
+
+    /** Whether [page] can be turned off without leaving the bar with no page at all. */
+    fun canHide(page: TopStripTab, numberRow: Boolean): Boolean = shown(hidden + page, numberRow).isNotEmpty()
+
+    private fun shown(hidden: Set<TopStripTab>, numberRow: Boolean): List<TopStripTab> =
+        (listOf(TopStripTab.SUGGESTIONS) + movableOrder).filter { it !in hidden && !(numberRow && it == TopStripTab.NUMBERS) }
 
     /** The order after moving [page] [by] places (−1 earlier, +1 later), stopping at either end.
      * Suggestions doesn't move. */
@@ -66,10 +80,11 @@ class TopStripTabPreferences(context: Context) {
         store.edit { putString(KEY_TAB, tab.name) }
     }
 
-    /** Turning off the last shown page is ignored; see [TopStripSettings]. */
-    fun setPageShown(page: TopStripTab, shown: Boolean) {
+    /** Turning off the last shown page is ignored; see [TopStripSettings]. [numberRow] is whether
+     * the keyboard's number row is on, which takes the Numbers page out of the count. */
+    fun setPageShown(page: TopStripTab, shown: Boolean, numberRow: Boolean = false) {
+        if (!shown && !settings.value.canHide(page, numberRow)) return
         val hidden = settings.value.hidden.let { if (shown) it - page else it + page }
-        if (TopStripSettings.PAGE_ORDER.all { it in hidden }) return
         store.edit { putStringSet(KEY_HIDDEN, hidden.map { it.name }.toSet()) }
     }
 

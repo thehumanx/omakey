@@ -30,6 +30,10 @@ class SnippetRepositoryTest {
         override suspend fun update(e: SnippetEntity) {
             rows.value = rows.value.map { if (it.id == e.id) e else it }.sortedBy { it.position }
         }
+        override suspend fun deleteAll() {
+            rows.value = emptyList()
+        }
+
         override suspend fun delete(id: Long) {
             rows.value = rows.value.filterNot { it.id == id }
         }
@@ -64,6 +68,22 @@ class SnippetRepositoryTest {
         val s = repo.snippets.first().single()
         assertEquals(Snippet(s.id, "Email", "bibek@example.com", secret = false, position = 0), s)
         assertEquals("bibek@example.com", repo.textToType(s.id))
+    }
+
+    @Test
+    fun `expand on space is kept with a shortcut and dropped without one or on a secret`() = runBlocking {
+        repo.save(null, "Omw", "On my way!", secret = false, shortcut = "omw", expandOnSpace = true)
+        repo.save(null, "No code", "text", secret = false, shortcut = null, expandOnSpace = true)
+        repo.save(null, "Bank", "hunter2", secret = true, shortcut = "bk", expandOnSpace = true)
+        assertEquals(listOf(true, false, false), repo.snippets.first().map { it.expandOnSpace })
+    }
+
+    @Test
+    fun `expand on space survives an export and import`() = runBlocking {
+        val exported = SnippetTransfer.encode(listOf(Snippet(1, "Omw", "On my way!", false, 0, "omw", expandOnSpace = true)))
+        val entries = SnippetTransfer.decode(exported)!!
+        repo.importAll(SnippetTransfer.plan(emptyList(), entries).toAdd)
+        assertTrue(repo.snippets.first().single().expandOnSpace)
     }
 
     @Test

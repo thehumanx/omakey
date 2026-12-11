@@ -1,0 +1,15 @@
+{
+ "id": "de_DE",
+ "displayName": "German",
+ "nativeName": "Deutsch",
+ "packVersion": "1.0.0",
+ "packFormat": 1,
+ "minAppVersionCode": 0,
+ "letterLayout": "qwertz_de",
+ "layouts": [
+  "layouts/qwertz_de.json"
+ ],
+ "model": "lm.bin",
+ "profile": "profile.json",
+ "license": "CC BY-SA 3.0 (derived in part from FrequencyWords); see sources"
+}

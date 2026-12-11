@@ -11,6 +11,14 @@ class EmojiSearchTest {
     private val search = EmojiSearch.parse(File("src/main/assets/emoji_keywords.tsv").readText())
 
     @Test
+    fun `a pack's own names find emoji, and English still works`() {
+        val local = EmojiSearch.parse("🐱\tcara de gato\tgato|mascota\n")
+        val both = EmojiSearch.merged(local, search)
+        assertTrue(both.search("gato").first() == "🐱")
+        assertTrue(both.search("cat").contains("🐱"))
+    }
+
+    @Test
     fun `slang keywords find the face`() {
         assertTrue(search.search("lol").contains("😂"))
     }

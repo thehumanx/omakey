@@ -20,11 +20,15 @@ import org.junit.Test
 
 class LocaleRegistryTest {
 
-    private val spanish = KeyboardLocale.EnUs.copy(
+    // As the keyboard has it enabled: English's extra layouts start off (KeyboardLocale.layoutsOffByDefault).
+    private val english = KeyboardLocale.EnUs.withoutLayouts(KeyboardLocale.EnUs.layoutsOffByDefault)
+    private val spanish = english.copy(
         id = "es_ES",
         displayName = "Spanish",
         nativeName = "Español",
         letterLayout = Layouts.QwertyEnUS.copy(id = "qwerty_es"),
+        letterLayoutChoices = emptyList(),
+        layoutsOffByDefault = emptySet(),
         languageModel = ModelSource.File("/data/omakey/es/lm.bin"),
     )
 
@@ -91,7 +95,7 @@ class LocaleRegistryTest {
         val azerty = Layouts.QwertyEnUS.copy(id = "azerty_fr")
         val qwertyFr = Layouts.QwertyEnUS.copy(id = "qwerty_fr")
         val french = spanish.copy(id = "fr_FR", letterLayout = qwertyFr, letterLayoutChoices = listOf(azerty, qwertyFr))
-        val controller = Recording(listOf(KeyboardLocale.EnUs, french, spanish))
+        val controller = Recording(listOf(english, french, spanish))
         val stops = List(5) {
             controller.next()
             controller.active.value.let { "${it.id}/${it.letterLayout.id}" }
@@ -106,7 +110,7 @@ class LocaleRegistryTest {
     @Test
     fun `next cycles through enabled languages and wraps`() {
         val nepali = spanish.copy(id = "ne_NP", nativeName = "नेपाली")
-        val controller = Recording(listOf(KeyboardLocale.EnUs, spanish, nepali))
+        val controller = Recording(listOf(english, spanish, nepali))
         controller.next(); assertEquals("es_ES", controller.active.value.id)
         controller.next(); assertEquals("ne_NP", controller.active.value.id)
         controller.next(); assertEquals("en_US", controller.active.value.id)

@@ -69,7 +69,11 @@ object PackLoader {
             throw InvalidPackException("model: ${e.message}", e)
         }
 
+        // Optional, and never a reason to refuse a pack: a bad path just means no local names.
+        val emojiKeywords = manifest.emojiKeywords?.let { runCatching { inside(dir, it) }.getOrNull() }
+
         return KeyboardLocale(
+            emojiKeywordsFile = emojiKeywords?.absolutePath,
             id = manifest.id,
             displayName = manifest.displayName,
             nativeName = manifest.nativeName,

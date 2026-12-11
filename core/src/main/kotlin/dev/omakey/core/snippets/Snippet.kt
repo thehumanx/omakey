@@ -16,13 +16,16 @@ data class Snippet(
     val position: Int,
     /** Typing this (step 2) offers the snippet in the suggestion bar. Plain snippets only. */
     val shortcut: String? = null,
+    /** Space types the snippet in place of its [shortcut], instead of only offering it. */
+    val expandOnSpace: Boolean = false,
 ) {
     override fun toString(): String = "Snippet(id=$id, name=$name, secret=$secret, position=$position)"
 }
 
 /**
  * Short codes (step 2): type a code, and the suggestion bar offers its snippet; tapping the offer
- * replaces the code. Space never expands one, so a code that is also a word stays harmless. A code
+ * replaces the code. Space expands one only when the user turned that on for the snippet
+ * ([Snippet.expandOnSpace]), so a code that is also a word stays harmless by default. A code
  * is whatever sits between the last whitespace and the cursor, not a "word", so symbol codes like
  * `@@` work and word tracking (and the English golden file) are untouched.
  */

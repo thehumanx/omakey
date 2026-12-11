@@ -39,9 +39,36 @@ object LearnedWordEdits {
             existing.copy(
                 frequency = existing.frequency + old.frequency,
                 explicit = existing.explicit || old.explicit,
+                source = WordSource.merged(existing.source, old.source),
                 lastUsedTimestamp = maxOf(existing.lastUsedTimestamp, old.lastUsedTimestamp),
                 isUserAdded = true,
                 display = display,
             )
         }
+    /**
+     * The row a word typed into Settings' Add word becomes: the same as a swipe-up save, so it is
+     * trusted at once and ranks like a saved word ([PersonalLanguageModel.EXPLICIT_SAVE_WEIGHT]).
+     * Adding a word that was already learned (or already added) counts as one more save of it and
+     * takes the spelling just written.
+     */
+    fun added(existing: WordEntity?, edit: Edit, locale: String, now: Long): WordEntity {
+        val weight = (dev.omakey.core.predict.PersonalLanguageModel.EXPLICIT_SAVE_WEIGHT * WordEntity.COUNT_SCALE).toInt()
+        return existing?.copy(
+            frequency = existing.frequency + weight,
+            isUserAdded = true,
+            explicit = true,
+            lastUsedTimestamp = now,
+            display = edit.display,
+            source = WordSource.ADDED,
+        ) ?: WordEntity(
+            word = edit.word,
+            frequency = weight,
+            isUserAdded = true,
+            lastUsedTimestamp = now,
+            explicit = true,
+            locale = locale,
+            display = edit.display,
+            source = WordSource.ADDED,
+        )
+    }
 }

@@ -56,6 +56,11 @@ import dev.omakey.extapi.ExtensionHost
 import dev.omakey.extapi.ExtensionIcon
 import dev.omakey.extapi.OmakeyExtension
 import kotlinx.coroutines.launch
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.graphics.ImageBitmap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 
 
@@ -361,21 +366,53 @@ private fun ClipboardGridCell(
  * from the image just not being in the list — reported as "copied images don't show up." A
  * decode failure is now a visible, diagnosable placeholder instead of an invisible no-op. */
 @Composable
-private fun ClipboardImageOrPlaceholder(imagePath: String, mutedTextColor: Color, modifier: Modifier = Modifier) {
-    val bitmap = remember(imagePath) { runCatching { android.graphics.BitmapFactory.decodeFile(imagePath) }.getOrNull() }
-    if (bitmap != null) {
-        Image(
-            bitmap = bitmap.asImageBitmap(),
+private fun ClipboardImageOrPlaceholder(imagePath: String, mutedTextColor: Color, modifier: Modifier = Modifier) = BoxWithConstraints(modifier) {
+    // Decoded no larger than the cell, off the main thread: a copied screenshot at full size is
+    // ~10 MB per entry, in the keyboard's process, which the system kills first when memory is low.
+    val targetW = if (constraints.hasBoundedWidth) constraints.maxWidth else 0
+    val targetH = if (constraints.hasBoundedHeight) constraints.maxHeight else 0
+    var load by remember(imagePath, targetW, targetH) { mutableStateOf<ClipImageLoad>(ClipImageLoad.Loading) }
+    LaunchedEffect(imagePath, targetW, targetH) {
+        val decoded = withContext(Dispatchers.IO) { decodeClipImage(imagePath, targetW, targetH) }
+        load = decoded?.let { ClipImageLoad.Ready(it.asImageBitmap()) } ?: ClipImageLoad.Failed
+    }
+    when (val state = load) {
+        ClipImageLoad.Loading -> Unit
+        is ClipImageLoad.Ready -> Image(
+            bitmap = state.bitmap,
             contentDescription = "Copied image",
             contentScale = ContentScale.Fit,
-            modifier = modifier,
+            modifier = Modifier.fillMaxSize(),
         )
-    } else {
-        Box(modifier, contentAlignment = Alignment.Center) {
+        ClipImageLoad.Failed -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             // Already faded by the caller, down to WCAG's 4.5:1 at most (OmakeyTheme.fadedLabelOn).
             Text(text = "Image unavailable", color = mutedTextColor)
         }
     }
+}
+
+private sealed interface ClipImageLoad {
+    data object Loading : ClipImageLoad
+    data class Ready(val bitmap: ImageBitmap) : ClipImageLoad
+    data object Failed : ClipImageLoad
+}
+
+/** Halves the decode size while the image still covers [targetW]×[targetH] px (0 = no limit on
+ * that side), so it stays sharp at the cell size. Null on any failure, OOM included. */
+internal fun decodeClipImage(path: String, targetW: Int, targetH: Int): android.graphics.Bitmap? = runCatching {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(path, bounds)
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching null
+    BitmapFactory.decodeFile(path, BitmapFactory.Options().apply {
+        inSampleSize = clipSampleSize(bounds.outWidth, bounds.outHeight, targetW, targetH)
+    })
+}.getOrNull()
+
+internal fun clipSampleSize(width: Int, height: Int, targetW: Int, targetH: Int): Int {
+    if (targetW <= 0 && targetH <= 0) return 1
+    var sample = 1
+    while ((targetW <= 0 || width / (sample * 2) >= targetW) && (targetH <= 0 || height / (sample * 2) >= targetH)) sample *= 2
+    return sample
 }
 
 /** How long the "doesn't take images" note stays up. */

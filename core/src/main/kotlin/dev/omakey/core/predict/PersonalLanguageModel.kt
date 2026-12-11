@@ -76,6 +76,9 @@ class PersonalLanguageModel(private val clock: () -> Long = { System.currentTime
         /** How the user saved it ("iPhone"), or null for no fixed spelling. Carried on every
          * [record] so typing a word never erases the spelling saved for it. */
         val display: String? = null,
+        /** Where it came from ([dev.omakey.core.db.WordSource]), carried so typing a word never
+         * moves it out of "Added by you" or "Saved while typing" on the Learned words screen. */
+        val source: Int = dev.omakey.core.db.WordSource.fromExplicit(explicit),
     )
 
     private val byWord = HashMap<String, Entry>()
@@ -136,6 +139,10 @@ class PersonalLanguageModel(private val clock: () -> Long = { System.currentTime
             explicit = explicit || existing?.explicit == true,
             // A new spelling only from an explicit save; anything else keeps the saved one.
             display = display ?: existing?.display,
+            source = dev.omakey.core.db.WordSource.merged(
+                existing?.source ?: dev.omakey.core.db.WordSource.TYPED,
+                dev.omakey.core.db.WordSource.fromExplicit(explicit),
+            ),
         )
         index(updated)
         recomputeTotal()

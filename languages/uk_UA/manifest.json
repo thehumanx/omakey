@@ -1,0 +1,15 @@
+{
+ "id": "uk_UA",
+ "displayName": "Ukrainian",
+ "nativeName": "Українська",
+ "packVersion": "1.0.0",
+ "packFormat": 1,
+ "minAppVersionCode": 0,
+ "letterLayout": "jcuken_uk",
+ "layouts": [
+  "layouts/jcuken_uk.json"
+ ],
+ "model": "lm.bin",
+ "profile": "profile.json",
+ "license": "CC BY-SA 3.0 (derived in part from FrequencyWords); see sources"
+}

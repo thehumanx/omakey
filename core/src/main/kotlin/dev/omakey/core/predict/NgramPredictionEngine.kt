@@ -152,6 +152,7 @@ class NgramPredictionEngine(
                 locale = locale,
                 // Written back on every use: leaving it out would erase the user's spelling.
                 display = entry.display,
+                source = entry.source,
             ),
         )
     }

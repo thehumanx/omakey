@@ -84,6 +84,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class SettingsActivity : ComponentActivity() {
+    companion object {
+        /** Open at one setting: `key:<SettingKey>` or `page:<SettingsPage>` (long-pressing a Quick
+         * access tile). Anything unknown opens Settings as usual. */
+        const val EXTRA_OPEN = "dev.omakey.app.settings.OPEN"
+    }
+
     // Requested only in direct response to the user flipping "Automatic update checks" on (see
     // UpdateCheckRow) — Android 13+ ties POST_NOTIFICATIONS to an explicit runtime prompt, and
     // firing it unprompted at Activity launch (before the user has expressed any intent around
@@ -126,12 +132,13 @@ class SettingsActivity : ComponentActivity() {
         val database = OmakeyDatabase.getInstance(applicationContext)
         val wordDao = database.wordDao()
         val clipboardPreferences = ClipboardPreferences(applicationContext)
+        val blockedWordsPreferences = dev.omakey.core.predict.BlockedWordsPreferences(applicationContext)
         val localePreferences = dev.omakey.core.locale.LocalePreferences(applicationContext)
         val languagePacks = dev.omakey.app.languages.LanguagePacks.get(applicationContext)
         val clipboardDao = database.clipboardDao()
         // Same store the IME uses, so "clear history" removes the image files too rather than
         // leaving them orphaned — the exact failure the trim path used to have.
-        val clipboardHistory = ClipboardHistoryStore(applicationContext, clipboardDao)
+        val clipboardHistory = ClipboardHistoryStore(applicationContext, clipboardDao) { clipboardPreferences.settings.value.retention }
         // Idempotent (see UpdateWorkScheduler's own doc) — also scheduled from the IME service,
         // this covers the case where Settings is opened before the keyboard has ever been enabled.
         if (dev.omakey.app.BuildConfig.SELF_UPDATE && updatePreferences.settings.value.autoCheckEnabled) {
@@ -141,6 +148,8 @@ class SettingsActivity : ComponentActivity() {
             OmakeySettingsTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = dev.omakey.app.design.Omakey.colors.ground) {
                     SettingsScreen(
+                        // Only on a fresh start: after rotation the saved page already holds it.
+                        openOnStart = if (savedInstanceState == null) settingsTarget(intent?.getStringExtra(EXTRA_OPEN)) else null,
                         themeRepository = themeRepository,
                         customThemePreferences = customThemePreferences,
                         accessibilityPreferences = accessibilityPreferences,
@@ -156,6 +165,7 @@ class SettingsActivity : ComponentActivity() {
                         updatePreferences = updatePreferences,
                         wordDao = wordDao,
                         clipboardPreferences = clipboardPreferences,
+                        blockedWordsPreferences = blockedWordsPreferences,
                         clipboardDao = clipboardDao,
                         clipboardHistory = clipboardHistory,
                         localePreferences = localePreferences,
@@ -197,6 +207,7 @@ internal fun OmakeySettingsTheme(content: @Composable () -> Unit) = dev.omakey.a
 
 @Composable
 private fun SettingsScreen(
+    openOnStart: SettingsTarget?,
     themeRepository: ThemeRepository,
     customThemePreferences: CustomThemePreferences,
     accessibilityPreferences: AccessibilityPreferences,
@@ -212,6 +223,7 @@ private fun SettingsScreen(
     updatePreferences: dev.omakey.core.update.UpdatePreferences,
     wordDao: WordDao,
     clipboardPreferences: ClipboardPreferences,
+    blockedWordsPreferences: dev.omakey.core.predict.BlockedWordsPreferences,
     clipboardDao: dev.omakey.core.db.ClipboardDao,
     clipboardHistory: ClipboardHistoryStore,
     localePreferences: dev.omakey.core.locale.LocalePreferences,
@@ -222,6 +234,8 @@ private fun SettingsScreen(
     onAutoUpdateCheckToggled: (Boolean) -> Unit,
 ) {
     val currentTheme by themeRepository.currentTheme.collectAsState()
+    // For Learned words' Add word: the languages a new word can go to.
+    val localeSettings by localePreferences.settings.collectAsState()
     val useSystemAccent by themeRepository.useSystemAccent.collectAsState()
     val layoutMode by themeRepository.layoutMode.collectAsState()
     // The raw stored theme (above) is what ThemePicker highlights as "selected" — this resolved
@@ -242,6 +256,8 @@ private fun SettingsScreen(
     val autocorrectSettings by autocorrectPreferences.settings.collectAsState()
     var showTestOverlay by remember { mutableStateOf(false) }
     var showLearnedWordsOverlay by remember { mutableStateOf(false) }
+    var showAppRules by remember { mutableStateOf(false) }
+    var showTypingStats by remember { mutableStateOf(false) }
     var showClipboardHistoryOverlay by remember { mutableStateOf(false) }
     var showWhatsNew by remember { mutableStateOf(false) }
     var showSizePositionOverlay by remember { mutableStateOf(false) }
@@ -281,6 +297,19 @@ private fun SettingsScreen(
         nav = nav.back() ?: SettingsNav()
     }
     androidx.activity.compose.BackHandler(enabled = nav.back() != null) { back() }
+    // Opened at one setting (a long-pressed Quick access tile): its page, and the row flashed as a
+    // search result's is.
+    androidx.compose.runtime.LaunchedEffect(openOnStart) {
+        when (openOnStart) {
+            is SettingsTarget.Key -> {
+                nav = SettingsNav().openResult(openOnStart.key)
+                highlight = openOnStart.key
+                highlightToken++
+            }
+            is SettingsTarget.Page -> nav = SettingsNav().openPage(openOnStart.page)
+            null -> Unit
+        }
+    }
 
     Box(Modifier.fillMaxSize()) {
         androidx.compose.runtime.CompositionLocalProvider(LocalSettingHighlight provides highlight) {
@@ -353,6 +382,8 @@ private fun SettingsScreen(
                                     edgePadding = layoutSettings.edgePadding,
                                     showSecondarySymbols = layoutSettings.secondarySymbolsShown,
                                     fleksySymbols = layoutSettings.fleksySymbols,
+                                    numberRow = layoutSettings.numberRow,
+                                    keyTextSizePercent = layoutSettings.keyTextSizePercent,
                                     interactive = true,
                                     tapPreviewStyle = layoutSettings.tapPreviewStyle,
                                     feedback = feedback,
@@ -383,9 +414,11 @@ private fun SettingsScreen(
                             }
                         }
                         SettingsSectionKey.KEYS -> {
+                            NumberRowToggle(layoutSettings, layoutPreferences)
                             AppearanceLayoutToggles(layoutSettings, layoutPreferences)
                             CapitalizationToggleSection(layoutSettings, layoutPreferences)
                             SecondarySymbolsToggle(layoutSettings, layoutPreferences)
+                            KeyTextSizePicker(layoutSettings, layoutPreferences)
                             TapPreviewStylePicker(layoutSettings, layoutPreferences)
                         }
                         SettingsSectionKey.FONT -> FontPicker(fontPreferences, currentFontId)
@@ -398,7 +431,7 @@ private fun SettingsScreen(
                             EdgePaddingToggle(layoutSettings, layoutPreferences)
                             SplitDuplicateKeysToggle(layoutSettings, layoutPreferences)
                         }
-                        SettingsSectionKey.SUGGESTION_BAR -> BarPagesPage(topStripPreferences)
+                        SettingsSectionKey.SUGGESTION_BAR -> BarPagesPage(topStripPreferences, layoutSettings.numberRow)
                         SettingsSectionKey.QUICK_ACCESS -> QuickAccessTilesPage()
                         SettingsSectionKey.BUTTONS -> {
                             EmojiSlotKeyRow(layoutSettings, layoutPreferences)
@@ -414,13 +447,17 @@ private fun SettingsScreen(
                         SettingsSectionKey.CORRECTIONS -> {
                             AutocorrectToggle(autocorrectSettings, autocorrectPreferences)
                             NextWordPredictionToggle(predictionPreferences)
+                            SentenceEmojiToggle(predictionPreferences)
                         }
                         SettingsSectionKey.PUNCTUATION -> {
                             AutoCapitalizeToggle(autocorrectSettings, autocorrectPreferences)
                             DoubleTapSpaceForPeriodToggle(autocorrectSettings, autocorrectPreferences)
                             AutoSpaceAfterPunctuationToggle(autocorrectSettings, autocorrectPreferences)
+                            SmartPunctuationToggle(autocorrectSettings, autocorrectPreferences)
                         }
                         SettingsSectionKey.GESTURES -> GestureSettingsSection(gesturePreferences)
+                        SettingsSectionKey.STATS -> TypingStatsRow(onOpen = { showTypingStats = true })
+                        SettingsSectionKey.PER_APP -> AppsSection(onOpenRules = { showAppRules = true })
                         SettingsSectionKey.LEARNING -> {
                             ImplicitLearningToggle(incognitoPreferences)
                             ClickableSettingRow(
@@ -436,6 +473,13 @@ private fun SettingsScreen(
                                 description = "Pin, remove or clear what you copied.",
                                 onClick = { showClipboardHistoryOverlay = true },
                             )
+                        }
+                        SettingsSectionKey.BACKUP -> {
+                            val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+                            val backupManager = remember {
+                                dev.omakey.app.backup.BackupManager(appContext, OmakeyDatabase.getInstance(appContext), languagePacks, localePreferences)
+                            }
+                            BackupSection(backupManager)
                         }
                         SettingsSectionKey.WHAT_LEAVES -> SettingBlock {
                             SettingDescription(stringResource(R.string.privacy_notice))
@@ -484,8 +528,23 @@ private fun SettingsScreen(
         LearnedWordsOverlay(
             wordDao = wordDao,
             profileOf = { id -> languagePacks.registry[id]?.profile ?: dev.omakey.core.locale.LanguageProfile.English },
+            blockedWordsPreferences = blockedWordsPreferences,
+            languages = localeSettings.let { locales ->
+                (listOf(locales.activeId) + locales.enabledIds).distinct().map { id -> id to (languagePacks.registry[id]?.displayName ?: id) }
+            },
             onClose = { showLearnedWordsOverlay = false },
         )
+    }
+    dev.omakey.app.design.PushedPage(showAppRules) {
+        AppRulesOverlay(
+            languages = localeSettings.let { locales ->
+                (listOf(locales.activeId) + locales.enabledIds).distinct().map { id -> id to (languagePacks.registry[id]?.displayName ?: id) }
+            },
+            onClose = { showAppRules = false },
+        )
+    }
+    dev.omakey.app.design.PushedPage(showTypingStats) {
+        TypingStatsOverlay(onClose = { showTypingStats = false })
     }
     dev.omakey.app.design.PushedPage(showWhatsNew) {
         WhatsNewOverlay(releases = releases, onClose = { showWhatsNew = false })
@@ -792,4 +851,21 @@ private fun TryItButton(onClick: () -> Unit) {
 internal fun openSnippets(context: android.content.Context) {
     val options = android.app.ActivityOptions.makeCustomAnimation(context, R.anim.page_in_right, R.anim.page_out_left)
     context.startActivity(Intent(context, SnippetsActivity::class.java), options.toBundle())
+}
+
+/** Where [SettingsActivity.EXTRA_OPEN] opens Settings. */
+internal sealed interface SettingsTarget {
+    data class Key(val key: SettingKey) : SettingsTarget
+    data class Page(val page: SettingsPage) : SettingsTarget
+}
+
+/** `key:<SettingKey>` or `page:<SettingsPage>`; null for anything else (the extra comes from any
+ * app, since Settings is exported). */
+internal fun settingsTarget(value: String?): SettingsTarget? {
+    val (kind, name) = value?.split(':', limit = 2)?.takeIf { it.size == 2 } ?: return null
+    return when (kind) {
+        "key" -> SettingKey.entries.firstOrNull { it.name == name }?.let(SettingsTarget::Key)
+        "page" -> SettingsPage.entries.firstOrNull { it.name == name }?.let(SettingsTarget::Page)
+        else -> null
+    }
 }

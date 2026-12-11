@@ -407,6 +407,51 @@ def russian_probes(model: dict) -> None:
         raise ValidationError("unigram probabilities are not frequency-ordered")
 
 
+def german_probes(model: dict) -> None:
+    common_checks(
+        model,
+        contexts=["ich", "das", "nicht", "und", "ist"],
+        required=["ich", "nicht", "und", "das", "danke", "bitte", "für", "über", "müssen", "schön", "heute",
+                  "straße", "größer", "tschüss", "morgen"],
+        # Umlauts typed out ("ue" for ü): must be absent, or umlaut restoration can never fire.
+        misspellings=["ueber", "muessen", "schoen", "tschuess", "groesser"],
+    )
+    expect_top(model, "vielen", "dank", 3)
+    if model["unigram"]["ich"] <= model["unigram"]["tschüss"]:
+        raise ValidationError("unigram probabilities are not frequency-ordered")
+
+
+def polish_probes(model: dict) -> None:
+    common_checks(
+        model,
+        contexts=["nie", "to", "jest", "się", "w"],
+        required=["nie", "jest", "się", "że", "dziękuję", "proszę", "cześć", "już", "może", "też", "będzie",
+                  "dzień", "dobry", "człowiek"],
+        # Diacritics left off, as people type in a hurry: must be absent so they get restored.
+        misspellings=["dziekuje", "prosze", "juz", "moze", "bedzie", "czlowiek"],
+    )
+    expect_top(model, "dzień", "dobry", 3)
+    if model["unigram"]["nie"] <= model["unigram"]["człowiek"]:
+        raise ValidationError("unigram probabilities are not frequency-ordered")
+
+
+def ukrainian_probes(model: dict) -> None:
+    common_checks(
+        model,
+        contexts=["я", "не", "що", "це", "в"],
+        required=["я", "не", "що", "це", "привіт", "дякую", "будь", "ласка", "добре", "сьогодні", "її", "є",
+                  "м'ясо", "здоров'я"],
+        # Russian spellings typed on a Ukrainian keyboard: the dictionary gate must keep them out.
+        misspellings=["спасибо", "сегодня", "хорошо", "пожалуйста"],
+    )
+    # "доброго ранку" (good morning), not "добрий день": in Tatoeba's Ukrainian "добрий день" is
+    # rare (8 sentences, 2026-12-11) and "добрий" mostly precedes people ("добрий учитель"),
+    # while "доброго ранку" appears 29 times. The probe tests the pair the data actually teaches.
+    expect_top(model, "доброго", "ранку", 5)
+    if model["unigram"]["не"] <= model["unigram"]["сьогодні"]:
+        raise ValidationError("unigram probabilities are not frequency-ordered")
+
+
 def devanagari_well_formed(word: str) -> bool:
     """Whether [word] is written the way Devanagari is written: it starts with a consonant or an
     independent vowel, and every dependent sign follows what it belongs to. The same rule as the
@@ -576,6 +621,70 @@ LANGS = {
             {"name": "Russian spelling dictionary, Alexander I. Lebedev (via wooorm/dictionaries)",
              "url": "https://github.com/wooorm/dictionaries", "license": "BSD-style (see source)"},
             {"name": "FrequencyWords ru (OpenSubtitles 2018)", "url": "https://github.com/hermitdave/FrequencyWords",
+             "license": "CC BY-SA 3.0"},
+        ],
+    ),
+    "de_DE": Lang(
+        code="de_DE",
+        name="German",
+        letters="abcdefghijklmnopqrstuvwxyzäöüß",
+        # German compounds and inflection: a 150k list leaves out everyday forms, as for Russian.
+        vocab=200_000,
+        tatoeba="https://downloads.tatoeba.org/exports/per_language/deu/deu_sentences.tsv.bz2",
+        hunspell=(
+            "https://raw.githubusercontent.com/wooorm/dictionaries/main/dictionaries/de/index.dic",
+            "https://raw.githubusercontent.com/wooorm/dictionaries/main/dictionaries/de/index.aff",
+        ),
+        frequency_list="https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/de/de_full.txt",
+        probes=german_probes,
+        sources=[
+            {"name": "Tatoeba German sentences", "url": "https://tatoeba.org", "license": "CC BY 2.0 FR"},
+            {"name": "German Hunspell dictionary, igerman98 (via wooorm/dictionaries)",
+             "url": "https://github.com/wooorm/dictionaries", "license": "GPL-2.0 OR GPL-3.0"},
+            {"name": "FrequencyWords de (OpenSubtitles 2018)", "url": "https://github.com/hermitdave/FrequencyWords",
+             "license": "CC BY-SA 3.0"},
+        ],
+    ),
+    "pl_PL": Lang(
+        code="pl_PL",
+        name="Polish",
+        letters="abcdefghijklmnopqrstuvwxyząćęłńóśźż",
+        # Seven cases and rich verb forms: the same reason Russian keeps 200k.
+        vocab=200_000,
+        tatoeba="https://downloads.tatoeba.org/exports/per_language/pol/pol_sentences.tsv.bz2",
+        hunspell=(
+            "https://raw.githubusercontent.com/wooorm/dictionaries/main/dictionaries/pl/index.dic",
+            "https://raw.githubusercontent.com/wooorm/dictionaries/main/dictionaries/pl/index.aff",
+        ),
+        frequency_list="https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/pl/pl_full.txt",
+        probes=polish_probes,
+        sources=[
+            {"name": "Tatoeba Polish sentences", "url": "https://tatoeba.org", "license": "CC BY 2.0 FR"},
+            {"name": "Polish Hunspell dictionary, Polish Native Lang Project (via wooorm/dictionaries)",
+             "url": "https://github.com/wooorm/dictionaries", "license": "GPL-3.0 OR LGPL-3.0 OR MPL-2.0"},
+            {"name": "FrequencyWords pl (OpenSubtitles 2018)", "url": "https://github.com/hermitdave/FrequencyWords",
+             "license": "CC BY-SA 3.0"},
+        ],
+    ),
+    "uk_UA": Lang(
+        code="uk_UA",
+        name="Ukrainian",
+        letters="абвгґдеєжзиіїйклмнопрстуфхцчшщьюя",
+        # The apostrophe is part of the spelling: м'ясо, здоров'я.
+        apostrophes=True,
+        vocab=200_000,
+        tatoeba="https://downloads.tatoeba.org/exports/per_language/ukr/ukr_sentences.tsv.bz2",
+        hunspell=(
+            "https://raw.githubusercontent.com/wooorm/dictionaries/main/dictionaries/uk/index.dic",
+            "https://raw.githubusercontent.com/wooorm/dictionaries/main/dictionaries/uk/index.aff",
+        ),
+        frequency_list="https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/uk/uk_full.txt",
+        probes=ukrainian_probes,
+        sources=[
+            {"name": "Tatoeba Ukrainian sentences", "url": "https://tatoeba.org", "license": "CC BY 2.0 FR"},
+            {"name": "Ukrainian Hunspell dictionary (via wooorm/dictionaries)",
+             "url": "https://github.com/wooorm/dictionaries", "license": "GPL-3.0"},
+            {"name": "FrequencyWords uk (OpenSubtitles 2018)", "url": "https://github.com/hermitdave/FrequencyWords",
              "license": "CC BY-SA 3.0"},
         ],
     ),

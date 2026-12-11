@@ -8,6 +8,11 @@ Inputs are Unicode's own files, downloaded by hand so a build never reaches the 
     curl -sSfL -o emoji-test.txt https://unicode.org/Public/emoji/latest/emoji-test.txt
     python3 -I scripts/build_emoji_keywords.py annotations_en.xml derived_en.xml emoji-test.txt
 
+For a language pack (research 5.3), the same with that language's CLDR files and --out, then list
+the file as `emojiKeywords` in the pack's manifest.json (the app searches it alongside English):
+
+    python3 -I scripts/build_emoji_keywords.py annotations_de.xml derived_de.xml emoji-test.txt --out languages/de_DE/emoji_keywords.tsv
+
 One line per emoji, in emoji-test.txt order (the order Unicode lists them, which is also the
 order the panel's categories follow): `emoji<TAB>name<TAB>keyword|keyword|...`.
 
@@ -64,7 +69,7 @@ def emoji_in_order(path):
         yield emoji
 
 
-def main(annotations, derived, emoji_test):
+def main(annotations, derived, emoji_test, out=OUT, min_rows=1800):
     table = load_annotations(annotations, derived)
     rows, missing = [], []
     for emoji in emoji_in_order(emoji_test):
@@ -82,16 +87,25 @@ def main(annotations, derived, emoji_test):
         rows.append(f"{emoji}\t{name}\t{'|'.join(keywords)}")
     # Refuse a thin table: a wrong input file would otherwise ship an emoji search that finds
     # almost nothing, and nothing else would notice.
-    if len(rows) < 1800:
+    if len(rows) < min_rows:
         sys.exit(f"only {len(rows)} emoji annotated; check the input files")
     if missing:
         print(f"no CLDR annotation, left out: {' '.join(missing)}", file=sys.stderr)
     header = "# Emoji names and keywords from Unicode CLDR. © Unicode, Inc. Unicode License v3: https://www.unicode.org/license.txt\n"
-    OUT.write_text(header + "\n".join(rows) + "\n", encoding="utf-8")
-    print(f"wrote {len(rows)} emoji to {OUT}")
+    out.write_text(header + "\n".join(rows) + "\n", encoding="utf-8")
+    print(f"wrote {len(rows)} emoji to {out}")
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 4:
+    args = sys.argv[1:]
+    out = OUT
+    if "--out" in args:
+        i = args.index("--out")
+        if i + 1 >= len(args):
+            sys.exit(__doc__)
+        out = Path(args[i + 1])
+        del args[i:i + 2]
+    if len(args) != 3:
         sys.exit(__doc__)
-    main(*sys.argv[1:])
+    # Another language's CLDR covers fewer emoji than English's; still refuse a near-empty file.
+    main(*args, out=out, min_rows=1800 if out == OUT else 1000)

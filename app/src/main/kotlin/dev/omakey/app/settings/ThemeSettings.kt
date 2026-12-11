@@ -534,6 +534,10 @@ internal fun ThemePreviewMock(
     /** Whether the letters' long-press symbols follow the Fleksy symbols page — see
      * `LayoutSettings.fleksySymbols`; matters only when [showSecondarySymbols] draws them. */
     fleksySymbols: Boolean = true,
+    /** `LayoutSettings.numberRow`: 1–0 on top, as the keyboard draws it. */
+    numberRow: Boolean = false,
+    /** `LayoutSettings.keyTextSizePercent`. */
+    keyTextSizePercent: Int = dev.omakey.core.layout.KeyTextSize.DEFAULT,
     // The keys behave like the real keyboard's, so a setting can be felt before it is used: a held
     // key lights up (or rises, with Lift), its pop-up shows in the chosen style, Shift steps
     // through off → shift → caps lock and a letter drops a one-shot shift, a swipe left plays the
@@ -675,15 +679,20 @@ internal fun ThemePreviewMock(
                         }
                 },
         ) {
-        val previewLayout = remember(fleksySymbols) {
+        val previewLayout = remember(fleksySymbols, numberRow) {
             KeyboardLocale.Default.letterLayout.let {
                 if (fleksySymbols) {
                     it.withSymbolsPage(dev.omakey.core.layout.Layouts.ClassicSymbols1, dev.omakey.core.layout.Layouts.Symbols1)
                 } else {
                     it
                 }
-            }
+            }.let { dev.omakey.core.layout.NumberRow.apply(it, numberRow, dev.omakey.core.locale.LanguageProfile.WESTERN_DIGITS) }
         }
+        // Rows come and go with the number row; a dropped row's bounds would still catch touches.
+        androidx.compose.runtime.DisposableEffect(previewLayout) { keyBounds.clear(); onDispose { } }
+        androidx.compose.runtime.CompositionLocalProvider(
+            dev.omakey.app.keyboard.ui.LocalKeyTextScale provides dev.omakey.core.layout.KeyTextSize.scale(keyTextSizePercent),
+        ) {
         previewLayout.rows.forEachIndexed { rowIndex, row ->
             dev.omakey.app.keyboard.ui.KeyRowView(
                 rowKeys = row.keys,
@@ -697,7 +706,7 @@ internal fun ThemePreviewMock(
                 // Matches KeyGrid's own homeRowIndex for QwertyEnUS (see KeyboardRoot.kt) — the
                 // ASDFGHJKL row (index 1), not the ZXCVBNM/shift row (real bug, fixed: this
                 // preview had it one row too low).
-                isHomeRow = rowIndex == KeyboardLocale.Default.letterLayout.homeRow,
+                isHomeRow = rowIndex == previewLayout.homeRow,
                 homeRowTinted = homeRowTinted,
                 onKeyTap = {},
                 ancestorCoordinates = if (interactive) ancestor else noOpAncestor,
@@ -711,6 +720,7 @@ internal fun ThemePreviewMock(
                 shimmerProgress = shimmerProgress.value,
                 liftPressedKey = tapPreviewStyle == dev.omakey.core.layout.TapPreviewStyle.LIFT,
             )
+        }
         }
         }
         if (interactive && tapPreviewStyle.showsBubble) {

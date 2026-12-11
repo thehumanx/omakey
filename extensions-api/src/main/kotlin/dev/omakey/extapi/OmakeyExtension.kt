@@ -87,6 +87,13 @@ interface ExtensionContext {
      */
     fun withSkinTone(emoji: String): String
 
+    /** [emoji] in each skin tone (default first), for a hold-to-pick row; empty when it takes
+     * none. Defaults to none, so an extension host that doesn't support it shows no picker. */
+    fun skinToneChoices(emoji: String): List<String> = emptyList()
+
+    /** The user picked [toned] from [skinToneChoices]: use that tone for this emoji from now on. */
+    fun rememberSkinTone(toned: String) {}
+
     fun requestPanelClose()
 }
 
@@ -110,6 +117,11 @@ interface ExtensionHost {
     /** Feedback for a backspace the panel handles. [repeat] counts held repeats (1, 2, …), which
      * get lighter and quieter so a hold never builds into a buzz. */
     fun backspaceFeedback(repeat: Int = 0) = keyFeedback()
+
+    /** How long a held backspace waits before repeating, and the time between repeats after
+     * that, in milliseconds — the user's own settings, so a panel's backspace matches the keys'. */
+    val backspaceRepeatDelayMs: Long get() = 400L
+    val backspaceRepeatIntervalMs: Long get() = 60L
 
     /** Feedback for a panel closing. Call it instead of [keyFeedback] right before [close], so a
      * close is one sound, not a tap and a close. */

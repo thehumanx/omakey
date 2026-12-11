@@ -35,7 +35,7 @@ class SnippetRepository(
      * couldn't be sealed, in which case nothing is written. A secret never keeps a [shortcut]:
      * codes are offered in the suggestion bar, which a secret must never be.
      */
-    suspend fun save(id: Long?, name: String, text: String, secret: Boolean, shortcut: String? = null): Boolean = writes.withLock {
+    suspend fun save(id: Long?, name: String, text: String, secret: Boolean, shortcut: String? = null, expandOnSpace: Boolean = false): Boolean = writes.withLock {
         val sealed = if (secret) cipher.encrypt(text) ?: return@withLock false else null
         val now = clock()
         val existing = id?.let { dao.findById(it) }
@@ -46,6 +46,7 @@ class SnippetRepository(
             secretCipher = sealed?.bytes,
             secretIv = sealed?.iv,
             shortcut = if (secret) null else shortcut?.trim()?.ifEmpty { null },
+            expandOnSpace = !secret && expandOnSpace && !shortcut.isNullOrBlank(),
             position = existing?.position ?: dao.all().size,
             createdAt = existing?.createdAt ?: now,
             updatedAt = now,
@@ -73,6 +74,7 @@ class SnippetRepository(
                     secretCipher = null,
                     secretIv = null,
                     shortcut = e.shortcut,
+                    expandOnSpace = e.expandOnSpace && e.shortcut != null,
                     position = start + i,
                     createdAt = now,
                     updatedAt = now,
@@ -119,6 +121,7 @@ class SnippetRepository(
             secret = secretCipher != null,
             position = position,
             shortcut = if (secretCipher != null) null else shortcut,
+            expandOnSpace = secretCipher == null && shortcut != null && expandOnSpace,
         )
 
     private companion object {

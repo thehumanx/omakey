@@ -3,6 +3,7 @@ package dev.omakey.app.keyboard.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
@@ -258,6 +259,8 @@ private data class QuickTile(
     val toggle: Boolean = true,
     /** What a cycling tile is on now (Theme: "Aurora"; Light / dark: "Dark"), under its name. */
     val detail: String? = null,
+    /** Long-press: the tile's own setting in Settings, if it has one. */
+    val onLongClick: (() -> Unit)? = null,
     val onClick: () -> Unit,
 )
 
@@ -292,6 +295,8 @@ internal fun QuickAccessPanel(
     /** Which screen class (wide or narrow) the Split tile's choice is remembered for. */
     screenWidthDp: Int,
     onOpenSettings: () -> Unit,
+    /** Opens Settings at one setting (`key:…` / `page:…`, see quickTileSetting). */
+    onOpenSetting: (String) -> Unit = {},
 ) {
     val isGrid = layoutMode == dev.omakey.core.theme.LayoutMode.GRID
     // Which tiles, in what order: the user's choice (Settings → Quick access).
@@ -362,7 +367,17 @@ internal fun QuickAccessPanel(
             feedback.play(dev.omakey.core.feedback.FeedbackEvent.PANEL_OPEN); viewModel.selectExtension("builtin.emoji")
         }
     }
-    val tiles = chosen.shown.mapNotNull(::tileFor)
+    // Long-press any tile with a setting behind it to go straight there.
+    val tiles = chosen.shown.mapNotNull { id ->
+        tileFor(id)?.let { tile ->
+            val target = dev.omakey.app.keyboard.quickTileSetting(id) ?: return@let tile
+            tile.copy(onLongClick = {
+                feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION)
+                viewModel.closeQuickAccess()
+                onOpenSetting(target)
+            })
+        }
+    }
 
     TilePanel(
         title = "Quick access",
@@ -393,16 +408,23 @@ internal fun LanguagePickerPanel(
     feedback: KeyboardFeedback,
     heightDp: Int,
     onOpenSettings: () -> Unit,
+    onOpenSetting: (String) -> Unit = {},
 ) {
+    // Long-press a language or layout: its settings, in Languages.
+    val toLanguages = {
+        feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION)
+        viewModel.closeLanguagePicker()
+        onOpenSetting("key:LANGUAGES")
+    }
     val languageTiles = languages.map { language ->
-        QuickTile(language.nativeName, PhosphorGlobe, language.id == activeLanguageId, badge = dev.omakey.core.locale.flagEmoji(language.id) ?: language.id.substringBefore('_').take(2).uppercase()) {
+        QuickTile(language.nativeName, PhosphorGlobe, language.id == activeLanguageId, badge = dev.omakey.core.locale.flagEmoji(language.id) ?: language.id.substringBefore('_').take(2).uppercase(), onLongClick = toLanguages) {
             feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION); viewModel.selectLanguage(language.id)
         }
     }
     // The active language's layouts, when it has a choice — French AZERTY/QWERTY, Nepali
     // Romanized/Devanagari — so switching layout doesn't mean a trip to Settings.
     val layoutTiles = languages.firstOrNull { it.id == activeLanguageId }?.layouts.orEmpty().map { (id, name) ->
-        QuickTile(name, PhosphorKeyboard, id == activeLayoutId) {
+        QuickTile(name, PhosphorKeyboard, id == activeLayoutId, onLongClick = toLanguages) {
             feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION); viewModel.chooseLayout(id)
         }
     }
@@ -422,6 +444,7 @@ internal fun LanguagePickerPanel(
 }
 
 /** A back arrow and title over a 4-column grid of [tiles] — quick access and the language picker. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class) // combinedClickable with an interactionSource
 @Composable
 private fun TilePanel(
     title: String,
@@ -501,9 +524,11 @@ private fun TilePanel(
                         .let { m ->
                             if (isGridMode) m.border(theme.gridBorderWidth.toDp(), theme.gridBorderColor.toComposeColor()) else m
                         }
-                        .clickable(
+                        .combinedClickable(
                             interactionSource = interactionSource,
                             indication = null,
+                            onLongClickLabel = if (tile.onLongClick != null) "Open its settings" else null,
+                            onLongClick = tile.onLongClick,
                             onClick = tile.onClick,
                         )
                         .semantics {

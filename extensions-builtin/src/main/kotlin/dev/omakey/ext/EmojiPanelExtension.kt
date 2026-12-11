@@ -10,6 +10,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -88,6 +89,7 @@ class EmojiPanelExtension : OmakeyExtension {
         extensionContext = null
     }
 
+    @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
     @Composable
     override fun PanelContent(host: ExtensionHost) {
         val recentsRepository = extensionContext?.emojiRecents
@@ -119,6 +121,8 @@ class EmojiPanelExtension : OmakeyExtension {
         // grid-mode screen uses, not a locally-derived alpha tint.
         val gridBorderColor = theme.gridBorderColor.toComposeColor()
         var dragAccumX by remember { mutableStateOf(0f) }
+        // The emoji held for a skin-tone pick (research 5.1), shown as a row over the grid.
+        var toneChoices by remember { mutableStateOf<List<String>>(emptyList()) }
 
         Column(Modifier.fillMaxSize()) {
             // Looks like a search box, but is a button: tapping it hands over to the keyboard's
@@ -218,11 +222,16 @@ class EmojiPanelExtension : OmakeyExtension {
                     // unicode emoji glyph — reusing the emoji grid's fixed 8-column layout wraps
                     // them mid-string. Adaptive columns + a smaller font let each kaomoji claim
                     // only the width it actually needs.
+                    // Only what this phone's font can draw (EmojiSupport): newer emoji would show
+                    // as empty boxes. Kaomoji are plain text and always draw.
+                    val shown = remember(animatedCategory) {
+                        if (isEmoticons) animatedCategory.emoji else dev.omakey.core.emoji.EmojiSupport.drawable(animatedCategory.emoji)
+                    }
                     LazyVerticalGrid(
                         columns = if (isEmoticons) GridCells.Adaptive(72.dp) else GridCells.Fixed(8),
                         modifier = Modifier.fillMaxSize(),
                     ) {
-                        items(animatedCategory.emoji) { rawEmoji ->
+                        items(shown) { rawEmoji ->
                             // Toned for display as well as insertion, so the grid shows what
                             // tapping it will actually produce. Recents are stored toned too (they
                             // come straight from what was inserted), and withSkinTone strips any
@@ -243,9 +252,14 @@ class EmojiPanelExtension : OmakeyExtension {
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(if (isEmoticons) 48.dp else 44.dp)
-                                    .clickable(
+                                    .combinedClickable(
                                         interactionSource = interactionSource,
                                         indication = null,
+                                        // Hold an emoji that takes a skin tone to pick one for it.
+                                        onLongClickLabel = "Pick skin tone",
+                                        onLongClick = extensionContext?.skinToneChoices(rawEmoji)?.takeIf { it.isNotEmpty() }?.let { choices ->
+                                            { host.typingFeedback(); toneChoices = choices }
+                                        },
                                     ) {
                                         host.typingFeedback()
                                         host.insertText(emoji)
@@ -280,6 +294,39 @@ class EmojiPanelExtension : OmakeyExtension {
                                     maxLines = 1,
                                     textAlign = TextAlign.Center,
                                 )
+                            }
+                        }
+                    }
+                }
+                if (toneChoices.isNotEmpty()) {
+                    // The held emoji in every tone; picking one types it and keeps that tone for
+                    // this emoji. Tapping outside the row cancels. Solid floatSurface behind it: a
+                    // see-through scrim shows a crafted theme's painting through the emoji.
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .background(theme.floatSurface.toComposeColor())
+                            .clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { toneChoices = emptyList() },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Row(
+                            Modifier
+                                .background(theme.keyBackground.toComposeColor(), androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                                .padding(6.dp),
+                        ) {
+                            toneChoices.forEach { toned ->
+                                Box(
+                                    Modifier
+                                        .size(48.dp)
+                                        .clickable {
+                                            host.typingFeedback()
+                                            host.insertText(toned)
+                                            extensionContext?.rememberSkinTone(toned)
+                                            recentsRepository?.recordUse(toned)
+                                            toneChoices = emptyList()
+                                        },
+                                    contentAlignment = Alignment.Center,
+                                ) { Text(toned, fontSize = 28.sp) }
                             }
                         }
                     }
@@ -421,7 +468,7 @@ class EmojiPanelExtension : OmakeyExtension {
                     // keyboard's own backspace key (KeyRowView in KeyboardRoot.kt) — this used to
                     // be a plain "⌫" glyph, visually inconsistent with the rest of the keyboard.
                     // Deletes on touch down and repeats while held, with the same timing as the main
-                    // backspace (KeyGrid): 400 ms before repeating, then every 60 ms until the
+                    // backspace (KeyGrid): the user's hold time before repeating, then their repeat speed until the
                     // finger lifts or there is nothing left to delete.
                     var isPressed by remember { androidx.compose.runtime.mutableStateOf(false) }
                     val repeatScope = androidx.compose.runtime.rememberCoroutineScope()
@@ -439,12 +486,12 @@ class EmojiPanelExtension : OmakeyExtension {
                                     host.backspaceFeedback()
                                     var more = host.deleteBackward()
                                     val repeat = repeatScope.launch {
-                                        delay(BACKSPACE_REPEAT_DELAY_MS)
+                                        delay(host.backspaceRepeatDelayMs)
                                         var repeats = 0
                                         while (more) {
                                             host.backspaceFeedback(repeat = ++repeats)
                                             more = host.deleteBackward()
-                                            delay(BACKSPACE_REPEAT_INTERVAL_MS)
+                                            delay(host.backspaceRepeatIntervalMs)
                                         }
                                     }
                                     waitForUpOrCancellation()
@@ -488,8 +535,6 @@ class EmojiPanelExtension : OmakeyExtension {
         const val SEARCH_BOX_HEIGHT_DP = 40
         /** The search box's fill: a faint tint of the panel's label colour, like the open tab. */
         const val SEARCH_BOX_ALPHA = 0.10f
-        const val BACKSPACE_REPEAT_DELAY_MS = 400L
-        const val BACKSPACE_REPEAT_INTERVAL_MS = 60L
     }
 }
 

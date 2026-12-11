@@ -17,7 +17,12 @@ import kotlinx.coroutines.flow.StateFlow
  * same one the OS emoji picker uses for this, because it is unambiguous at swatch size and its tone
  * covers most of the glyph — a face would show mostly features, not skin.
  */
-enum class EmojiSkinTone(val id: String, val label: String, val modifier: String?) {
+/** Something that tones an emoji: one [EmojiSkinTone], or [SkinTones] with per-emoji choices. */
+fun interface SkinToner {
+    fun apply(emoji: String): String
+}
+
+enum class EmojiSkinTone(val id: String, val label: String, val modifier: String?) : SkinToner {
     DEFAULT("default", "Default", null),
     LIGHT("light", "Light", "🏻"),
     MEDIUM_LIGHT("medium_light", "Medium light", "🏼"),
@@ -35,7 +40,7 @@ enum class EmojiSkinTone(val id: String, val label: String, val modifier: String
      * (already carrying whatever tone was in force when it was used) replaces rather than appends —
      * appending would produce a sequence no font has a glyph for, which renders as two boxes.
      */
-    fun apply(emoji: String): String {
+    override fun apply(emoji: String): String {
         val base = stripModifiers(emoji)
         if (modifier == null || !supportsSkinTone(base)) return base
         // The modifier attaches to the first code point. For a ZWJ sequence ("👍" is one code point
@@ -121,6 +126,35 @@ enum class EmojiSkinTone(val id: String, val label: String, val modifier: String
     }
 }
 
+/**
+ * The tone for each emoji (research 5.1): one the user picked for that emoji by holding it in the
+ * panel, else the keyboard-wide [default]. Keyed by the emoji without any tone.
+ */
+data class SkinTones(
+    val default: EmojiSkinTone = EmojiSkinTone.DEFAULT,
+    val perEmoji: Map<String, EmojiSkinTone> = emptyMap(),
+) : SkinToner {
+    fun toneFor(emoji: String): EmojiSkinTone = perEmoji[EmojiSkinTone.stripModifiers(emoji)] ?: default
+
+    override fun apply(emoji: String): String = toneFor(emoji).apply(emoji)
+
+    /** [emoji] in every tone, default (yellow) first; empty when it takes no tone. */
+    fun choices(emoji: String): List<String> =
+        if (EmojiSkinTone.supportsSkinTone(emoji)) EmojiSkinTone.ALL.map { it.apply(emoji) } else emptyList()
+
+    companion object {
+        /** Stored as "👍=medium;✋=dark": emoji never contain '=' or ';'. */
+        fun decode(text: String?): Map<String, EmojiSkinTone> =
+            text.orEmpty().split(';').mapNotNull { pair ->
+                val (emoji, id) = pair.split('=', limit = 2).takeIf { it.size == 2 } ?: return@mapNotNull null
+                val tone = EmojiSkinTone.entries.firstOrNull { it.id == id } ?: return@mapNotNull null
+                emoji.takeIf { EmojiSkinTone.supportsSkinTone(it) }?.let { it to tone }
+            }.toMap()
+
+        fun encode(map: Map<String, EmojiSkinTone>): String = map.entries.joinToString(";") { "${it.key}=${it.value.id}" }
+    }
+}
+
 /** Persists the chosen skin tone. Same SharedPreferences + cross-instance-sync pattern as the other
  * `*Preferences` classes — the Settings Activity and the IME service each hold their own instance,
  * and the registered listener is what keeps an already-open keyboard in sync with a change made
@@ -128,15 +162,34 @@ enum class EmojiSkinTone(val id: String, val label: String, val modifier: String
 class EmojiSkinTonePreferences(context: Context) {
     private val store = PreferenceStore(context, PREFS_NAME, ::load)
     val skinTone: StateFlow<EmojiSkinTone> = store.settings
+    private val perEmojiStore = PreferenceStore(context, PREFS_NAME) { SkinTones.decode(it.getString(KEY_PER_EMOJI, null)) }
 
-    fun setSkinTone(tone: EmojiSkinTone) = store.edit { putString(KEY_SKIN_TONE, tone.id) }
+    /** The keyboard-wide tone with each emoji's own choice on top. */
+    val tones: SkinTones get() = SkinTones(skinTone.value, perEmojiStore.settings.value)
 
-    fun close() = store.close()
+    /** Changing the keyboard-wide tone clears per-emoji choices: "everything in this tone" is
+     * what picking it in Settings means. */
+    fun setSkinTone(tone: EmojiSkinTone) = store.edit { putString(KEY_SKIN_TONE, tone.id); remove(KEY_PER_EMOJI) }
+
+    /** Remembers [toned]'s tone for its emoji (held in the panel and picked). */
+    fun rememberToneOf(toned: String) {
+        val base = EmojiSkinTone.stripModifiers(toned)
+        if (!EmojiSkinTone.supportsSkinTone(base)) return
+        val tone = EmojiSkinTone.ALL.firstOrNull { it.modifier != null && toned.contains(it.modifier) } ?: EmojiSkinTone.DEFAULT
+        val next = perEmojiStore.settings.value.toMutableMap().apply { if (tone == skinTone.value) remove(base) else put(base, tone) }
+        perEmojiStore.edit { putString(KEY_PER_EMOJI, SkinTones.encode(next)) }
+    }
+
+    fun close() {
+        store.close()
+        perEmojiStore.close()
+    }
 
     private fun load(prefs: SharedPreferences) = EmojiSkinTone.fromId(prefs.getString(KEY_SKIN_TONE, null))
 
     private companion object {
         const val PREFS_NAME = "omakey_emoji_prefs"
         const val KEY_SKIN_TONE = "skin_tone"
+        const val KEY_PER_EMOJI = "per_emoji_tones"
     }
 }

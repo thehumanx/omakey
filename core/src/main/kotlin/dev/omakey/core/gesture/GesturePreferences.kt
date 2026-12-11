@@ -23,11 +23,25 @@ data class GestureSettings(
      * previous) with two or more languages, and the suggestion bar's language button goes away.
      * See [SpacebarLanguageSwipe] and `SuggestionBarButtons`. */
     val swipeSpacebarForLanguage: Boolean = false,
+    /** How long a key is held before it counts as held: accents and symbols, caps lock on Shift,
+     * the spacebar trackpad, Backspace starting to repeat, and a swipe left held to keep deleting.
+     * Longer helps anyone whose taps linger (tremor, a slow thumb); shorter suits fast hands. */
+    val longPressDelayMs: Int = DEFAULT_LONG_PRESS_MS,
+    /** Time between deletes while Backspace is held, after [longPressDelayMs]. Lower is faster. */
+    val backspaceRepeatMs: Int = DEFAULT_BACKSPACE_REPEAT_MS,
 ) {
     companion object {
         const val DEFAULT_SENSITIVITY = 1.0f
         const val MIN_SENSITIVITY = 0.5f
         const val MAX_SENSITIVITY = 1.8f
+
+        const val DEFAULT_LONG_PRESS_MS = 400
+        const val MIN_LONG_PRESS_MS = 200
+        const val MAX_LONG_PRESS_MS = 900
+
+        const val DEFAULT_BACKSPACE_REPEAT_MS = 60
+        const val MIN_BACKSPACE_REPEAT_MS = 25
+        const val MAX_BACKSPACE_REPEAT_MS = 150
     }
 }
 
@@ -52,6 +66,14 @@ class GesturePreferences(context: Context) {
 
     fun setSwipeSpacebarForLanguage(enabled: Boolean) = update { it.copy(swipeSpacebarForLanguage = enabled) }
 
+    fun setLongPressDelayMs(value: Int) = update {
+        it.copy(longPressDelayMs = value.coerceIn(GestureSettings.MIN_LONG_PRESS_MS, GestureSettings.MAX_LONG_PRESS_MS))
+    }
+
+    fun setBackspaceRepeatMs(value: Int) = update {
+        it.copy(backspaceRepeatMs = value.coerceIn(GestureSettings.MIN_BACKSPACE_REPEAT_MS, GestureSettings.MAX_BACKSPACE_REPEAT_MS))
+    }
+
     private fun update(transform: (GestureSettings) -> GestureSettings) {
         val next = transform(store.settings.value)
         store.edit {
@@ -60,6 +82,8 @@ class GesturePreferences(context: Context) {
             putBoolean(KEY_SWIPE_RIGHT_FOR_SPACE, next.swipeRightForSpace)
             putBoolean(KEY_SWIPE_LEFT_SPACE_OWN_STEP, next.swipeLeftSpaceIsOwnStep)
             putBoolean(KEY_SWIPE_SPACEBAR_LANGUAGE, next.swipeSpacebarForLanguage)
+            putInt(KEY_LONG_PRESS_MS, next.longPressDelayMs)
+            putInt(KEY_BACKSPACE_REPEAT_MS, next.backspaceRepeatMs)
         }
     }
 
@@ -71,12 +95,18 @@ class GesturePreferences(context: Context) {
         swipeRightForSpace = prefs.getBoolean(KEY_SWIPE_RIGHT_FOR_SPACE, true),
         swipeLeftSpaceIsOwnStep = prefs.getBoolean(KEY_SWIPE_LEFT_SPACE_OWN_STEP, false),
         swipeSpacebarForLanguage = prefs.getBoolean(KEY_SWIPE_SPACEBAR_LANGUAGE, false),
+        longPressDelayMs = prefs.getInt(KEY_LONG_PRESS_MS, GestureSettings.DEFAULT_LONG_PRESS_MS)
+            .coerceIn(GestureSettings.MIN_LONG_PRESS_MS, GestureSettings.MAX_LONG_PRESS_MS),
+        backspaceRepeatMs = prefs.getInt(KEY_BACKSPACE_REPEAT_MS, GestureSettings.DEFAULT_BACKSPACE_REPEAT_MS)
+            .coerceIn(GestureSettings.MIN_BACKSPACE_REPEAT_MS, GestureSettings.MAX_BACKSPACE_REPEAT_MS),
     )
 
     internal companion object {
         const val PREFS_NAME = "omakey_gesture_prefs"
         const val KEY_SENSITIVITY = "swipe_sensitivity"
         const val KEY_SHOW_POPUP = "show_key_popup"
+        const val KEY_LONG_PRESS_MS = "long_press_ms"
+        const val KEY_BACKSPACE_REPEAT_MS = "backspace_repeat_ms"
         const val KEY_SWIPE_RIGHT_FOR_SPACE = "swipe_right_for_space"
         const val KEY_SWIPE_LEFT_SPACE_OWN_STEP = "swipe_left_space_is_own_step"
         const val KEY_SWIPE_SPACEBAR_LANGUAGE = "swipe_spacebar_for_language"

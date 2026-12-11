@@ -1,0 +1,35 @@
+package dev.omakey.core.pack
+
+import dev.omakey.core.layout.LayoutRepository
+import kotlinx.serialization.json.Json
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/** Every pack's hand-written sources (`languages/<id>/`) parse the way the app reads them, before a
+ * model is ever built: the manifest, its layouts, and the profile. */
+class PackSourcesTest {
+    private val json = Json { ignoreUnknownKeys = true }
+
+    private val packs: List<File> by lazy {
+        var dir: File? = File("").absoluteFile
+        while (dir != null && !File(dir, "languages").isDirectory) dir = dir.parentFile
+        File(dir ?: error("languages/ not found"), "languages").listFiles()!!.filter { File(it, "manifest.json").isFile }
+    }
+
+    @Test
+    fun `every pack's manifest, layouts and profile load`() {
+        assertTrue(packs.map { it.name }.containsAll(listOf("de_DE", "pl_PL", "uk_UA")))
+        for (pack in packs) {
+            val manifest = json.decodeFromString(PackManifest.serializer(), File(pack, "manifest.json").readText())
+            assertEquals(pack.name, manifest.id)
+            val ids = manifest.layouts.map { LayoutRepository.parse(File(pack, it).readText()).id }
+            assertTrue("${pack.name}: letter layout", manifest.letterLayout in ids)
+            val profile = json.decodeFromString(ProfileSpec.serializer(), File(pack, manifest.profile).readText()).toProfile()
+            // Every emoji word is one word as the keyboard sees it, or it could never be looked up.
+            val spec = json.decodeFromString(ProfileSpec.serializer(), File(pack, manifest.profile).readText())
+            for (word in spec.emojiWords.keys) assertTrue("${pack.name}: $word", profile.isWord(word))
+        }
+    }
+}

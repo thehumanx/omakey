@@ -1,5 +1,6 @@
 package dev.omakey.app.settings
 
+import kotlin.math.roundToInt
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.background
@@ -45,6 +46,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.sp
@@ -279,6 +281,27 @@ internal fun AutoSpaceAfterPunctuationToggle(settings: AutocorrectSettings, auto
 }
 
 @Composable
+internal fun SmartPunctuationToggle(settings: AutocorrectSettings, autocorrectPreferences: AutocorrectPreferences) {
+    SettingToggle(
+        key = SettingKey.SMART_PUNCTUATION,
+        description = "Curly “quotes”, and two hyphens make a dash (—). Not in web, email or password fields.",
+        checked = settings.smartPunctuation,
+        onCheckedChange = autocorrectPreferences::setSmartPunctuation,
+    )
+}
+
+@Composable
+internal fun SentenceEmojiToggle(predictionPreferences: PredictionPreferences) {
+    val settings by predictionPreferences.settings.collectAsState()
+    SettingToggle(
+        key = SettingKey.SENTENCE_EMOJI,
+        description = "After a space, suggest emoji for what you've written so far, not only the last word.",
+        checked = settings.sentenceEmojiEnabled,
+        onCheckedChange = predictionPreferences::setSentenceEmojiEnabled,
+    )
+}
+
+@Composable
 internal fun NextWordPredictionToggle(predictionPreferences: PredictionPreferences) {
     val settings by predictionPreferences.settings.collectAsState()
     SettingToggle(
@@ -302,6 +325,87 @@ internal fun ImplicitLearningToggle(incognitoPreferences: IncognitoPreferences) 
 
 /** The enlarged-character bubble above a tapped key. Distinct from `GestureSettings.showKeyPopup`,
  * the long-press accent popup, which is in Gestures. */
+/** Privacy → Your typing: one row into the Typing statistics page, its total on the row. */
+@Composable
+internal fun TypingStatsRow(onOpen: () -> Unit) {
+    val context = LocalContext.current
+    val prefs = remember { dev.omakey.core.stats.TypingStatsPreferences(context.applicationContext) }
+    androidx.compose.runtime.DisposableEffect(prefs) { onDispose { prefs.close() } }
+    val stats by prefs.stats.collectAsState()
+    ClickableSettingRow(
+        key = SettingKey.TYPING_STATS,
+        description = when {
+            !stats.enabled -> "Off"
+            stats.sinceMs == 0L -> "Nothing counted yet"
+            else -> "${java.text.NumberFormat.getIntegerInstance().format(stats.words)} words since ${shortDate(stats.sinceMs)}"
+        },
+        onClick = onOpen,
+    )
+}
+
+internal fun shortDate(ms: Long): String =
+    java.text.SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(java.util.Locale.getDefault(), "d MMM"), java.util.Locale.getDefault())
+        .format(java.util.Date(ms))
+
+/** Privacy → Apps: App rules (a page) and the per-app language memory (one switch, no list). */
+@Composable
+internal fun AppsSection(onOpenRules: () -> Unit) {
+    val context = LocalContext.current
+    val prefs = remember { dev.omakey.core.apps.PerAppPreferences(context.applicationContext) }
+    androidx.compose.runtime.DisposableEffect(prefs) { onDispose { prefs.close() } }
+    val settings by prefs.settings.collectAsState()
+    val rules = settings.rules
+    ClickableSettingRow(
+        key = SettingKey.APP_RULES,
+        description = when (rules.size) {
+            0 -> "Turn off autocorrect or learning in one app"
+            1 -> "1 app"
+            else -> "${rules.size} apps"
+        },
+        onClick = onOpenRules,
+    )
+    SettingToggle(
+        key = SettingKey.PER_APP_LANGUAGE,
+        description = "Each app opens in the language you last used there",
+        checked = settings.rememberLanguage,
+        onCheckedChange = prefs::setRememberLanguage,
+    )
+    // Only while there is something to forget. An action, so no chevron; it asks first.
+    var confirmForget by remember { mutableStateOf(false) }
+    val remembered = settings.rememberedCount
+    if (settings.rememberLanguage && remembered > 0) {
+        dev.omakey.app.design.SettingsRowLayout(
+            title = "Forget remembered languages",
+            description = if (remembered == 1) "1 app" else "$remembered apps",
+            horizontalPadding = 0.dp,
+            modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) { confirmForget = true },
+        )
+    }
+    if (confirmForget) {
+        dev.omakey.app.design.ConfirmSheet(
+            title = "Forget remembered languages?",
+            message = "Apps open in the keyboard's current language until you switch in them again. Languages set in App rules stay.",
+            confirmLabel = "Forget",
+            onConfirm = { prefs.forgetRememberedLanguages(); confirmForget = false },
+            onDismiss = { confirmForget = false },
+        )
+    }
+}
+
+/** Key text size (research 9.1): fixed steps, see [dev.omakey.core.layout.KeyTextSize]. */
+@Composable
+internal fun KeyTextSizePicker(settings: LayoutSettings, layoutPreferences: LayoutPreferences) {
+    val labels = mapOf(85 to "Small", 100 to "Default", 115 to "Large", 130 to "Larger")
+    SettingBlock(rememberSettingHighlight(SettingKey.KEY_TEXT_SIZE)) {
+        SettingText(SettingKey.KEY_TEXT_SIZE.title, "How big the letters on the keys are. The preview above shows it.")
+        Segmented(
+            dev.omakey.core.layout.KeyTextSize.STEPS.map { it to labels.getValue(it) },
+            settings.keyTextSizePercent,
+            layoutPreferences::setKeyTextSize,
+        )
+    }
+}
+
 @Composable
 internal fun TapPreviewStylePicker(settings: LayoutSettings, layoutPreferences: LayoutPreferences) {
     val options = listOf(
@@ -328,9 +432,9 @@ internal fun TapPreviewStylePicker(settings: LayoutSettings, layoutPreferences: 
  * page shown can't be turned off — see [dev.omakey.app.keyboard.TopStripSettings].
  */
 @Composable
-internal fun BarPagesPage(topStripPreferences: dev.omakey.app.keyboard.TopStripTabPreferences) {
+internal fun BarPagesPage(topStripPreferences: dev.omakey.app.keyboard.TopStripTabPreferences, numberRow: Boolean) {
     val settings by topStripPreferences.settings.collectAsState()
-    val pages = settings.pages
+    val pages = settings.pages(numberRow)
     val context = LocalContext.current
     val lastOne = pages.size == 1
 
@@ -345,7 +449,7 @@ internal fun BarPagesPage(topStripPreferences: dev.omakey.app.keyboard.TopStripT
                 trailing = RowTrailing.Switch(suggestionsShown),
                 modifier = rememberSettingHighlight(SettingKey.BAR_SUGGESTIONS).toggleable(
                     value = suggestionsShown, role = Role.Switch,
-                    onValueChange = { topStripPreferences.setPageShown(dev.omakey.app.keyboard.TopStripTab.SUGGESTIONS, it) },
+                    onValueChange = { topStripPreferences.setPageShown(dev.omakey.app.keyboard.TopStripTab.SUGGESTIONS, it, numberRow) },
                 ),
             )
             Box(Modifier.padding(start = 54.dp)) {
@@ -369,18 +473,22 @@ internal fun BarPagesPage(topStripPreferences: dev.omakey.app.keyboard.TopStripT
                 onMove = { from, to -> topStripPreferences.movePage(movable[from], to - from) },
             ) { page, _ ->
                 val key = barPageKey(page)
-                val shown = page in pages
+                // Under the number row the Numbers page is off whatever its switch says: shown
+                // greyed with its own setting, which comes back when the row is turned off.
+                val overridden = numberRow && page == dev.omakey.app.keyboard.TopStripTab.NUMBERS
+                val shown = if (overridden) page !in settings.hidden else page in pages
                 Row(
                     rememberSettingHighlight(key).fillMaxWidth().toggleable(
-                        value = shown, role = Role.Switch,
-                        onValueChange = { topStripPreferences.setPageShown(page, it) },
-                    ).padding(start = 4.dp),
+                        value = shown, role = Role.Switch, enabled = !overridden,
+                        onValueChange = { topStripPreferences.setPageShown(page, it, numberRow) },
+                    ).padding(start = 4.dp).then(if (overridden) Modifier.alpha(0.45f) else Modifier),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(OmakeyIcons.Grip, contentDescription = null, tint = Omakey.colors.subtle, modifier = Modifier.size(18.dp))
                     SettingsRowLayout(
                         title = key.title,
                         description = when {
+                            overridden -> "Off while the number row is on (Keys → Number row)."
                             shown && lastOne -> "One page stays on."
                             page == dev.omakey.app.keyboard.TopStripTab.SNIPPETS -> null
                             else -> null
@@ -538,6 +646,17 @@ internal fun CapitalizationToggleSection(settings: LayoutSettings, layoutPrefere
     )
 }
 
+/** The number row ([dev.omakey.core.layout.NumberRow]). While on, the bar's Numbers page is off. */
+@Composable
+internal fun NumberRowToggle(settings: LayoutSettings, layoutPreferences: LayoutPreferences) {
+    SettingToggle(
+        key = SettingKey.NUMBER_ROW,
+        description = "1 to 0 above the letters. Makes the keyboard one row taller.",
+        checked = settings.numberRow,
+        onCheckedChange = layoutPreferences::setNumberRow,
+    )
+}
+
 @Composable
 internal fun SecondarySymbolsToggle(settings: LayoutSettings, layoutPreferences: LayoutPreferences) {
     SettingToggle(
@@ -669,6 +788,28 @@ internal fun GestureSettingsSection(gesturePreferences: GesturePreferences) {
         low = "Short",
         high = "Long",
         modifier = rememberSettingHighlight(SettingKey.SWIPE_DISTANCE),
+    )
+    SliderSetting(
+        title = SettingKey.HOLD_TIME.title,
+        description = "How long to hold a key for accents, caps lock, the spacebar trackpad and repeat delete.",
+        value = settings.longPressDelayMs.toFloat(),
+        onValueChange = { gesturePreferences.setLongPressDelayMs(it.roundToInt()) },
+        range = GestureSettings.MIN_LONG_PRESS_MS.toFloat()..GestureSettings.MAX_LONG_PRESS_MS.toFloat(),
+        low = "Short",
+        high = "Long",
+        modifier = rememberSettingHighlight(SettingKey.HOLD_TIME),
+    )
+    // Stored as the time between deletes; the slider runs slow to fast, so it's flipped here.
+    val repeatSpan = GestureSettings.MIN_BACKSPACE_REPEAT_MS + GestureSettings.MAX_BACKSPACE_REPEAT_MS
+    SliderSetting(
+        title = SettingKey.BACKSPACE_REPEAT.title,
+        description = "How fast a held Backspace keeps deleting.",
+        value = (repeatSpan - settings.backspaceRepeatMs).toFloat(),
+        onValueChange = { gesturePreferences.setBackspaceRepeatMs(repeatSpan - it.roundToInt()) },
+        range = GestureSettings.MIN_BACKSPACE_REPEAT_MS.toFloat()..GestureSettings.MAX_BACKSPACE_REPEAT_MS.toFloat(),
+        low = "Slow",
+        high = "Fast",
+        modifier = rememberSettingHighlight(SettingKey.BACKSPACE_REPEAT),
     )
     SettingToggle(
         key = SettingKey.LONG_PRESS_SPECIAL,

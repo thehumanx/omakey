@@ -28,6 +28,10 @@ interface LocaleController {
      */
     fun onFieldStarted(hintLanguages: List<String>)
 
+    /** The app the next field belongs to, before [onFieldStarted], so a language can be
+     * remembered per app (research 6.5). Optional: a controller without that does nothing. */
+    fun onAppStarted(packageName: String?) = Unit
+
     /** Makes [layoutId] [localeId]'s letter layout, remembered for next time. No-op by default. */
     fun chooseLayout(localeId: String, layoutId: String) = Unit
 
@@ -80,6 +84,15 @@ interface LocaleController {
         switchTo(previousLanguage.id)
     }
 }
+
+/**
+ * How many places the globe key, the spacebar swipe and the language tile step through: every
+ * layout of every enabled language ([KeyboardLocale.letterLayoutChoices], already without the ones
+ * switched off), and one for a language with a single layout. Two or more means there is something
+ * to switch, which one language with Dvorak turned on is too. Counting languages alone hid every
+ * switcher from it.
+ */
+fun List<KeyboardLocale>.switchTargets(): Int = sumOf { maxOf(1, it.letterLayoutChoices.size) }
 
 /** One language, never switching — the default where no real controller is supplied. */
 class FixedLocaleController(locale: KeyboardLocale = KeyboardLocale.Default) : LocaleController {

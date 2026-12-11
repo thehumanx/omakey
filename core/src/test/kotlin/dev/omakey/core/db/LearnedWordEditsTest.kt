@@ -68,4 +68,25 @@ class LearnedWordEditsTest {
         dao.setDisplay("en_US", "bibek", null)
         assertNull(dao.findExact("en_US", "bibek")!!.display)
     }
+    @Test
+    fun `an added word is saved like a swipe-up save`() {
+        val row = LearnedWordEdits.added(null, LearnedWordEdits.Edit("bibek", "Bibek"), "en_US", now = 42L)
+        assertEquals("bibek", row.word)
+        assertEquals("Bibek", row.display)
+        assertEquals("en_US", row.locale)
+        assertEquals(true, row.explicit)
+        assertEquals(true, row.isUserAdded)
+        assertEquals(42L, row.lastUsedTimestamp)
+        assertEquals((dev.omakey.core.predict.PersonalLanguageModel.EXPLICIT_SAVE_WEIGHT * WordEntity.COUNT_SCALE).toInt(), row.frequency)
+    }
+
+    @Test
+    fun `adding a word already learned from typing makes it a saved word and keeps its count`() {
+        val typed = WordEntity("rohan", frequency = 300, isUserAdded = true, lastUsedTimestamp = 1L, explicit = false, locale = "en_US")
+        val row = LearnedWordEdits.added(typed, LearnedWordEdits.Edit("rohan", "Rohan"), "en_US", now = 9L)
+        assertEquals(true, row.explicit)
+        assertEquals("Rohan", row.display)
+        assertEquals(9L, row.lastUsedTimestamp)
+        assertEquals(300 + (dev.omakey.core.predict.PersonalLanguageModel.EXPLICIT_SAVE_WEIGHT * WordEntity.COUNT_SCALE).toInt(), row.frequency)
+    }
 }

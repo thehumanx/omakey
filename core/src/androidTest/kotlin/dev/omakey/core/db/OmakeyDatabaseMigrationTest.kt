@@ -116,7 +116,9 @@ class OmakeyDatabaseMigrationTest {
     @Test
     fun fresh_install_opens_at_current_version() {
         withMigratedDatabase { db ->
-            assertEquals(6, db.openHelper.readableDatabase.version)
+            // The last migration's end, not a number written here: a literal went stale at v7 and
+            // failed on every run after, unnoticed because this suite only runs on a device.
+            assertEquals(OmakeyDatabase.MIGRATIONS.maxOf { it.endVersion }, db.openHelper.readableDatabase.version)
             assertNotNull(runBlocking { db.wordDao().allUserAdded(WordEntity.DEFAULT_LOCALE) })
         }
     }
@@ -204,6 +206,96 @@ class OmakeyDatabaseMigrationTest {
                 )
                 assertEquals("bibek@example.com", db.snippetDao().findById(id)!!.text)
             }
+        }
+    }
+
+    /**
+     * 7→8 adds `source`. A saved (explicit) word becomes SAVED and a typed one TYPED, every other
+     * field untouched; snippets and clipboard survive.
+     */
+    @Test
+    fun migration_7_to_8_tags_each_word_with_where_it_came_from() {
+        createV7Database {
+            it.execSQL(
+                "INSERT INTO words (word, frequency, isUserAdded, lastUsedTimestamp, explicit, locale, display) VALUES " +
+                    "('iphone', 700, 1, 1000, 1, 'en_US', 'iPhone'), ('lol', 150, 1, 2000, 0, 'en_US', NULL)",
+            )
+            it.execSQL(
+                "INSERT INTO snippets (name, text, secretCipher, secretIv, shortcut, position, createdAt, updatedAt) VALUES " +
+                    "('Email', 'a@b.c', NULL, NULL, NULL, 0, 1, 1)",
+            )
+        }
+        withMigratedDatabase { db ->
+            runBlocking {
+                assertEquals(
+                    WordEntity("iphone", 700, true, 1000L, explicit = true, locale = "en_US", display = "iPhone", source = WordSource.SAVED),
+                    db.wordDao().findExact("en_US", "iphone"),
+                )
+                assertEquals(
+                    WordEntity("lol", 150, true, 2000L, explicit = false, locale = "en_US", display = null, source = WordSource.TYPED),
+                    db.wordDao().findExact("en_US", "lol"),
+                )
+                assertEquals(listOf("lol", "iphone"), db.wordDao().findAllLearned().map { it.word })
+                assertEquals(listOf("a@b.c"), db.snippetDao().all().map { it.text })
+            }
+        }
+    }
+
+    /** 8→9 adds `snippets.expandOnSpace`, off for every existing snippet; nothing else changes. */
+    @Test
+    fun migration_8_to_9_leaves_existing_snippets_expanding_only_on_tap() {
+        createV8Database {
+            it.execSQL(
+                "INSERT INTO words (word, frequency, isUserAdded, lastUsedTimestamp, explicit, locale, display, source) VALUES " +
+                    "('omw', 300, 1, 1000, 1, 'en_US', NULL, 2)",
+            )
+            it.execSQL(
+                "INSERT INTO snippets (name, text, secretCipher, secretIv, shortcut, position, createdAt, updatedAt) VALUES " +
+                    "('Omw', 'On my way!', NULL, NULL, 'omw', 0, 1, 1)",
+            )
+        }
+        withMigratedDatabase { db ->
+            runBlocking {
+                val snippet = db.snippetDao().all().single()
+                assertEquals("omw", snippet.shortcut)
+                assertEquals(false, snippet.expandOnSpace)
+                assertEquals(WordSource.ADDED, db.wordDao().findExact("en_US", "omw")!!.source)
+            }
+        }
+    }
+
+    /** A v8 database exactly as Room created it — statements from `core/schemas/…/8.json`. */
+    private fun createV8Database(populate: (SQLiteDatabase) -> Unit) {
+        createV7Database { db ->
+            db.execSQL("ALTER TABLE words ADD COLUMN source INTEGER NOT NULL DEFAULT 0")
+            populate(db)
+        }
+        SQLiteDatabase.openDatabase(context.getDatabasePath(DB_NAME).path, null, SQLiteDatabase.OPEN_READWRITE).use { it.version = 8 }
+    }
+
+    /** A v7 database exactly as Room created it — statements from `core/schemas/…/7.json`. */
+    private fun createV7Database(populate: (SQLiteDatabase) -> Unit) {
+        val path = context.getDatabasePath(DB_NAME)
+        path.parentFile?.mkdirs()
+        val db = SQLiteDatabase.openOrCreateDatabase(path, null)
+        db.use {
+            it.execSQL(
+                "CREATE TABLE IF NOT EXISTS `words` (`word` TEXT NOT NULL, `frequency` INTEGER NOT NULL, " +
+                    "`isUserAdded` INTEGER NOT NULL, `lastUsedTimestamp` INTEGER NOT NULL, " +
+                    "`explicit` INTEGER NOT NULL, `locale` TEXT NOT NULL, `display` TEXT, PRIMARY KEY(`locale`, `word`))",
+            )
+            it.execSQL(
+                "CREATE TABLE IF NOT EXISTS `clipboard_history` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`content` TEXT NOT NULL, `timestamp` INTEGER NOT NULL, `pinned` INTEGER NOT NULL, " +
+                    "`contentType` TEXT NOT NULL, `imagePath` TEXT)",
+            )
+            it.execSQL(
+                "CREATE TABLE IF NOT EXISTS `snippets` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`name` TEXT NOT NULL, `text` TEXT, `secretCipher` BLOB, `secretIv` BLOB, `shortcut` TEXT, " +
+                    "`position` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL)",
+            )
+            populate(it)
+            it.version = 7
         }
     }
 

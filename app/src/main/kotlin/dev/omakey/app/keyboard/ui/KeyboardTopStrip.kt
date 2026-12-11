@@ -1,6 +1,7 @@
 package dev.omakey.app.keyboard.ui
 
 import androidx.compose.foundation.background
+import dev.omakey.app.keyboard.switchTargets
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -303,7 +304,7 @@ private fun SuggestionBar(
     gesturesActive: Boolean,
 ) {
     val trailing = dev.omakey.core.layout.SuggestionBarButtons.trailing(
-        languageCount = uiState.languages.size,
+        languageCount = uiState.languages.switchTargets(),
         emojiSlotKey = uiState.layoutSettings.emojiSlotKey,
         swipeSpacebarForLanguage = uiState.gestureSettings.swipeSpacebarForLanguage,
         gesturesActive = gesturesActive,
@@ -346,6 +347,7 @@ private fun SuggestionBar(
                 loading = uiState.suggestionsLoading,
                 firstSuggestionKind = uiState.firstSuggestionKind,
                 activeSuggestionIndex = uiState.activeSuggestionIndex,
+                revertWord = uiState.revertWord,
                 theme = theme,
                 fontFamily = fontFamily,
                 showKeyBackgrounds = showKeyBackgrounds,
@@ -353,6 +355,12 @@ private fun SuggestionBar(
                 onAcceptEmoji = viewModel::onEmojiSuggestionAccepted,
                 snippetOffer = uiState.snippetOffer,
                 onAcceptSnippet = viewModel::acceptSnippetOffer,
+                clipOffer = uiState.clipOffer,
+                onAcceptClip = viewModel::acceptClipOffer,
+                suggestionToBlock = uiState.suggestionToBlock,
+                onLongPressSuggestion = viewModel::onSuggestionLongPress,
+                onConfirmBlock = viewModel::confirmBlockSuggestion,
+                onCancelBlock = viewModel::cancelBlockSuggestion,
             )
         }
         // Which button (if any) goes here is SuggestionBarButtons' rule, shared with the autofill
@@ -430,6 +438,8 @@ private fun StripButton(
 // can render a real extension-bar sample with the exact same chip styling — see that call site's
 // own doc for why a static sample beats trying to host a full KeyboardViewModel/TopStrip in
 // Settings.
+// combinedClickable: the long-press on a suggestion (Never suggest).
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 internal fun SuggestionsTabContent(
     suggestions: List<String>,
@@ -438,6 +448,8 @@ internal fun SuggestionsTabContent(
     loading: Boolean,
     firstSuggestionKind: dev.omakey.app.keyboard.SuggestionKind,
     activeSuggestionIndex: Int,
+    /** See [dev.omakey.app.keyboard.KeyboardUiState.revertWord]. */
+    revertWord: String? = null,
     theme: OmakeyTheme,
     fontFamily: androidx.compose.ui.text.font.FontFamily?,
     showKeyBackgrounds: Boolean,
@@ -446,6 +458,14 @@ internal fun SuggestionsTabContent(
     /** A typed short code's snippet, offered first (see KeyboardViewModel.acceptSnippetOffer). */
     snippetOffer: dev.omakey.app.keyboard.SnippetOffer? = null,
     onAcceptSnippet: () -> Unit = {},
+    /** Text copied a moment ago, offered as a paste chip (see KeyboardViewModel.offerRecentClip). */
+    clipOffer: dev.omakey.app.keyboard.ClipOffer? = null,
+    onAcceptClip: () -> Unit = {},
+    /** A long-pressed suggestion the strip is asking about; see KeyboardViewModel.onSuggestionLongPress. */
+    suggestionToBlock: String? = null,
+    onLongPressSuggestion: (String) -> Unit = {},
+    onConfirmBlock: () -> Unit = {},
+    onCancelBlock: () -> Unit = {},
 ) {
     val isGridMode = dev.omakey.core.theme.LocalKeyboardLayoutMode.current == dev.omakey.core.theme.LayoutMode.GRID
     // -1 means nothing's been cycled yet (via swipe up/down) — treat index 0 as active, same as
@@ -457,7 +477,7 @@ internal fun SuggestionsTabContent(
 
     // Only while there is genuinely nothing to show. A cold start that already has suggestions
     // (because the word was typed after loading finished) must not flash a placeholder over them.
-    if (loading && suggestions.isEmpty() && emojiSuggestions.isEmpty()) {
+    if (loading && suggestions.isEmpty() && emojiSuggestions.isEmpty() && clipOffer == null) {
         Box(
             Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = if (isGridMode) 0.dp else 8.dp),
             contentAlignment = Alignment.CenterStart,
@@ -474,35 +494,84 @@ internal fun SuggestionsTabContent(
         return
     }
 
+    // A suggestion was long-pressed: the strip becomes the question, in place of the words, until
+    // it is answered or the user types on.
+    if (suggestionToBlock != null) {
+        val stripSurface = theme.stripSurface(isGridMode)
+        val ink = theme.labelOn(stripSurface).toComposeColor()
+        val onInk = (if (theme.crafted != null) theme.onInk else stripSurface).toComposeColor()
+        Row(
+            Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = "“$suggestionToBlock”",
+                color = ink,
+                fontFamily = fontFamily,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = "Cancel",
+                color = theme.fadedLabelOn(stripSurface, SUGGESTION_FADED_ALPHA).toComposeColor(),
+                fontFamily = fontFamily,
+                maxLines = 1,
+                modifier = Modifier
+                    .clickable(onClickLabel = "Keep suggesting it") { onCancelBlock() }
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+            )
+            Text(
+                text = "Never suggest",
+                color = onInk,
+                fontFamily = fontFamily,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+                maxLines = 1,
+                modifier = Modifier
+                    .padding(vertical = 6.dp)
+                    .background(ink, androidx.compose.foundation.shape.RoundedCornerShape(if (isGridMode) 0.dp else 10.dp))
+                    .clickable(onClickLabel = "Never suggest $suggestionToBlock") { onConfirmBlock() }
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+            )
+        }
+        return
+    }
+
     // A plain Row with the words sharing the width equally, not a scrolling list: at most three
     // words (SUGGESTION_LIMIT) fit, and fixed slots put each candidate in the same place every time.
     Row(
         Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = if (isGridMode) 0.dp else 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // A short code was typed: its snippet takes the first slot, in the accent colour so it
-        // reads as an action rather than a word. Tapping replaces the code; space never does.
-        if (snippetOffer != null) {
-            // An ink chip: the theme's label colour as the fill, so it reads as an action on any
-            // theme without borrowing the accent (that's for caps lock and the active key).
+        // An ink chip for an action rather than a word: the theme's label colour as the fill, so
+        // it reads as an action on any theme without borrowing the accent (that's for caps lock
+        // and the active key), its content in the strip colour (on a crafted theme: onInk).
+        @Composable
+        fun androidx.compose.foundation.layout.RowScope.ActionChip(
+            icon: androidx.compose.ui.graphics.vector.ImageVector,
+            label: String,
+            clickLabel: String,
+            onClick: () -> Unit,
+        ) {
             val stripSurface = theme.stripSurface(isGridMode)
             val inkFill = theme.labelOn(stripSurface).toComposeColor()
-            // Its content in the strip colour, which is clear on a crafted theme: there, onInk.
             val onInk = (if (theme.crafted != null) theme.onInk else stripSurface).toComposeColor()
             Row(
                 Modifier
                     .weight(1f)
                     .padding(horizontal = 3.dp, vertical = 6.dp)
                     .background(inkFill, androidx.compose.foundation.shape.RoundedCornerShape(if (isGridMode) 0.dp else 10.dp))
-                    .clickable(onClickLabel = "Type snippet") { onAcceptSnippet() }
+                    .clickable(onClickLabel = clickLabel) { onClick() }
                     .padding(horizontal = 8.dp)
                     .fillMaxHeight(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
             ) {
-                Icon(dev.omakey.core.icons.OmakeyIcons.Snippet, contentDescription = null, tint = onInk, modifier = Modifier.size(18.dp))
+                Icon(icon, contentDescription = null, tint = onInk, modifier = Modifier.size(18.dp))
                 Text(
-                    text = snippetOffer.label,
+                    text = label,
                     color = onInk,
                     fontFamily = fontFamily,
                     fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
@@ -511,7 +580,20 @@ internal fun SuggestionsTabContent(
                 )
             }
         }
-        suggestions.take(if (snippetOffer != null) 2 else suggestions.size).forEachIndexed { index, suggestion ->
+        // A short code was typed: its snippet takes the first slot. Tapping replaces the code;
+        // space never does. Otherwise a clip copied a moment ago takes it: tapping pastes it.
+        val offerShown = when {
+            snippetOffer != null -> {
+                ActionChip(dev.omakey.core.icons.OmakeyIcons.Snippet, snippetOffer.label, "Type snippet", onAcceptSnippet)
+                true
+            }
+            clipOffer != null -> {
+                ActionChip(dev.omakey.core.icons.OmakeyIcons.Clipboard, clipOffer.label, "Paste what you copied", onAcceptClip)
+                true
+            }
+            else -> false
+        }
+        suggestions.take(if (offerShown) 2 else suggestions.size).forEachIndexed { index, suggestion ->
             val isActive = index == activeIndex
             // Quoted, same as Gboard/Fleksy's convention for "this slot is a typo fix," not just
             // another word choice — lets the user tell at a glance that swiping/tapping it
@@ -537,11 +619,13 @@ internal fun SuggestionsTabContent(
                 Modifier
                     .weight(1f)
                     .let { m -> if (isGridMode) m.fillMaxHeight() else m.padding(horizontal = 2.dp) }
-                    .clickable(
+                    .combinedClickable(
                         interactionSource = interactionSource,
                         // Grid mode's own solid press-fill (below) already gives clear feedback —
                         // a ripple on top of that reads as a redundant second effect.
                         indication = null,
+                        onLongClickLabel = "Never suggest",
+                        onLongClick = { onLongPressSuggestion(suggestion) },
                     ) { onAccept(suggestion) }
                     .let { m ->
                         // Same grid-cell treatment as KeyRowView: edge-to-edge, square, bordered,
@@ -578,7 +662,12 @@ internal fun SuggestionsTabContent(
             ) {
                 androidx.compose.foundation.layout.Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = if (isCorrection) "“$suggestion”" else suggestion,
+                        // The word as typed, after an autocorrect: an undo arrow says a tap puts it back.
+                        text = when {
+                            isCorrection -> "“$suggestion”"
+                            !isActive && revertWord != null && suggestion.equals(revertWord, ignoreCase = true) -> "↩ $suggestion"
+                            else -> suggestion
+                        },
                         color = itemColor,
                         fontFamily = fontFamily,
                         fontSize = 16.sp,
