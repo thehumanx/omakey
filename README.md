@@ -48,11 +48,7 @@ ever leaves your phone.
 
 ## App Updates / Plans and PSA
 - I've publicly shared this keyboard only on Reddit threads (besides my website) and few kind volunteers have tried and provided feedback on fixes/improvements and features. 
-- **6.3.0** turns holding space into a trackpad that also moves up and down and selects text, adds back up and restore, an optional number row, QWERTZ, AZERTY, Dvorak and Colemak, App rules (no autocorrect in a terminal, always incognito in a banking app), typing statistics, emoji for the whole sentence ("happy birthday" → 🎂), a skin tone per emoji, smart punctuation, and long-press on any Quick access tile to open its setting.
-- **6.2.0** brings 18 designed themes (omanote paintings, gradients and a few for fun), new key sounds including Kalimba, Bubble and Pencil, light and dark as their own choice with a quick-settings tile, suggestions that finish the word you're typing instead of guessing a different one, capitals in suggestions with caps lock on, and a new About page with what's new.
-- **6.1.0** adds emoji search, a peek at the symbols page while you hold a letter, and autocorrect that fixes a digit hit by mistake inside a word ("h3llo"), plus fixes: swipe left deletes ❤️-style emoji whole, recent emoji hold still, the keyboard returns to letters after you send, and one-handed mode matches the normal keyboard.
-- **6.0.1** fixes a crash when opening emoji, deletes emoji in one press, pastes copied images from clipboard history, and lets you try your settings on the keyboard preview in Settings.
-- **6.0.0** is the biggest update yet: a new look, snippets (saved text and passwords a tap away), split and compact keyboards, hold space to select all, and autocorrect that leaves names and slang alone. Earlier: more languages from 5.0.0 (Spanish, French, Portuguese, Nepali, then Italian and Russian), a number pad, password-manager logins, search in Settings, and many rounds of fixes from testers. The full story is in the [changelog](CHANGELOG.md). More to come.
+- **6.3.0** turns holding space into a trackpad that also moves up and down and selects text, adds back up and restore, an optional number row, QWERTZ, AZERTY, Dvorak and Colemak, App rules (no autocorrect in a terminal, always incognito in a banking app), typing statistics, emoji for the whole sentence ("happy birthday" → 🎂), a skin tone per emoji, smart punctuation, long-press on any Quick access tile to open its setting, and German, Polish and Ukrainian downloads. Earlier releases are in the [changelog](CHANGELOG.md).
 - omakey is now live on the **[Google Play Store](https://play.google.com/store/apps/details?id=dev.omakey.app)**. Thanks to everyone who tested it before launch.
 - I am prioritizing more on optimizing the UX and autocorrection/prediction engine as its being written from the scratch.
 - The keyboard is optimized for battery usage as well. Fleksy used to take around 5-10%, while this takes just around 1%.
@@ -228,6 +224,23 @@ only carry the ones you use. Settings → Languages → "Get more languages" lis
 - **Russian** — three keyboards: the standard ЙЦУКЕН, a phonetic one with each letter where the
   English letter that sounds like it sits (я on Q, в on W), and a translit one: type "privet" in
   English letters and get "привет", whichever way you spell it ("horosho" or "khorosho").
+- **German** — QWERTZ with ü, ö and ä on the keyboard, and ß a long-press on s.
+- **Polish** — QWERTY, with each Polish letter a long-press on its base letter: ą on a, ł on l,
+  ż and ź on z, and so on.
+- **Ukrainian** — the standard ЙЦУКЕН keyboard with ї and є, ґ a long-press on г, and the
+  apostrophe in words like "м'ясо" kept as part of the word.
+
+German, Polish and Ukrainian need omakey 6.3.0 or newer.
+
+**Installing a language from a file.** Settings → Languages → "Install from file" installs a
+language pack you already have as a `.zip`, without going through the list. It's there for packs
+you've downloaded yourself or been given, for example to try one before it's in the list, or on a
+phone that's offline. The official packs are the `.zip` files on the
+[packs release](https://github.com/thehumanx/omakey/releases/tag/packs) (`de_DE-1.0.0.zip` is
+German). Download one to your phone, tap "Install from file" and pick it. Packs installed from the
+list are checked against omakey's signed list first; a file can't be, so only install one from
+somewhere you trust. A pack only ever holds a keyboard layout and word data, never code. For
+everyday use, "Get more languages" is simpler, and it shows when a newer version of a pack is out.
 
 With more than one language turned on, a globe button appears at the right of the suggestion bar:
 tap it to step through every language and layout, hold it to pick one. Only use some of a
@@ -445,13 +458,7 @@ Neither sends anything you type, or any other data about you.
 
 omakey is on release 6.3.0: holding space is a trackpad that moves up and down and selects, with
 back up and restore, a number row, more English keyboards, App rules, typing statistics and emoji
-for the whole sentence. 6.2.0 before it brought 18 designed themes, a new sound for every part of
-the keyboard, light and dark as their own choice, and suggestions that finish your word. 6.1.0 added
-emoji search, a peek at the symbols page while you hold a letter, and autocorrect that sees past
-a stray digit. 6.0.0 was the biggest
-update yet: a new look, snippets, split and compact keyboards, holding the spacebar to select all,
-and autocorrect that leaves names and slang alone; 6.0.1 fixed a crash opening emoji and added
-image paste from clipboard history.
+for the whole sentence.
 
 Typing, gestures, autocorrect, prediction, both layout styles, the clipboard manager, and the emoji
 panel are all working today and getting updated regularly — see [CHANGELOG.md](CHANGELOG.md) for the
