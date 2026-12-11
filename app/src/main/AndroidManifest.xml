@@ -22,6 +22,17 @@
     <!-- usesCleartextTraffic: targetSdk 35+ already defaults this to false. Declared explicitly so
          that lowering targetSdk later cannot silently re-enable plaintext HTTP for the single
          network call this app makes (the GitHub release check). -->
+    <!-- Apps with a launcher icon are visible to Settings → App rules → Add app, and to the
+         keyboard reading an app's name. A <queries> intent, not QUERY_ALL_PACKAGES: Play allows it
+         without a declaration, and it adds no permission (the Play manifest stays VIBRATE +
+         INTERNET, AGENTS.md invariant 10). -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
     <application
         android:allowBackup="false"
         android:usesCleartextTraffic="false"

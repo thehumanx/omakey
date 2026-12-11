@@ -3,6 +3,94 @@
 All notable changes to omakey are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/).
 
+## [Unreleased]
+
+## [6.3.0] — 2026-12-11
+
+Hold space for a trackpad that moves up and down and selects, back up and restore, a number row,
+more English keyboards, App rules for single apps, typing statistics, emoji for the whole sentence,
+and long-press any Quick access tile to open its setting.
+
+### Added
+- **The spacebar trackpad moves up and down and selects text.** Hold space as before: sliding up
+  or down changes line, a quick slide goes further, and a second finger down turns moving into
+  selecting. Lift and the selection stays. A line in the middle of the trackpad says all this
+  while you hold. "Select all" stays centred at the top; sliding up below it moves up a line.
+  Everything stays selected only while your finger is on it: slide off and the cursor goes back.
+- **Shift changes the case of selected text**: Title Case, then CAPITALS, then lowercase. One
+  undo puts it back.
+- **Copy, Cut and Paste show up in the bar while text is selected**, and the bar goes back to
+  suggestions afterwards.
+- **What you just copied is offered in the suggestion bar** for a minute and a half, so pasting
+  it into the next app is one tap. Same rules as clipboard history: nothing sensitive, nothing
+  while incognito, never in a password field.
+- **Clipboard history can clean itself up.** Settings → Clipboard → "Keep copied items for": an
+  hour, a day, a week, or always (as before). Pinned items always stay.
+- **Hold a suggestion to never see it again.** Autocorrect won't change a word into it either.
+  Blocked words are listed under Settings → Learned words, one tap to bring each back.
+- **Add a word yourself** in Settings → Learned words, without typing it three times first.
+- **Learned words shows every word, grouped by where it came from**: added by you, saved while
+  typing (swipe up), and learned from typing. Words the keyboard is still learning show
+  "Learning · 1 of 3", and can be removed before they stick. It used to list only words already
+  learned, so it could say none while a backup counted dozens.
+- **Hold time and Backspace speed** in Settings → Gestures.
+- **Back up and restore** to a `.omakey` file (Settings → Privacy): pick what to include
+  (settings, themes, learned words, snippets, clipboard history, languages with their packs) and
+  what to bring back. A heads-up shows exactly what restoring will replace before anything
+  changes. Secret snippets travel by name only.
+- **A number row**, off unless you turn it on (Settings → Keys → Number row): 1 to 0 above the
+  letters, the keyboard one row taller. Hold a digit for its symbol (1 → !, 2 → @ …). On the
+  symbols page the row holds the extra symbols (~ % = { } and more) the bar's Numbers page used
+  to show there, so letters and symbols stay the same height. While it's on, the bar's Numbers
+  page steps aside, and comes back as it was when the row is turned off.
+- **More English keyboards**: QWERTZ, AZERTY, Dvorak, Colemak and Colemak-DH, off until you turn
+  them on under English in Settings → Languages. Then the globe key steps through them like any
+  other layout.
+- **Long-press a Quick access tile to open its setting**: Language → Languages, Theme → Theme,
+  Autocorrect, Clipboard, Split and the rest, each to its own place in Settings. Languages and
+  layouts in the language picker do the same.
+- **Key text size**: Small, Default, Large or Larger (Settings → Keys).
+- **Typing statistics** (Settings → Privacy → Typing statistics), on a page of its own: words
+  typed, autocorrections, suggestions used and the letters they saved you. Counts only, never what you typed; nothing counted while incognito;
+  reset any time, or switch off.
+- **App rules** (Settings → Privacy → App rules): add an app, from the ones you recently typed in
+  or any installed app, and turn autocorrect off there (a terminal), keep it always incognito (a
+  banking app) or give it a fixed language. Nothing is listed until you add it. Add app shows
+  which language each recent app remembered, and "Forget remembered languages" clears them all.
+  Each app also opens in the language you last used there. That's on by default and can be switched off, and a text box
+  that asks for a language still wins.
+- **Smart punctuation**, off unless you turn it on (Settings → Corrections & suggestions →
+  Punctuation): straight double quotes become “curly”, two hyphens make a dash (—), and arrows join
+  up: -> and --> make →, <- makes ←, => makes ⇒. Never in
+  web, email or password boxes. Apostrophes stay straight so "don't" still matches the dictionary.
+- **After an autocorrect, the word you typed shows with ↩** in the suggestion bar: one tap
+  puts it back.
+- **Snippets can expand on space.** Give a snippet a shortcut, turn on "Expand on space", and
+  typing the shortcut and a space swaps in the text, the way iOS text replacement does. One undo
+  brings the shortcut back. Off for every existing snippet.
+- **Emoji from the sentence**: after a space, the bar offers emoji for what you've written so far,
+  not only the last word ("happy birthday to you" → 🎂). Settings → Corrections & suggestions.
+- **Hold an emoji to pick its skin tone**, and that emoji keeps it from then on. Choosing a tone
+  in Settings still sets every emoji at once.
+- **Emoji your phone can't draw are hidden** from the panel, search and suggestions, instead of
+  showing as empty boxes.
+- **Emoji search in your language**, for language packs that include emoji names (packs can now
+  carry them; English search works as before).
+- Language pack sources for **German**, **Polish** and **Ukrainian**. Their downloads come with
+  the next pack release.
+
+### Fixed
+- Sending with a chat app's own Send button from the ?123 page now goes back to the letters in
+  apps that clear the box by restarting it (it already did in apps that just move the cursor).
+- Holding space to move the cursor could jump out of the text box at the start or end of the
+  text, scrolling the page or selecting the page's text instead. The cursor now just stops there.
+- With one language that has more than one keyboard (English with Dvorak, say), there was no way
+  to switch keyboards: no globe key and no spacebar swipe. Both now show whenever there is
+  something to switch to.
+- The README said next-word prediction, auto-capitalize, double-tap for a period and swipe right
+  for space were off by default; they've been on for new installs since 6.0.0 (and autocorrect
+  off). The README now says so.
+
 ## [6.2.0] — 2026-12-04
 
 18 designed themes, a new sound for every part of the keyboard, light and dark as their own

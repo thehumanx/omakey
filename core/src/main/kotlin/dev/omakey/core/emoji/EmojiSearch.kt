@@ -13,7 +13,7 @@ import java.util.Locale
  * word beats a keyword, a whole word beats a prefix); ties keep Unicode's own order, which puts
  * the common faces before rarer look-alikes.
  */
-class EmojiSearch internal constructor(private val entries: List<Entry>) {
+class EmojiSearch internal constructor(internal val entries: List<Entry>) {
 
     internal class Entry(val emoji: String, val name: String, keywords: List<String>) {
         val nameWords: List<String> = words(name)
@@ -61,6 +61,19 @@ class EmojiSearch internal constructor(private val entries: List<Entry>) {
         /** Reads the bundled table. A few milliseconds of parsing — call it off the main thread. */
         fun load(context: Context): EmojiSearch =
             context.assets.open(ASSET).bufferedReader(Charsets.UTF_8).use { parse(it.readText()) }
+
+        /**
+         * The bundled English table plus a language pack's own ([localFile], research 5.3), so
+         * "gato" and "cat" both find 🐱. The pack's rows come first: on a tie, the user's own
+         * language wins. An unreadable pack file leaves English alone.
+         */
+        fun load(context: Context, localFile: String?): EmojiSearch {
+            val english = load(context)
+            val local = localFile?.let { runCatching { parse(java.io.File(it).readText(Charsets.UTF_8)) }.getOrNull() }
+            return if (local == null) english else merged(local, english)
+        }
+
+        internal fun merged(first: EmojiSearch, second: EmojiSearch) = EmojiSearch(first.entries + second.entries)
 
         internal fun parse(text: String): EmojiSearch = EmojiSearch(
             text.lineSequence()

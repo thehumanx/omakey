@@ -27,9 +27,11 @@ fun KeyboardLayout.withLanguageKeyInsteadOfEmoji(): KeyboardLayout = copy(
 )
 
 /** The layout's own name if it has one; otherwise "AZERTY", "QWERTY" — named by its first six
- * letters, the way keyboards are. Shown wherever the user picks between a language's layouts. */
+ * letters, the way keyboards are. Shown wherever the user picks between a language's layouts.
+ * Counted from the first row with a letter, so a layout shown with the number row on top is still
+ * "QWERTY", not "123456". */
 fun shortName(layout: KeyboardLayout): String =
-    layout.displayName ?: layout.rows.firstOrNull()?.keys.orEmpty()
+    layout.displayName ?: layout.rows.firstOrNull { row -> row.keys.any { it.keyType == KeyType.CHARACTER && it.label.any(Char::isLetter) } }?.keys.orEmpty()
         .filter { it.keyType == KeyType.CHARACTER }
         .take(6)
         .joinToString("") { it.label }

@@ -372,15 +372,72 @@ class TextEditor(
         return separator
     }
 
+    /**
+     * Moves the cursor one step with an arrow key, or with [select] extends the selection, but only
+     * when the field will use the key ([CaretStep]): an unused arrow moves focus out of the field,
+     * scrolls the page or selects the page's text. [headAfterAnchor] says which end of a selection
+     * moves (see [CaretStep.around]). Returns whether the key was sent.
+     */
+    fun stepCaret(keyCode: Int, select: Boolean, headAfterAnchor: Boolean): Boolean {
+        val connection = ic ?: return false
+        val selected = connection.getSelectedText(0)?.toString().orEmpty()
+        // Without Shift, left/right on a selection collapse it, which every field handles.
+        if (!select && selected.isNotEmpty() &&
+            (keyCode == KeyEvent.KEYCODE_DPAD_LEFT || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT)
+        ) {
+            sendKeyEvent(keyCode)
+            return true
+        }
+        val before = connection.getTextBeforeCursor(MAX_CURSOR_CONTEXT_CHARS, 0)?.toString().orEmpty()
+        val after = connection.getTextAfterCursor(MAX_CURSOR_CONTEXT_CHARS, 0)?.toString().orEmpty()
+        val (headBefore, headAfter) = CaretStep.around(before, if (select) selected else "", after, headAfterAnchor)
+        if (!CaretStep.allowed(keyCode, headBefore, headAfter)) return false
+        if (select) sendShiftedKeyEvent(keyCode) else sendKeyEvent(keyCode)
+        return true
+    }
+
     fun sendKeyEvent(keyCode: Int) {
         val connection = ic ?: return
         connection.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
         connection.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
     }
 
+    /**
+     * An arrow key with Shift held, which every text field treats as "extend the selection" — the
+     * spacebar trackpad's select mode. Done with key events rather than `setSelection` for the same
+     * reason the plain moves are: the field keeps its own anchor, and nothing here needs to know
+     * absolute positions or the field's length.
+     */
+    fun sendShiftedKeyEvent(keyCode: Int) {
+        val connection = ic ?: return
+        val now = android.os.SystemClock.uptimeMillis()
+        val meta = KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON
+        connection.sendKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_SHIFT_LEFT, 0, meta))
+        connection.sendKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0, meta))
+        connection.sendKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, keyCode, 0, meta))
+        connection.sendKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_SHIFT_LEFT, 0, 0))
+    }
+
     // Routed through the same performContextMenuAction ids the system text-selection toolbar
     // uses, rather than hand-rolling selection/clipboard logic — every InputConnection
     // implementation already has to support these for the OS long-press menu to work.
+    /** Puts the cursor (or a selection, when [start] != [end]) at those absolute positions. */
+    fun setSelection(start: Int, end: Int) {
+        ic?.setSelection(start, end)
+    }
+
+    /**
+     * Replaces the selection, which starts at absolute [selectionStart], with [text] and selects the
+     * result, as one batched edit — so Shift can change the case of a selection again and again.
+     */
+    fun replaceSelectionKeepingIt(selectionStart: Int, text: String) {
+        val connection = ic ?: return
+        connection.beginBatchEdit()
+        connection.commitText(text, 1)
+        connection.setSelection(selectionStart, selectionStart + text.length)
+        connection.endBatchEdit()
+    }
+
     fun selectAll() {
         ic?.performContextMenuAction(android.R.id.selectAll)
     }

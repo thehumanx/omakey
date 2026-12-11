@@ -1,5 +1,6 @@
 package dev.omakey.core.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -34,6 +35,11 @@ data class WordEntity(
      * follows whatever was typed. [word] stays the lowercase lookup key; this is only how it is
      * written. Set by an explicit save (Settings edit, swipe-up), never by ordinary typing. v6. */
     val display: String? = null,
+    /** Where the word came from, a [WordSource]: what groups it on the Learned words screen. Kept
+     * next to [explicit] rather than replacing it (dropping a column means rebuilding the table);
+     * [explicit] stays true exactly when this is [WordSource.SAVED] or [WordSource.ADDED]. v8. */
+    @ColumnInfo(defaultValue = "0")
+    val source: Int = if (explicit) WordSource.SAVED else WordSource.TYPED,
 ) {
     companion object {
         /** Every row that predates per-language data was English; migration 4→5 tags it so. */
@@ -83,15 +89,17 @@ data class SnippetEntity(
     val position: Int,
     val createdAt: Long,
     val updatedAt: Long,
+    /** Space expands [shortcut] instead of only offering it (v9; research 3.9). */
+    @androidx.room.ColumnInfo(defaultValue = "0") val expandOnSpace: Boolean = false,
 ) {
     override fun equals(other: Any?): Boolean =
         other is SnippetEntity && id == other.id && name == other.name && text == other.text &&
             secretCipher.contentEqualsOrNull(other.secretCipher) && secretIv.contentEqualsOrNull(other.secretIv) &&
             shortcut == other.shortcut && position == other.position &&
-            createdAt == other.createdAt && updatedAt == other.updatedAt
+            createdAt == other.createdAt && updatedAt == other.updatedAt && expandOnSpace == other.expandOnSpace
 
     override fun hashCode(): Int =
-        listOf(id, name, text, secretCipher?.contentHashCode(), secretIv?.contentHashCode(), shortcut, position, createdAt, updatedAt).hashCode()
+        listOf(id, name, text, secretCipher?.contentHashCode(), secretIv?.contentHashCode(), shortcut, position, createdAt, updatedAt, expandOnSpace).hashCode()
 
     /** No content: a row that ends up in a log must not carry what it holds. */
     override fun toString(): String =

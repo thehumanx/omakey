@@ -204,7 +204,7 @@ internal fun KeyGrid(
         )
     }
     // Spacebar trackpad (see SpacebarTrackpad): while the spacebar is held, the keys fade out and
-    // TrackpadOverlay fades in with the "SELECT ALL" pill and a circle under the finger.
+    // TrackpadOverlay fades in with the "Select all" pill, a hint line and a circle under the finger.
     // [trackpadShown] is true while it is showing. The finger's spot lives in [trackpadFinger],
     // which only TrackpadOverlay's offset lambda reads (layout phase), so following the finger
     // never recomposes the key grid; it also keeps its last spot through the fade-out.
@@ -212,6 +212,9 @@ internal fun KeyGrid(
     var trackpadOnPill by remember { mutableStateOf(false) }
     // Select all already done in this hold (reaching the pill does it once).
     var trackpadSelectedAll by remember { mutableStateOf(false) }
+    // Select mode: a second finger went down, or the finger reached the "Select" pill. Moving then
+    // extends the selection instead of moving the cursor, for the rest of the hold.
+    var trackpadSelecting by remember { mutableStateOf(false) }
     val trackpadFinger = remember { mutableStateOf(Offset.Zero) }
     val trackpadAlpha = remember { androidx.compose.animation.core.Animatable(0f) }
     androidx.compose.runtime.LaunchedEffect(trackpadShown) {
@@ -243,7 +246,7 @@ internal fun KeyGrid(
                     // sensitivity/showKeyPopup are keys here (not just captured) so a change made
                     // in Settings while the keyboard is open takes effect on the very next gesture,
                     // not only after the layout itself changes.
-                    base.pointerInput(uiState.layout.id, touchSlopPx, gestureSettings.swipeSensitivity, gestureSettings.showKeyPopup, layoutSettings.secondarySymbolsShown, layoutSettings.popupSymbols, swipeRightSpace, effectiveRows.size, uiState.baseRowCount) {
+                    base.pointerInput(uiState.layout.id, touchSlopPx, gestureSettings.swipeSensitivity, gestureSettings.showKeyPopup, gestureSettings.longPressDelayMs, gestureSettings.backspaceRepeatMs, layoutSettings.secondarySymbolsShown, layoutSettings.popupSymbols, swipeRightSpace, effectiveRows.size, uiState.baseRowCount) {
                         val thresholds = GestureThresholds(
                             // Was previously hardcoded to 12f — smaller than the system's real
                             // touch slop, which meant ordinary finger movement during normal
@@ -289,6 +292,7 @@ internal fun KeyGrid(
                             trackpadShown = false
                             trackpadOnPill = false
                             trackpadSelectedAll = false
+                            trackpadSelecting = false
                         }
 
                         awaitEachGesture {
@@ -309,7 +313,12 @@ internal fun KeyGrid(
                             // short-circuit the generic long-press fallback.
                             var cursorDragActive = false
                             var cursorDragAnchorX = down.position.x
-                            // Where the finger is now, not where it landed: the hold engages 400 ms
+                            // The vertical twin of cursorDragAnchorX: up and down move a line.
+                            var cursorDragAnchorY = down.position.y
+                            // The last move's spot and time, for the speed that sets the step size.
+                            var cursorLastPosition = down.position
+                            var cursorLastMoveAtMs = 0L
+                            // Where the finger is now, not where it landed: the hold engages [longPressDelayMs]
                             // later, by which time a thumb has usually drifted. The trackpad's circle
                             // and cursor anchor start here, so neither jumps on the first move.
                             var lastPointer = down.position
@@ -321,6 +330,7 @@ internal fun KeyGrid(
                             // Cursor steps this touch, so a long slide's ticks get lighter.
                             var cursorSteps = 0
                             val cursorDragStepPx = 10.dp.toPx()
+                            val cursorLineStepPx = TRACKPAD_LINE_STEP.toPx()
 
                             // Swipe-left-and-hold repeats the delete-word gesture, matching held-
                             // BACKSPACE's repeat-delete convention — started the instant the swipe
@@ -335,7 +345,7 @@ internal fun KeyGrid(
                             var accentMoved = false
 
                             val longPressJob: Job = scope.launch(touchJobsParent) {
-                                delay(400)
+                                delay(gestureSettings.longPressDelayMs.toLong())
                                 if (isActive) {
                                     val event = machine.onLongPressTimerFired(down.position.x, down.position.y)
                                     val heldKey = (event as? GestureEvent.KeyLongPress)?.let { keyLookupByCode(it.keyCode) }
@@ -352,7 +362,7 @@ internal fun KeyGrid(
                                             // hold never builds into a buzz.
                                             feedback.play(FeedbackEvent.BACKSPACE, repeat = ++repeats)
                                             viewModel.onKeyTap(SpecialKeyCode.BACKSPACE)
-                                            delay(60)
+                                            delay(gestureSettings.backspaceRepeatMs.toLong())
                                         }
                                     } else if (heldKey?.code == SpecialKeyCode.SHIFT) {
                                         // Holding shift engages caps lock (stays on until shift is
@@ -369,11 +379,15 @@ internal fun KeyGrid(
                                         feedback.play(FeedbackEvent.VARIANT_PICK)
                                         cursorDragActive = true
                                         cursorDragAnchorX = lastPointer.x
+                                        cursorDragAnchorY = lastPointer.y
+                                        cursorLastPosition = lastPointer
+                                        cursorLastMoveAtMs = android.os.SystemClock.uptimeMillis()
                                         // The keys hide into the trackpad: no key is pressed now.
                                         onPressedKeyChange(null)
                                         tapPreview.hide()
                                         trackpadOnPill = false
                                         trackpadSelectedAll = false
+                                        trackpadSelecting = false
                                         trackpadFinger.value = lastPointer
                                         trackpadShown = true
                                     } else if (gestureSettings.showKeyPopup && heldKey != null && heldKey.popupChars.isNotEmpty() &&
@@ -491,6 +505,15 @@ internal fun KeyGrid(
                                     }
                                 }
 
+                                // A second finger on the trackpad: select mode, as on iOS. Moving
+                                // the first finger now extends a selection from the cursor.
+                                if (cursorDragActive && !trackpadSelecting && !trackpadSelectedAll &&
+                                    event.changes.any { it.id != down.id && it.changedToDownIgnoreConsumed() }
+                                ) {
+                                    trackpadSelecting = true
+                                    feedback.play(FeedbackEvent.VARIANT_PICK)
+                                }
+
                                 // A rolled-over finger lifting: its release, if it was a plain tap.
                                 event.changes.forEach { other ->
                                     if (other.id != down.id && (other.previousPressed && !other.pressed) &&
@@ -510,7 +533,8 @@ internal fun KeyGrid(
                                     if (cursorDragActive) {
                                         // This loop never consumes the primary pointer, so a
                                         // consumed lift is Compose cancelling the touch.
-                                        when (SpacebarTrackpad.onLift(trackpadOnPill, cursorDragMoved, cancelled = change.isConsumed, selectedAll = trackpadSelectedAll)) {
+                                        // Lifting in select mode keeps the selection; it never types a space.
+                                        when (SpacebarTrackpad.onLift(trackpadOnPill, cursorDragMoved || trackpadSelecting, cancelled = change.isConsumed, selectedAll = trackpadSelectedAll)) {
                                             SpacebarTrackpad.Lift.SELECT_ALL -> {
                                                 feedback.play(FeedbackEvent.ACTION)
                                                 viewModel.onSelectAll()
@@ -524,6 +548,7 @@ internal fun KeyGrid(
                                         trackpadShown = false
                                         trackpadOnPill = false
                                         trackpadSelectedAll = false
+                                        trackpadSelecting = false
                                         touchPlan.up(down.id.value, cancelled = true, tapResolved = false)
                                         settled = true
                                     } else if (dragState != null) {
@@ -564,11 +589,12 @@ internal fun KeyGrid(
                                     trackpadFinger.value = change.position
                                     // Read per move: the grid can be resized (floating, one-handed)
                                     // without this handler restarting.
-                                    val pillBounds = SpacebarTrackpad.pill(
+                                    val pillBounds = SpacebarTrackpad.selectAllPill(
                                         gridWidth = size.width.toFloat(),
                                         pillWidth = TRACKPAD_PILL_WIDTH.toPx(),
                                         pillHeight = TRACKPAD_PILL_HEIGHT.toPx(),
                                         topMargin = TRACKPAD_PILL_TOP.toPx(),
+                                        edgeMargin = TRACKPAD_PILL_EDGE.toPx(),
                                     )
                                     val nowOnPill = SpacebarTrackpad.onPill(
                                         change.position.x, change.position.y, pillBounds, TRACKPAD_PILL_SLOP.toPx(),
@@ -580,28 +606,56 @@ internal fun KeyGrid(
                                             // Selects the moment the finger gets there, as Fleksy does.
                                             if (SpacebarTrackpad.onReachPill(trackpadSelectedAll)) {
                                                 trackpadSelectedAll = true
-                                                viewModel.onSelectAll()
+                                                // A trip to the pill is a move: lifting after it
+                                                // never types a space.
+                                                cursorDragMoved = true
+                                                viewModel.selectAllKeepingPlace()
                                             }
                                         } else {
+                                            // Select all lasts only while on the pill.
+                                            if (SpacebarTrackpad.onLeavePill(trackpadSelectedAll)) {
+                                                trackpadSelectedAll = false
+                                                viewModel.undoSelectAll()
+                                            }
                                             // Pick cursor movement up from here, so the slide made
                                             // while on the pill doesn't jump the cursor.
                                             cursorDragAnchorX = change.position.x
+                                            cursorDragAnchorY = change.position.y
                                         }
                                     }
-                                    val delta = change.position.x - cursorDragAnchorX
+                                    // The finger's speed since the last move decides how many steps
+                                    // one step's distance is worth (SpacebarTrackpad.stepMultiplier).
+                                    val nowMs = android.os.SystemClock.uptimeMillis()
+                                    val speed = (change.position - cursorLastPosition).getDistance() /
+                                        (nowMs - cursorLastMoveAtMs).coerceAtLeast(1L).toFloat()
+                                    cursorLastPosition = change.position
+                                    cursorLastMoveAtMs = nowMs
                                     if (nowOnPill || trackpadSelectedAll) {
-                                        // On the pill, sideways movement aims at it; once all is
-                                        // selected, moving the cursor would undo it, so it stays.
-                                    } else if (delta >= cursorDragStepPx) {
-                                        cursorDragMoved = true
-                                        feedback.play(FeedbackEvent.CURSOR_STEP, repeat = ++cursorSteps)
-                                        viewModel.moveCursor(forward = true)
-                                        cursorDragAnchorX = change.position.x
-                                    } else if (delta <= -cursorDragStepPx) {
-                                        cursorDragMoved = true
-                                        feedback.play(FeedbackEvent.CURSOR_STEP, repeat = ++cursorSteps)
-                                        viewModel.moveCursor(forward = false)
-                                        cursorDragAnchorX = change.position.x
+                                        // On the pill, movement aims at it, and moving the cursor
+                                        // would undo the Select all it is showing.
+                                    } else {
+                                        val multiplier = SpacebarTrackpad.stepMultiplier(speed)
+                                        val across = SpacebarTrackpad.stepsIn(change.position.x - cursorDragAnchorX, cursorDragStepPx)
+                                        if (across != 0) {
+                                            cursorDragMoved = true
+                                            feedback.play(FeedbackEvent.CURSOR_STEP, repeat = ++cursorSteps)
+                                            repeat(kotlin.math.abs(across) * multiplier) {
+                                                viewModel.moveCursor(forward = across > 0, select = trackpadSelecting)
+                                            }
+                                            cursorDragAnchorX += across * cursorDragStepPx
+                                        }
+                                        // Lines need a longer slide than characters, so a sideways
+                                        // slide that drifts a little doesn't change line. Not sped
+                                        // up: a few lines at a time is easy to overshoot.
+                                        val lines = SpacebarTrackpad.stepsIn(change.position.y - cursorDragAnchorY, cursorLineStepPx)
+                                        if (lines != 0) {
+                                            cursorDragMoved = true
+                                            feedback.play(FeedbackEvent.CURSOR_STEP, repeat = ++cursorSteps)
+                                            repeat(kotlin.math.abs(lines)) {
+                                                viewModel.moveCursorLine(down = lines > 0, select = trackpadSelecting)
+                                            }
+                                            cursorDragAnchorY += lines * cursorLineStepPx
+                                        }
                                     }
                                 } else if (dragState != null) {
                                     // The option drawn under the finger is the one selected — the
@@ -681,7 +735,7 @@ internal fun KeyGrid(
                                         gestureEvent.downKeyCode != SpecialKeyCode.SPACE
                                     ) {
                                         swipeDeleteHoldJob = scope.launch(touchJobsParent) {
-                                            delay(400)
+                                            delay(gestureSettings.longPressDelayMs.toLong())
                                             // Stops once there is nothing left to delete, so it
                                             // doesn't keep vibrating at an empty field.
                                             var repeats = 0
@@ -802,6 +856,8 @@ internal fun KeyGrid(
             TrackpadOverlay(
                 finger = trackpadFinger,
                 onPill = trackpadOnPill,
+                selecting = trackpadSelecting,
+                selectedAll = trackpadSelectedAll,
                 alpha = trackpadAlpha.value,
                 theme = theme,
                 fontFamily = fontFamily,
@@ -811,7 +867,11 @@ internal fun KeyGrid(
     }
 }
 
-private val TRACKPAD_PILL_WIDTH = 160.dp
+private val TRACKPAD_PILL_WIDTH = 132.dp
+private val TRACKPAD_PILL_EDGE = 12.dp
+// Vertical slide per line: about a key row's worth of a thumb's travel, well over the 10 dp a
+// character takes, so sideways slides don't wander between lines.
+private val TRACKPAD_LINE_STEP = 32.dp
 private val TRACKPAD_PILL_HEIGHT = 48.dp
 private val TRACKPAD_PILL_TOP = 16.dp
 private val TRACKPAD_PILL_SLOP = 12.dp
@@ -826,6 +886,8 @@ private fun TrackpadOverlay(
      * instead of recomposing anything. */
     finger: androidx.compose.runtime.State<Offset>,
     onPill: Boolean,
+    selecting: Boolean,
+    selectedAll: Boolean,
     alpha: Float,
     theme: OmakeyTheme,
     fontFamily: androidx.compose.ui.text.font.FontFamily?,
@@ -838,32 +900,49 @@ private fun TrackpadOverlay(
             .alpha(alpha)
             .background(theme.solidBackground.toComposeColor()),
     ) {
-        val pillShape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp)
-        val pillContent = (if (onPill) theme.onAccent else theme.labelOn(theme.keyBackground)).toComposeColor()
-        Row(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .padding(top = TRACKPAD_PILL_TOP)
-                .widthIn(max = TRACKPAD_PILL_WIDTH)
-                .fillMaxWidth()
-                .height(TRACKPAD_PILL_HEIGHT)
-                .background((if (onPill) theme.accent else theme.keyBackground).toComposeColor(), pillShape)
-                // An outline, so the pill stands out even on a theme whose keys are the
-                // background's colour (flat themes, key backgrounds off).
-                .border(1.dp, theme.fadedLabelOn(theme.keyboardBackground, 0.30f).toComposeColor(), pillShape),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        ) {
-            Icon(dev.omakey.core.icons.OmakeyIcons.SelectAll, contentDescription = null, tint = pillContent, modifier = Modifier.size(20.dp))
-            Text(
-                text = "Select all",
-                color = pillContent,
-                fontFamily = fontFamily ?: dev.omakey.app.design.Figtree,
-                fontSize = 15.sp,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-            )
+        // The Select all pill, centred at the top (SpacebarTrackpad.selectAllPill measures the same).
+        @Composable
+        fun Pill(alignment: Alignment, icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, lit: Boolean) {
+            val pillShape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp)
+            val pillContent = (if (lit) theme.onAccent else theme.labelOn(theme.keyBackground)).toComposeColor()
+            Row(
+                modifier = Modifier
+                    .align(alignment)
+                    .padding(top = TRACKPAD_PILL_TOP, start = TRACKPAD_PILL_EDGE, end = TRACKPAD_PILL_EDGE)
+                    .widthIn(max = TRACKPAD_PILL_WIDTH)
+                    .fillMaxWidth() // Up to the max width, as SpacebarTrackpad.selectAllPill measures it.
+                    .height(TRACKPAD_PILL_HEIGHT)
+                    .background((if (lit) theme.accent else theme.keyBackground).toComposeColor(), pillShape)
+                    // An outline, so the pill stands out even on a theme whose keys are the
+                    // background's colour (flat themes, key backgrounds off).
+                    .border(1.dp, theme.fadedLabelOn(theme.keyboardBackground, 0.30f).toComposeColor(), pillShape),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+            ) {
+                Icon(icon, contentDescription = null, tint = pillContent, modifier = Modifier.size(18.dp))
+                Text(
+                    text = label,
+                    color = pillContent,
+                    fontFamily = fontFamily ?: dev.omakey.app.design.Figtree,
+                    fontSize = 14.sp,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                    maxLines = 1,
+                )
+            }
         }
-        val circleColor = theme.accent.toComposeColor().copy(alpha = 0.35f)
+        Pill(Alignment.TopCenter, dev.omakey.core.icons.OmakeyIcons.SelectAll, "Select all", lit = onPill)
+        // What the trackpad does, in words, in the middle of the grid: at the bottom it sat under
+        // the thumb, and a faint 12sp line was easy to miss (developer, 2026-12-10).
+        Text(
+            text = SpacebarTrackpad.hint(selecting, selectedAll),
+            color = theme.fadedLabelOn(theme.solidBackground, if (selecting || selectedAll) 0.9f else 0.7f).toComposeColor(),
+            fontFamily = fontFamily ?: dev.omakey.app.design.Figtree,
+            fontSize = 14.sp,
+            fontWeight = if (selecting || selectedAll) androidx.compose.ui.text.font.FontWeight.SemiBold else null,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.align(Alignment.Center).padding(horizontal = 24.dp),
+        )
+        val circleColor = theme.accent.toComposeColor().copy(alpha = if (selecting) 0.6f else 0.35f)
         Box(
             modifier = Modifier
                 .offset {
@@ -1444,10 +1523,12 @@ private fun KeyCell(
         if (it.length != 1) return@let it
         if (alwaysShowUppercaseLetters || shiftOn || capsLockOn) it.uppercase() else it.lowercase()
     }
+    // Scaled by the user's key text size (Settings → Keys); the space bar's label stays small.
+    val textScale = LocalKeyTextScale.current
     val fontSize = when {
-        key.label.length == 1 -> 24.sp
+        key.label.length == 1 -> (24 * textScale).sp
         key.code == SpecialKeyCode.SPACE -> 12.sp
-        else -> 15.sp
+        else -> (15 * textScale).sp
     }
     val isSpace = key.code == SpecialKeyCode.SPACE
     val isCapsLockKey = key.code == SpecialKeyCode.SHIFT && capsLockOn
@@ -1602,7 +1683,7 @@ private fun KeyCell(
                 // appear on keys without an icon, so labelSpec is what it sits beside).
                 color = theme.fadedLabelOn(labelSurface, SECONDARY_SYMBOL_ALPHA).toComposeColor(),
                 fontFamily = fontFamily,
-                fontSize = 10.sp,
+                fontSize = (10 * textScale).sp,
                 maxLines = 1,
                 modifier = Modifier.align(Alignment.TopCenter).padding(top = 3.dp),
             )
@@ -1667,3 +1748,8 @@ private fun Modifier.craftedKeyFace(
         dev.omakey.core.theme.crafted.KeyLook.SOLID -> background(fill, shape)
     }
 }
+
+/** The user's key text size as a factor ([dev.omakey.core.layout.KeyTextSize]), provided by the
+ * keyboard and by Settings' previews. A local rather than a parameter: it reaches every key label
+ * without threading through each row and grid call. */
+internal val LocalKeyTextScale = androidx.compose.runtime.staticCompositionLocalOf { 1f }

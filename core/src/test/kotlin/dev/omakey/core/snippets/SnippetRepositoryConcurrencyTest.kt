@@ -37,6 +37,7 @@ class SnippetRepositoryConcurrencyTest {
             id
         }
         override suspend fun update(e: SnippetEntity) = synchronized(lock) { rows.value = rows.value.map { if (it.id == e.id) e else it } }
+        override suspend fun deleteAll() = synchronized(lock) { rows.value = emptyList() }
         override suspend fun delete(id: Long) = synchronized(lock) { rows.value = rows.value.filterNot { it.id == id } }
         override suspend fun insertAll(list: List<SnippetEntity>) { list.forEach { insert(it) } }
         override suspend fun updateAll(list: List<SnippetEntity>) = synchronized(lock) {

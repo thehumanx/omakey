@@ -8,11 +8,12 @@ import org.junit.Test
 /** [LocaleController.previous] is [LocaleController.next] run backwards, layouts included. */
 class LocaleCyclePreviousTest {
 
-    private val english = KeyboardLocale.EnUs
+    // As the keyboard has it enabled: English's extra layouts start off (KeyboardLocale.layoutsOffByDefault).
+    private val english = KeyboardLocale.EnUs.withoutLayouts(KeyboardLocale.EnUs.layoutsOffByDefault)
     private val azerty = Layouts.QwertyEnUS.copy(id = "azerty")
     private val qwertyFr = Layouts.QwertyEnUS.copy(id = "qwerty_fr")
-    private val french = KeyboardLocale.EnUs.copy(id = "fr_FR", letterLayout = azerty, letterLayoutChoices = listOf(azerty, qwertyFr))
-    private val spanish = KeyboardLocale.EnUs.copy(id = "es_ES")
+    private val french = english.copy(id = "fr_FR", letterLayout = azerty, letterLayoutChoices = listOf(azerty, qwertyFr))
+    private val spanish = english.copy(id = "es_ES", letterLayoutChoices = emptyList())
 
     private class Fake(languages: List<KeyboardLocale>) : LocaleController {
         private val all = languages.associateBy { it.id }.toMutableMap()

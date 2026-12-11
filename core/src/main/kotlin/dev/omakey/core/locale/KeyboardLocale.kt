@@ -38,10 +38,17 @@ data class KeyboardLocale(
     /** Letter layouts the user may pick from, [letterLayout] among them; empty when there's no
      * choice. See [withLetterLayout]. */
     val letterLayoutChoices: List<KeyboardLayout> = emptyList(),
+    /** Ids among [letterLayoutChoices] that stay off until the user turns them on
+     * (`LocaleSettings.layoutsOffFor`): English's Dvorak, Colemak and the rest, which nobody
+     * should meet on the globe key without asking for them. */
+    val layoutsOffByDefault: Set<String> = emptySet(),
     val languageModel: ModelSource,
     /** Text rules and per-language data tables — what counts as a word, sentence punctuation,
      * contractions, emoji words. */
     val profile: LanguageProfile,
+    /** A pack's emoji names in its language (PackManifest.emojiKeywords), searched alongside the
+     * English ones; null for none. */
+    val emojiKeywordsFile: String? = null,
 ) {
     /** ISO 639 language code, for matching a text field's `EditorInfo.hintLocales`. */
     val language: String get() = id.substringBefore('_')
@@ -74,6 +81,8 @@ data class KeyboardLocale(
             displayName = "English (US)",
             nativeName = "English",
             letterLayout = Layouts.QwertyEnUS,
+            letterLayoutChoices = dev.omakey.core.layout.EnglishLayouts.choices,
+            layoutsOffByDefault = dev.omakey.core.layout.EnglishLayouts.offByDefault,
             languageModel = ModelSource.Asset("lm_en_us.bin"),
             profile = LanguageProfile.English,
         )

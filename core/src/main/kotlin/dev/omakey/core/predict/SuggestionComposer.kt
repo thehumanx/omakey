@@ -33,6 +33,8 @@ class SuggestionComposer(
     private val profile: () -> LanguageProfile = { LanguageProfile.English },
     /** The spelling the user saved for a word ("iPhone"), or null; see [WordCasing]. */
     private val spellingOf: (String) -> String? = { null },
+    /** Words the user said never to suggest, in the active language (see [BlockedWords]). */
+    private val isBlocked: (String) -> Boolean = { false },
 ) {
 
     /** [words] as the strip should show them: saved spellings and always-capitalised words cased,
@@ -40,8 +42,9 @@ class SuggestionComposer(
      * always-capitalised words: a Russian user's "Москва" needs it too. */
     private fun cased(words: List<String>): List<String> {
         val language = profile()
-        if (language.alwaysCapitalized.isEmpty() && words.none { spellingOf(it) != null }) return words
-        return words.map { WordCasing.forSuggestion(it, language, spellingOf) }.distinctBy { it.lowercase() }
+        val allowed = words.filterNot(isBlocked)
+        if (language.alwaysCapitalized.isEmpty() && allowed.none { spellingOf(it) != null }) return allowed
+        return allowed.map { WordCasing.forSuggestion(it, language, spellingOf) }.distinctBy { it.lowercase() }
     }
 
     /**

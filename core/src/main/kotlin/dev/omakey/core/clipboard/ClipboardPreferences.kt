@@ -21,6 +21,8 @@ data class ClipboardSettings(
      * switch is not something a settings toggle should do.
      */
     val historyEnabled: Boolean = true,
+    /** How long an unpinned clip is kept. See [ClipboardRetention]. */
+    val retention: ClipboardRetention = ClipboardRetention.DEFAULT,
 )
 
 /** Same [PreferenceStore] pattern as every other preference class. */
@@ -30,14 +32,18 @@ class ClipboardPreferences(context: Context) {
 
     fun setHistoryEnabled(enabled: Boolean) = store.edit { putBoolean(KEY_HISTORY_ENABLED, enabled) }
 
+    fun setRetention(retention: ClipboardRetention) = store.edit { putString(KEY_RETENTION, retention.id) }
+
     fun close() = store.close()
 
     private fun load(prefs: SharedPreferences) = ClipboardSettings(
         historyEnabled = prefs.getBoolean(KEY_HISTORY_ENABLED, true),
+        retention = ClipboardRetention.fromId(prefs.getString(KEY_RETENTION, null)),
     )
 
     private companion object {
         const val PREFS_NAME = "omakey_clipboard_prefs"
         const val KEY_HISTORY_ENABLED = "history_enabled"
+        const val KEY_RETENTION = "retention"
     }
 }

@@ -68,14 +68,54 @@ class SpacebarTrackpadTest {
     // Fleksy's behaviour (developer, 2026-11-24): reaching the pill selects all at once, without
     // waiting for the lift.
     @Test
-    fun `reaching the pill selects all at once, only once per hold`() {
+    fun `select all lasts only while the finger is on the pill`() {
         assertEquals(true, SpacebarTrackpad.onReachPill(selectedAll = false))
         assertEquals(false, SpacebarTrackpad.onReachPill(selectedAll = true))
+        // Leaving undoes it, so coming back selects again.
+        assertEquals(true, SpacebarTrackpad.onLeavePill(selectedAll = true))
+        assertEquals(false, SpacebarTrackpad.onLeavePill(selectedAll = false))
     }
 
     @Test
     fun `after selecting all, lifting does nothing more`() {
         assertEquals(SpacebarTrackpad.Lift.NOTHING, SpacebarTrackpad.onLift(onPill = true, cursorMoved = false, cancelled = false, selectedAll = true))
         assertEquals(SpacebarTrackpad.Lift.NOTHING, SpacebarTrackpad.onLift(onPill = false, cursorMoved = false, cancelled = false, selectedAll = true))
+    }
+
+    @Test
+    fun `select all sits centred at the top`() {
+        val all = SpacebarTrackpad.selectAllPill(400f, 128f, 44f, 16f, 12f)
+        assertEquals(Bounds(136f, 16f, 264f, 60f), all)
+        assertEquals(true, SpacebarTrackpad.onPill(200f, 0f, all, 12f))
+        // Below it, sliding up still moves by line.
+        assertEquals(false, SpacebarTrackpad.onPill(200f, 120f, all, 12f))
+    }
+
+    @Test
+    fun `select all fits a grid narrower than the pill`() {
+        val all = SpacebarTrackpad.selectAllPill(100f, 128f, 44f, 16f, 12f)
+        assertEquals(Bounds(12f, 16f, 88f, 60f), all) // 76 wide, centred in 100
+    }
+
+    @Test
+    fun `the hint says how to select, then what is selected`() {
+        assert(SpacebarTrackpad.hint(selecting = false, selectedAll = false).contains("Second finger"))
+        assert(SpacebarTrackpad.hint(selecting = true, selectedAll = false).startsWith("Selecting"))
+        assert(SpacebarTrackpad.hint(selecting = true, selectedAll = true).startsWith("Everything"))
+    }
+
+    @Test
+    fun `a quick slide moves several steps at once`() {
+        assertEquals(1, SpacebarTrackpad.stepMultiplier(0.2f))
+        assertEquals(2, SpacebarTrackpad.stepMultiplier(SpacebarTrackpad.MEDIUM_PX_PER_MS))
+        assertEquals(4, SpacebarTrackpad.stepMultiplier(5f))
+    }
+
+    @Test
+    fun `steps are whole and signed`() {
+        assertEquals(0, SpacebarTrackpad.stepsIn(9f, 10f))
+        assertEquals(2, SpacebarTrackpad.stepsIn(25f, 10f))
+        assertEquals(-1, SpacebarTrackpad.stepsIn(-15f, 10f))
+        assertEquals(0, SpacebarTrackpad.stepsIn(15f, 0f))
     }
 }

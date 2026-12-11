@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.horizontalScroll
+import dev.omakey.core.clipboard.ClipboardRetention
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -61,7 +63,6 @@ import dev.omakey.core.db.WordDao
 import dev.omakey.core.db.WordEntity
 import dev.omakey.core.layout.LayoutPreferences
 import dev.omakey.core.layout.LayoutSettings
-import dev.omakey.core.predict.PersonalLanguageModel
 import dev.omakey.core.theme.OmakeyTheme
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
@@ -121,7 +122,8 @@ internal fun KeyboardSizePositionOverlay(
     // Row height comes from the full layout, as on the keyboard; with compact on, the preview
     // draws the rows the keyboard draws (one fewer), so it shows the real height.
     val letterLayout = KeyboardLocale.Default.letterLayout
-    val rows = dev.omakey.core.layout.CompactMode.rows(letterLayout, settings.compactMode)
+    val shownLayout = dev.omakey.core.layout.NumberRow.apply(letterLayout, settings.numberRow, dev.omakey.core.locale.LanguageProfile.WESTERN_DIGITS)
+    val rows = dev.omakey.core.layout.CompactMode.rows(shownLayout, settings.compactMode)
     val rowHeightDp = (heightDp.roundToInt() / letterLayout.rows.size)
     val keyboardTotalHeightDp = rowHeightDp * rows.size
     val maxOffsetDp = (configuration.screenHeightDp / 2f - keyboardTotalHeightDp).coerceAtLeast(0f)
@@ -204,7 +206,7 @@ internal fun KeyboardSizePositionOverlay(
                                 theme = theme,
                                 accessibleMode = false,
                                 showKeyBackgrounds = settings.showKeyBackgrounds,
-                                isHomeRow = settings.showMiddleRowStripe && index == KeyboardLocale.Default.letterLayout.homeRow,
+                                isHomeRow = settings.showMiddleRowStripe && index == shownLayout.homeRow,
                                 onKeyTap = {},
                                 ancestorCoordinates = noOpAncestor,
                                 onBoundsMeasured = {},
@@ -253,10 +255,18 @@ internal fun KeyboardSizePositionOverlay(
     }
 }
 
-/** Derived from the model's own threshold rather than written out, so the two can't drift apart:
- * [WordDao.findUserAdded] compares against the scaled integer the `frequency` column stores. */
-private val LEARNED_WORD_MIN_FREQUENCY =
-    (PersonalLanguageModel.IMPLICIT_TRUST_THRESHOLD * WordEntity.COUNT_SCALE).toInt()
+private fun learnedGroupTitle(source: Int): String = when (source) {
+    dev.omakey.core.db.WordSource.ADDED -> "Added by you"
+    dev.omakey.core.db.WordSource.SAVED -> "Saved while typing"
+    else -> "Learned from typing"
+}
+
+private fun learnedGroupNote(source: Int): String = when (source) {
+    dev.omakey.core.db.WordSource.ADDED -> "Typed in here with Add."
+    dev.omakey.core.db.WordSource.SAVED -> "Swiped up on the keyboard to save."
+    else -> "Picked up as you type. Autocorrect leaves a word alone once you've used it " +
+        "${dev.omakey.core.db.LearnedWordGroups.USES_TO_LEARN} times."
+}
 
 /** Full-screen overlay listing every word the user's own typing has taught the dictionary
  * (`WordEntity.isUserAdded`) — lets a mistakenly-learned typo (see [AutocorrectIndex.learn]: once
@@ -275,6 +285,18 @@ internal fun ClipboardHistoryToggle(clipboardPreferences: ClipboardPreferences) 
         checked = settings.historyEnabled,
         onCheckedChange = clipboardPreferences::setHistoryEnabled,
     )
+    val description = when (settings.retention) {
+        ClipboardRetention.NEVER -> "Copied items stay until 50 newer ones replace them. Pinned items always stay."
+        else -> "Older copied items are deleted. Pinned items always stay."
+    }
+    SettingBlock(rememberSettingHighlight(SettingKey.CLIPBOARD_KEEP)) {
+        SettingText(SettingKey.CLIPBOARD_KEEP.title, description)
+        dev.omakey.app.design.Segmented(
+            listOf(ClipboardRetention.HOUR to "1 hour", ClipboardRetention.DAY to "1 day", ClipboardRetention.WEEK to "1 week", ClipboardRetention.NEVER to "Always"),
+            settings.retention,
+            clipboardPreferences::setRetention,
+        )
+    }
 }
 
 /**
@@ -297,6 +319,7 @@ internal fun ClipboardHistoryOverlay(
     var showClearAllConfirm by remember { mutableStateOf(false) }
 
     suspend fun reload() {
+        clipboardHistory.trim()
         entries = clipboardDao.recent()
     }
     LaunchedEffect(Unit) { reload() }
@@ -378,6 +401,11 @@ internal fun LearnedWordsOverlay(
     wordDao: WordDao,
     /** The rules of the language a word was learned in, for checking an edit. */
     profileOf: (localeId: String) -> dev.omakey.core.locale.LanguageProfile,
+    /** The languages the user types in (id to name), for Add word; the first is the one a new word
+     * goes to unless they pick another. */
+    languages: List<Pair<String, String>>,
+    /** Words long-pressed away in the suggestion bar, listed here so they can be brought back. */
+    blockedWordsPreferences: dev.omakey.core.predict.BlockedWordsPreferences,
     onClose: () -> Unit,
 ) {
     BackHandler(onBack = onClose)
@@ -391,14 +419,21 @@ internal fun LearnedWordsOverlay(
     var words by remember { mutableStateOf<List<WordEntity>>(emptyList()) }
     var showDeleteAllConfirm by remember { mutableStateOf(false) }
     var wordBeingEdited by remember { mutableStateOf<WordEntity?>(null) }
+    // Non-null while the Add word sheet is open: what its field starts with.
+    var wordBeingAdded by remember { mutableStateOf<String?>(null) }
 
     suspend fun reload() {
-        words = wordDao.findUserAdded(
-            query = query.trim().lowercase(),
-            minFrequency = LEARNED_WORD_MIN_FREQUENCY,
-        )
+        // Every stored word, still-learning ones too, so this count is the one a backup shows.
+        words = wordDao.findAllLearned(query = query.trim().lowercase())
     }
     LaunchedEffect(query) { reload() }
+
+    val blocked by blockedWordsPreferences.settings.collectAsState()
+    val languageNames = languages.toMap()
+    val blockedShown = blocked.byLocale
+        .flatMap { (localeId, set) -> set.map { localeId to it } }
+        .filter { (_, word) -> query.isBlank() || word.startsWith(query.trim().lowercase()) }
+        .sortedBy { it.second }
 
     val c = Omakey.colors
     OverlayPage(title = "Learned words", onBack = onClose) {
@@ -415,6 +450,12 @@ internal fun LearnedWordsOverlay(
                 EmptyState(
                     OmakeyIcons.Book,
                     if (query.isBlank()) "Names and words you type often appear here, so they stop being corrected." else "No learned word matches \"${query.trim()}\".",
+                    action = {
+                        OmakeyButton(
+                            if (query.isBlank()) "Add a word" else "Add \"${query.trim()}\"",
+                            { wordBeingAdded = query.trim() },
+                        )
+                    },
                 )
             }
         } else {
@@ -426,14 +467,25 @@ internal fun LearnedWordsOverlay(
                     )
                     // Only on the unfiltered list: with a query, "delete all" would be ambiguous
                     // between "all matches" and "everything".
+                    OmakeyButton("Add", { wordBeingAdded = query.trim() }, kind = ButtonKind.Tonal, height = 40.dp)
                     if (query.isBlank()) OmakeyButton("Delete all", { showDeleteAllConfirm = true }, kind = ButtonKind.Destructive, height = 40.dp)
                 }
             }
             // Lazy, one card per word: the list can hold hundreds, and every search keystroke
             // reloads it. Keyed by language *and* word: the same spelling can be learned in two
-            // languages, and a duplicate key throws.
+            // languages, and a duplicate key throws. Grouped by where each word came from.
             val showLanguage = words.distinctBy { it.locale }.size > 1
-            items(words, key = { "${it.locale}/${it.word}" }) { entry ->
+            dev.omakey.core.db.LearnedWordGroups.group(words).forEach { group ->
+            item(key = "group/${group.source}") {
+                Column(Modifier.padding(start = 4.dp, top = 12.dp, end = 4.dp)) {
+                    Text(
+                        "${learnedGroupTitle(group.source)} · ${group.words.size}",
+                        style = Omakey.type.label, color = c.muted,
+                    )
+                    Text(learnedGroupNote(group.source), style = Omakey.type.caption, color = c.muted)
+                }
+            }
+            items(group.words, key = { "${it.locale}/${it.word}" }) { entry ->
                 Row(
                     Modifier
                         .fillMaxWidth()
@@ -443,6 +495,14 @@ internal fun LearnedWordsOverlay(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(entry.display ?: entry.word, style = Omakey.type.row, color = c.ink, modifier = Modifier.weight(1f))
+                    // Stored, but not yet trusted: autocorrect may still change it.
+                    dev.omakey.core.db.LearnedWordGroups.usesSoFar(entry)?.let { uses ->
+                        Text(
+                            "Learning · $uses of ${dev.omakey.core.db.LearnedWordGroups.USES_TO_LEARN}",
+                            style = Omakey.type.caption, color = c.muted,
+                            modifier = Modifier.padding(end = 4.dp),
+                        )
+                    }
                     if (showLanguage) {
                         Text(
                             entry.locale.substringBefore('_').uppercase(),
@@ -457,6 +517,39 @@ internal fun LearnedWordsOverlay(
                             signal.bump()
                             reload()
                         }
+                    }, tint = c.muted)
+                }
+            }
+            }
+        }
+        // Long-pressed away in the suggestion bar ("Never suggest"). Bringing one back is the
+        // only undo for that, so they live next to the words the keyboard learned.
+        if (blockedShown.isNotEmpty()) {
+            item {
+                Text(
+                    "Never suggested",
+                    style = Omakey.type.label, color = c.muted,
+                    modifier = Modifier.padding(start = 4.dp, top = 12.dp),
+                )
+            }
+            items(blockedShown, key = { "blocked/${it.first}/${it.second}" }) { (localeId, word) ->
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .background(c.surface, RoundedCornerShape(dev.omakey.app.design.Radius.control))
+                        .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(word, style = Omakey.type.row, color = c.muted, modifier = Modifier.weight(1f))
+                    if (blocked.byLocale.size > 1) {
+                        Text(
+                            languageNames[localeId] ?: localeId.substringBefore('_').uppercase(),
+                            style = Omakey.type.caption, color = c.muted,
+                            modifier = Modifier.padding(end = 4.dp),
+                        )
+                    }
+                    IconAction(OmakeyIcons.Undo, "Suggest $word again", {
+                        blockedWordsPreferences.unblock(localeId, word)
                     }, tint = c.muted)
                 }
             }
@@ -479,6 +572,51 @@ internal fun LearnedWordsOverlay(
             },
             onDismiss = { showDeleteAllConfirm = false },
         )
+    }
+
+    wordBeingAdded?.let { initial ->
+        var typed by remember { mutableStateOf(initial) }
+        var localeId by remember { mutableStateOf(languages.firstOrNull()?.first ?: WordEntity.DEFAULT_LOCALE) }
+        val normalised = LearnedWordEdits.normalise(typed, profileOf(localeId))
+        ConfirmSheet(
+            title = "Add a word",
+            message = "omakey stops correcting it and offers it as you type, like a word you saved with a swipe up.",
+            confirmLabel = "Add",
+            confirmEnabled = normalised != null,
+            onConfirm = {
+                val edit = normalised ?: return@ConfirmSheet
+                wordBeingAdded = null
+                scope.launch {
+                    val existing = wordDao.findExact(localeId, edit.word)
+                    wordDao.upsert(LearnedWordEdits.added(existing, edit, localeId, System.currentTimeMillis()))
+                    signal.bump()
+                    // Show the word just added, not a search that hides it.
+                    query = ""
+                    reload()
+                }
+            },
+            onDismiss = { wordBeingAdded = null },
+        ) {
+            OmakeyField(
+                value = typed,
+                onValueChange = { typed = it },
+                isError = typed.isNotBlank() && normalised == null,
+                supporting = if (typed.isNotBlank() && normalised == null) "One word, letters only" else null,
+                placeholder = "A name, a word, a brand",
+                modifier = Modifier.padding(top = 8.dp),
+            )
+            // Each language keeps its own words, so with more than one the word needs a home.
+            if (languages.size > 1) {
+                Row(
+                    Modifier.padding(top = 12.dp).horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                ) {
+                    languages.forEach { (id, name) ->
+                        dev.omakey.app.design.ToggleChip(name, on = id == localeId, onClick = { localeId = id })
+                    }
+                }
+            }
+        }
     }
 
     wordBeingEdited?.let { entry ->

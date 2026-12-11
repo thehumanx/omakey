@@ -48,6 +48,7 @@ ever leaves your phone.
 
 ## App Updates / Plans and PSA
 - I've publicly shared this keyboard only on Reddit threads (besides my website) and few kind volunteers have tried and provided feedback on fixes/improvements and features. 
+- **6.3.0** turns holding space into a trackpad that also moves up and down and selects text, adds back up and restore, an optional number row, QWERTZ, AZERTY, Dvorak and Colemak, App rules (no autocorrect in a terminal, always incognito in a banking app), typing statistics, emoji for the whole sentence ("happy birthday" → 🎂), a skin tone per emoji, smart punctuation, and long-press on any Quick access tile to open its setting.
 - **6.2.0** brings 18 designed themes (omanote paintings, gradients and a few for fun), new key sounds including Kalimba, Bubble and Pencil, light and dark as their own choice with a quick-settings tile, suggestions that finish the word you're typing instead of guessing a different one, capitals in suggestions with caps lock on, and a new About page with what's new.
 - **6.1.0** adds emoji search, a peek at the symbols page while you hold a letter, and autocorrect that fixes a digit hit by mistake inside a word ("h3llo"), plus fixes: swipe left deletes ❤️-style emoji whole, recent emoji hold still, the keyboard returns to letters after you send, and one-handed mode matches the normal keyboard.
 - **6.0.1** fixes a crash when opening emoji, deletes emoji in one press, pastes copied images from clipboard history, and lets you try your settings on the keyboard preview in Settings.
@@ -78,7 +79,7 @@ ever leaves your phone.
   `{date}`, `{time}` and `{clipboard}` fill in when it's typed; export them to a file for your
   next phone (secrets stay behind).
 - Grid layout mode — a bordered, edge-to-edge key style theme
-- Gestures like on Fleksy — swipe left deletes a whole word (Swipe left and hold keeps deleting the words), swipe up puts back what you typed and a second swipe up saves it to your dictionary, swipe up/down to switch between the suggestions/corrections, hold and drag the spacebar to move the cursor (or slide up to select all), swipe right for space (off by default).
+- Gestures like on Fleksy — swipe left deletes a whole word (Swipe left and hold keeps deleting the words), swipe up puts back what you typed and a second swipe up saves it to your dictionary, swipe up/down to switch between the suggestions/corrections, hold and drag the spacebar to move the cursor or select text, swipe right for space.
 - An editable "Learned words" list — view, search, edit, or delete anything individually, not
   just wipe the whole dictionary (Note: the app is set to suggest your autolearned word after 3 enters).
 - A theme editor that builds a whole matching, readable theme from one background colour, with a live, tappable preview and a proper HSV/hex color picker.
@@ -132,7 +133,8 @@ ever leaves your phone.
 - Every keypress shows you what landed: a preview bubble above your finger, a slimmer, lighter
   bubble, or the key itself lifting up. Pick the one you like in Settings, or turn it off.
 - Built to keep up with fast, sloppy typing — fingers overlapping mid-word won't throw it off.
-- Optional double-tap (or double-swipe-right) space for a period, off by default.
+- Double-tap (or double-swipe-right) space for a period. On for new installs; switch it off in
+  Settings → Corrections & suggestions.
 - Optional space after punctuation, off by default: `. , ! ? ; :` add the space for you. Type a
   space anyway and you still get one; "?!", "..." and numbers like 3.14 come out right.
 - Logins from Google's autofill or your password manager (Bitwarden and others) right in the
@@ -140,6 +142,13 @@ ever leaves your phone.
   more than fit. The keyboard only shows them; it never sees what they contain.
 - Choose what the bar above the keys shows — suggestions, your snippets, a row of numbers, text tools, or any mix — and the order you swipe through them.
   Hide suggestions and tools and you have a fixed number row. Settings → Keyboard.
+- Or a real number row above the letters: Settings → Keys → Number row. Hold a digit for its
+  symbol (1 → !, 2 → @).
+- Bigger or smaller letters on the keys: Settings → Keys → Key text size.
+- English comes in QWERTY, QWERTZ, AZERTY, Dvorak, Colemak and Colemak-DH. Turn on the ones you
+  want under English in Settings → Languages.
+- Optional smart punctuation: “curly quotes”, two hyphens make a dash (—), and -> makes an arrow (→). Off by default, and
+  never in web, email or password boxes.
 - Keyboard height and position, adjustable in one screen: drag to resize, drag to lift it off the
   bottom edge for easier one-handed reach. Capped so it can never cover what you're typing into.
 - Optional padding down the left and right edges, so the outer keys aren't flush against a curved
@@ -153,17 +162,18 @@ menus involved:
 | Gesture | What it does |
 |---|---|
 | **Swipe left** on any key | Deletes the entire last word, not just a character — its own "swoosh" sound, a thud you can feel, and a shimmer across the home row so it's unmistakably not a normal tap. A space after the word goes with it and the space before it stays: "hello my name is" becomes "hello my name ", ready for the next word. An emoji or punctuation mark glued to a word with no space (`hahaha😂`) is its own swipe, and a run of emoji goes whole, ❤️ and 👩🏽‍💻 included. Prefer the space to take a swipe of its own? Settings → Gestures. |
-| **Swipe right** on any key | Inserts a space (off by default, one tap to turn on). Swipe right twice quickly for a period instead, if "Double-tap space for period" is on. |
+| **Swipe right** on any key | Inserts a space. On for new installs; switch it off in Settings → Gestures. Swipe right twice quickly for a period instead, if "Double-tap space for period" is on. |
 | **Swipe up** | If autocorrect or a swipe down changed your word, puts back exactly what you typed. Undoing autocorrect this way teaches the keyboard the word once you carry on typing. On the word as you typed it, saves it to your personal dictionary so it's never flagged again. Swipe up on an already-learned word to un-learn it. |
 | **Swipe down** on the suggestion strip | Cycles backward through alternatives — the mirror of swipe up. |
 | **Swipe up/down repeatedly** | Genuinely cycles through every alternative, as many times as you want, whether the word's still being typed or you've tapped back into something you wrote a minute ago. The one about to be typed stands out; the rest fade. |
 | **Swipe up/down right after a `. , ! ? ; : ' "`** | Cycles through that whole set of punctuation instead of word suggestions — turn "." into "," into "!" and so on with repeated swipes, without retyping. Works whether the cursor sits right against the mark or one space past it, so it chains naturally off double-tap-space-for-period. |
-| **Tap and hold Shift** | Locks in caps lock. A quick tap just capitalizes the next letter, then releases. |
-| **Long-press and drag the spacebar** | The keys clear away into a trackpad. Slide sideways to move the cursor without needing to tap precisely inside your text — fixes a typo three words back without losing your place. Slide up onto "Select all" and everything is selected the moment you reach it. |
+| **Tap and hold Shift** | Locks in caps lock (so does a quick double tap). A quick tap just capitalizes the next letter, then releases. With text selected, Shift changes it to Title Case, then CAPITALS, then lowercase. |
+| **Long-press and drag the spacebar** | The keys clear away into a trackpad. Slide sideways to move the cursor and up or down to change line, without needing to tap precisely inside your text — fixes a typo three words back without losing your place. A quick slide goes further. Put a second finger down and moving selects text instead (the trackpad says so while you hold); lift and it stays selected, with Copy, Cut and Paste in the bar. Slide onto "Select all" at the top and everything is selected the moment you reach it. |
 | **Swipe left/right on the spacebar** | With two or more languages, switches to the next or previous one. Off by default; turn it on in Settings → Gestures. Holding and dragging the spacebar still moves the cursor. |
 | **Long-press a letter key** | The keys turn into the symbols page while you hold — slide onto any symbol and lift to type it. A letter with accent variants (à, á, â, ä...) shows those instead, in a row where your finger is; slide past the end for a few extra everyday symbols. Set your own long-press symbols and every letter offers exactly those instead. |
 | **Swipe left/right in the emoji panel** | Slides between emoji categories. |
 | Adjustable swipe sensitivity | A Settings slider tunes how far a swipe has to travel before it registers. |
+| Adjustable hold time and Backspace speed | Settings → Gestures: how long a hold takes (accents, caps lock, the trackpad, repeat delete) and how fast a held Backspace deletes. |
 
 ### Put the keyboard where you want it
 
@@ -231,7 +241,8 @@ learned, in case you add it back.
 
 ### Suggestions and autocorrect
 
-- Real autocorrect — typos get fixed the moment you finish the word, not just quietly offered for
+- Real autocorrect (off on a new install: turn it on in Settings → Corrections & suggestions) —
+  typos get fixed the moment you finish the word, not just quietly offered for
   you to notice and tap. But only when it's sure: a name, slang or a word it doesn't know is left as
   you typed it, and when two fixes are equally likely both wait in the suggestion bar instead of
   the keyboard guessing. Got it wrong? One backspace undoes it, it won't re-correct back, and the
@@ -268,17 +279,32 @@ learned, in case you add it back.
   after typing is never learned at all. Words you stop using fade out on their own.
 - **Incognito** — an eye button in the tools row pauses learning whenever you want it, and password
   fields are never learned from at all, automatically. None of it ever leaves your phone.
-- Optional next-word prediction, off by default.
-- Optional auto-capitalize, off by default: new sentences, new lines, and "i" as "I". Never in
+- Next-word prediction: after a space, the bar offers the words most likely to come next. On for
+  new installs; switch it off in Settings → Corrections & suggestions.
+- Auto-capitalize, on for new installs: new sentences, new lines, and "i" as "I". Never in
   email, web address or password fields.
 - Save a name with a swipe up and it keeps its capital, even at the start of a sentence.
-- A "Learned words" screen — view, search, edit, or remove anything your typing has taught the
-  keyboard, individually or all at once. And a Settings switch to turn learning off entirely.
+- A "Learned words" screen — view, search, add, edit, or remove anything your typing has taught the
+  keyboard, individually or all at once, grouped into words you added, words you saved while typing,
+  and words it picked up from your typing (including ones it's still learning). And a Settings
+  switch to turn learning off entirely.
+- Right after an autocorrect, the word you actually typed sits in the bar with a ↩. Tap it to get
+  it back.
+- App rules (Settings → Privacy → App rules): add an app to turn autocorrect off in a terminal,
+  keep a banking app always incognito, or give an app its own language. Each app also opens in the
+  language you last used in it.
+- Typing statistics (Settings → Privacy): words typed, autocorrections, suggestions used and the
+  letters they saved you. Counts only, never words, and nothing while incognito.
+- Hold a suggestion to never see it again ("Never suggest"). Autocorrect won't change anything
+  into it either. Changed your mind? It's listed under Learned words, one tap to bring back.
 - The inline calculator mentioned above — `12+7=` shows `12+7=19` right in the strip, and tapping
   it leaves just the answer, `19`.
 - A few matching emoji show up as extra chips next to word suggestions for words like "fire" or
   "happy" — tap one while typing the word and it takes the word's place ("fire" becomes 🔥); tap
-  one after the space and it's added after the word ("love ❤️").
+  one after the space and it's added after the word ("love ❤️"). After a space the bar can also
+  offer emoji for the whole sentence so far ("happy birthday to you" → 🎂).
+- Snippet shortcuts can expand on space, like iOS text replacement: type "omw" and a space, get
+  "On my way!". Turned on per snippet.
 
 ### Undo, redo, and text tools — one tab away
 
@@ -293,16 +319,26 @@ Swipe to the Tools tab for:
   paste it into apps that accept pictures, like most chat apps. Long-press an entry to
   pin or remove it; pinned entries stay at the top and are never cleared out to make room for newer
   ones. Opening clipboard mode dims everything else so it's clearly its own space.
-- Settings → Privacy & data has the full list: see everything that's saved, unpin or remove single
+- Copied something a moment ago? It's offered in the suggestion bar for a minute and a half, so
+  pasting it into the next app is one tap. Only what clipboard history would keep is offered, and
+  never in a password field.
+- Settings → Clipboard has the full list: see everything that's saved, unpin or remove single
   entries, clear all of it, or turn clipboard history off entirely. Turning it off stops new
-  entries without deleting what's already there.
+  entries without deleting what's already there. "Keep copied items for" deletes older copies by
+  themselves after an hour, a day or a week (pinned ones stay).
+- **Back up and restore** in Settings → Privacy: save your settings, themes, learned words,
+  snippets, clipboard history and languages to one `.omakey` file, and bring them back after
+  reinstalling or on a new phone. You choose which parts go in and which come back, and before a
+  restore you're told exactly what it will replace. Secret snippets are never written to the file:
+  you type those again.
 - Passwords are never saved. Clips an app marks as sensitive are skipped, and nothing is recorded
   while incognito is on or a password field is focused.
 
 ### A full, modern emoji picker
 
 - **Search** — tap the magnifier, type "lol", "cat" or "india", and pick from the matches above the
-  keys. Works offline, in English, from Unicode's own emoji names and keywords.
+  keys. Works offline, from Unicode's own emoji names and keywords: in English, and in a language
+  pack's own language when the pack includes them.
 - A "Recent" category up front, so you're not hunting for the same one over and over. It holds
   still while you're picking, and catches up next time you open the panel.
 - Thousands of emoji across every standard category.
@@ -310,7 +346,9 @@ Swipe to the Tools tab for:
   same grid as single-character emoji.
 - A special-characters picker for °, ™, §, arrows, math symbols.
 - Six skin tones, set once in Settings and applied to hands, faces and people everywhere emoji
-  turn up — including the suggestion chips.
+  turn up — including the suggestion chips. Hold an emoji in the panel to give just that one its
+  own tone.
+- Emoji your phone's font can't draw yet are left out instead of showing as empty boxes.
 - Smooth directional slides switching categories or leaving the panel.
 - One backspace removes one emoji, even ones built from several pieces like 👍🏽 or a flag. Hold
   the panel's backspace to keep deleting.
@@ -405,8 +443,10 @@ Neither sends anything you type, or any other data about you.
 
 ## Status
 
-omakey is on release 6.2.0: 18 designed themes, a new sound for every part of the keyboard,
-light and dark as their own choice, and suggestions that finish your word. 6.1.0 before it added
+omakey is on release 6.3.0: holding space is a trackpad that moves up and down and selects, with
+back up and restore, a number row, more English keyboards, App rules, typing statistics and emoji
+for the whole sentence. 6.2.0 before it brought 18 designed themes, a new sound for every part of
+the keyboard, light and dark as their own choice, and suggestions that finish your word. 6.1.0 added
 emoji search, a peek at the symbols page while you hold a letter, and autocorrect that sees past
 a stray digit. 6.0.0 was the biggest
 update yet: a new look, snippets, split and compact keyboards, holding the spacebar to select all,
@@ -428,8 +468,9 @@ full history.
    screen.
 
 Already using the GitHub APK? The Play version is signed differently, so it can't install over it.
-To switch, uninstall the GitHub version first. Your learned words and settings go with it, so
-export your snippets before you do.
+To switch, uninstall the GitHub version first. Before you do, save a backup in **Settings →
+Privacy → Back up to a file**, then open it with **Restore from a file** once the Play version is
+set up. The same works for moving to a new phone.
 
 ## Support
 

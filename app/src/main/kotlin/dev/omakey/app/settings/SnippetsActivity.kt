@@ -351,6 +351,7 @@ private fun SnippetForm(
     var restoredOnce by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var name by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     var shortcut by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    var expandOnSpace by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var secret by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     // The text lives in [memory], never in the Bundle (see SnippetFormMemory). A form opened
     // fresh starts from the prefill; one rebuilt by a rotation keeps what was typed.
@@ -390,6 +391,7 @@ private fun SnippetForm(
         if (existing == null) { onDone(); return@LaunchedEffect }
         name = existing.name
         shortcut = existing.shortcut.orEmpty()
+        expandOnSpace = existing.expandOnSpace
         secret = existing.secret
         wasSecret = existing.secret
         val opened = withContext(Dispatchers.IO) { repository.textToType(id) }
@@ -405,7 +407,7 @@ private fun SnippetForm(
         if (saving) return
         saving = true
         scope.launch {
-            val ok = withContext(Dispatchers.IO) { repository.save(id, name, text, asSecret, shortcut.trim().ifEmpty { null }) }
+            val ok = withContext(Dispatchers.IO) { repository.save(id, name, text, asSecret, shortcut.trim().ifEmpty { null }, expandOnSpace) }
             if (ok) onDone() else { error = "Couldn't secure this snippet. Try again."; saving = false }
         }
     }
@@ -495,10 +497,20 @@ private fun SnippetForm(
                     value = shortcut, onValueChange = { shortcut = it },
                     label = "Shortcut",
                     placeholder = "@@",
-                    supporting = "Type it anywhere, then tap the suggestion to swap it in.",
+                    supporting = if (expandOnSpace) "Type it anywhere, then press space to swap it in." else "Type it anywhere, then tap the suggestion to swap it in.",
                     onGround = true,
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(autoCorrectEnabled = false),
                 )
+                if (shortcut.isNotBlank()) {
+                    SettingsCard(contentPadding = 16.dp) {
+                        UnindexedSettingToggle(
+                            title = "Expand on space",
+                            description = "Space swaps the shortcut for the text. Pick a shortcut that isn't a real word.",
+                            checked = expandOnSpace,
+                            onCheckedChange = { expandOnSpace = it },
+                        )
+                    }
+                }
             }
 
             // 4. Secret.

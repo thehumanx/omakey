@@ -14,7 +14,7 @@ object SnippetTransfer {
     const val VERSION = 1
 
     @Serializable
-    data class Entry(val name: String = "", val text: String = "", val shortcut: String? = null)
+    data class Entry(val name: String = "", val text: String = "", val shortcut: String? = null, val expandOnSpace: Boolean = false)
 
     @Serializable
     private data class File(val format: String = "", val version: Int = 0, val snippets: List<Entry> = emptyList())
@@ -26,7 +26,7 @@ object SnippetTransfer {
     fun encode(items: List<Snippet>): String =
         json.encodeToString(
             File.serializer(),
-            File(FORMAT, VERSION, items.filter { !it.secret && it.text != null }.map { Entry(it.name, it.text!!, it.shortcut) }),
+            File(FORMAT, VERSION, items.filter { !it.secret && it.text != null }.map { Entry(it.name, it.text!!, it.shortcut, it.expandOnSpace) }),
         )
 
     /** The entries in an export file, or null when it isn't one omakey can read. Entries with no
@@ -64,7 +64,7 @@ object SnippetTransfer {
             val usable = code?.takeIf { SnippetCodes.validate(it, emptyList(), null) == null && it.lowercase() !in codes }
             if (code != null && usable == null) dropped++
             usable?.let { codes += it.lowercase() }
-            toAdd += entry.copy(shortcut = usable)
+            toAdd += entry.copy(shortcut = usable, expandOnSpace = entry.expandOnSpace && usable != null)
             if (cut) shortened++
         }
         return Plan(toAdd, skipped, dropped, shortened)

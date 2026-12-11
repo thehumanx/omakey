@@ -1,6 +1,7 @@
 package dev.omakey.app.keyboard
 
 import android.view.inputmethod.EditorInfo
+import dev.omakey.core.locale.switchTargets
 import dev.omakey.core.locale.FixedLocaleController
 import dev.omakey.core.locale.KeyboardLocale
 import dev.omakey.core.locale.LocaleController
@@ -8,6 +9,7 @@ import dev.omakey.core.locale.LanguageProfile
 import dev.omakey.core.emoji.EmojiSkinTone
 import dev.omakey.core.gesture.GesturePreferences
 import dev.omakey.core.gesture.GestureSettings
+import dev.omakey.core.input.SelectionCase
 import dev.omakey.core.input.TextEdit
 import dev.omakey.core.input.AutoCapitalization
 import dev.omakey.core.input.SavedSpelling
@@ -110,9 +112,18 @@ class KeyboardViewModel(
     // services — and so tests can paste without one. See [onPaste] for why omakey reads the
     // clipboard on this path at all, and why doing so is toast-free.
     private val clipboardText: () -> CharSequence? = { null },
+    /** Words the user said never to suggest, and how to add one (see [dev.omakey.core.predict.BlockedWords]). */
+    private val blockedWords: () -> dev.omakey.core.predict.BlockedWords = { dev.omakey.core.predict.BlockedWords() },
+    private val blockWord: (localeId: String, word: String) -> Unit = { _, _ -> },
     // The user's chosen emoji skin tone, read per use rather than captured — it can change from
     // Settings while the keyboard is open.
-    private val emojiSkinTone: () -> EmojiSkinTone = { EmojiSkinTone.DEFAULT },
+    private val emojiSkinTone: () -> dev.omakey.core.emoji.SkinToner = { EmojiSkinTone.DEFAULT },
+    /** What the user set for an app (research 3.4), by package name; null for none. */
+    private val appRule: (packageName: String?) -> dev.omakey.core.apps.AppRule? = { null },
+    /** A field opened in this app: listed first in Settings → App rules → Add app. */
+    private val onAppSeen: (packageName: String) -> Unit = {},
+    /** Typing statistics (counts only); null counts nothing. */
+    private val typingStats: dev.omakey.core.stats.TypingStatsPreferences? = null,
     // The active language and the ones the user switches between (AGENTS.md §66 Phase 5). Every
     // language-dependent rule below reads through [locale] rather than assuming English.
     private val localeController: LocaleController = FixedLocaleController(),
@@ -151,7 +162,7 @@ class KeyboardViewModel(
             fontId = fontPreferences.fontId.value,
             gestureSettings = gesturePreferences.settings.value,
             topStripTab = topStripTabPreferences.settings.value.tab,
-            topStripPages = topStripTabPreferences.settings.value.pages,
+            topStripPages = topStripTabPreferences.settings.value.pages(layoutPreferences.settings.value.numberRow),
         ),
     )
     val uiState: StateFlow<KeyboardUiState> = _uiState.asStateFlow()
@@ -175,7 +186,12 @@ class KeyboardViewModel(
     /** Owns candidate selection; this class owns *when* to ask and what to do with the answer.
      * Constructed here rather than injected because both its dependencies are already constructor
      * parameters — it is a regrouping of what this class already had, not a new collaborator. */
-    private val suggestionComposer = SuggestionComposer(autocorrectIndex, predictionEngine, SUGGESTION_LIMIT, profile = { profile }, spellingOf = predictionEngine::spellingOf)
+    private val suggestionComposer = SuggestionComposer(
+        autocorrectIndex, predictionEngine, SUGGESTION_LIMIT,
+        profile = { profile },
+        spellingOf = predictionEngine::spellingOf,
+        isBlocked = { word -> blockedWords().isBlocked(locale().id, word) },
+    )
 
     /** When the most recent space was actually committed — 0 means "none yet this session, or
      * already consumed by a double-tap conversion." Powers [onSpace]'s double-tap-space-for-
@@ -369,13 +385,22 @@ class KeyboardViewModel(
             .launchIn(scope)
         layoutPreferences.settings
             // Re-displayed too: the emoji/language swap changes the bottom row itself.
-            .onEach { settings -> _uiState.update { it.copy(layoutSettings = settings, layout = display(it.layout)) } }
+            .onEach { settings ->
+                _uiState.update {
+                    it.copy(
+                        layoutSettings = settings,
+                        layout = display(it.layout),
+                        // The number row takes the bar's Numbers page away (TopStripSettings.pages).
+                        topStripPages = topStripTabPreferences.settings.value.pages(settings.numberRow),
+                    )
+                }
+            }
             .launchIn(scope)
         fontPreferences.fontId
             .onEach { id -> _uiState.update { it.copy(fontId = id) } }
             .launchIn(scope)
         topStripTabPreferences.settings
-            .onEach { settings -> _uiState.update { it.copy(topStripPages = settings.pages) } }
+            .onEach { settings -> _uiState.update { it.copy(topStripPages = settings.pages(layoutPreferences.settings.value.numberRow)) } }
             .launchIn(scope)
         gesturePreferences.settings
             .onEach { settings -> _uiState.update { it.copy(gestureSettings = settings) } }
@@ -470,17 +495,21 @@ class KeyboardViewModel(
     private var realFieldInfo: EditorInfo? = null
 
     private var emojiIndex: dev.omakey.core.emoji.EmojiSearch? = null
+    /** The language [emojiIndex] was built for: a pack can add its own emoji names (5.3). */
+    private var emojiIndexLocale: String? = null
 
     fun openEmojiSearch() {
         if (searchField != null) return
         searchField = dev.omakey.core.input.BufferInputConnection(onChange = ::onSearchQueryChanged)
         resetFieldState(SEARCH_FIELD_INFO, restarting = false)
         _uiState.update { it.copy(emojiSearch = EmojiSearchUi()) }
-        if (emojiIndex == null) {
+        if (emojiIndex == null || emojiIndexLocale != locale().id) {
+            val forLocale = locale().id
             scope.launch {
                 emojiIndex = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                     runCatching(loadEmojiSearch).getOrNull()
                 }
+                emojiIndexLocale = forLocale
                 // Anything typed while the table was loading gets its results now.
                 searchField?.let { onSearchQueryChanged(it.content) }
             }
@@ -514,7 +543,7 @@ class KeyboardViewModel(
 
     private fun onSearchQueryChanged(query: String) {
         val tone = emojiSkinTone()
-        val results = emojiIndex?.search(query).orEmpty().map(tone::apply)
+        val results = dev.omakey.core.emoji.EmojiSupport.drawable(emojiIndex?.search(query).orEmpty()).map(tone::apply)
         _uiState.update { if (it.emojiSearch == null) it else it.copy(emojiSearch = EmojiSearchUi(query, results)) }
     }
 
@@ -576,6 +605,82 @@ class KeyboardViewModel(
     fun editSnippet(id: Long?) = openSnippetEditor(id)
 
 
+    private var clipOfferExpiry: kotlinx.coroutines.Job? = null
+
+    /**
+     * Text was just copied and recorded in clipboard history (so it passed every capture rule):
+     * offer it as a paste chip for what's left of [RecentClipOffer.WINDOW_MS]. Kept across fields —
+     * copy in one app, paste in the next is the point — but never shown in a password field, and
+     * gone once used, once a letter is typed, or once the window ends.
+     */
+    fun offerRecentClip(text: String, copiedAtMs: Long) {
+        val remaining = dev.omakey.core.clipboard.RecentClipOffer.remainingMs(copiedAtMs, System.currentTimeMillis())
+        if (remaining <= 0 || text.isBlank()) return
+        clipOfferExpiry?.cancel()
+        recentClip = ClipOffer(text, dev.omakey.core.clipboard.RecentClipOffer.label(text))
+        updateClipOffer()
+        clipOfferExpiry = scope.launch {
+            kotlinx.coroutines.delay(remaining)
+            dismissClipOffer()
+        }
+    }
+
+    /** The clip waiting to be offered, whether or not this field may show it right now. */
+    private var recentClip: ClipOffer? = null
+
+    private fun updateClipOffer() {
+        val offer = recentClip?.takeIf { !passwordField && !fieldSensitive }
+        if (offer != _uiState.value.clipOffer) _uiState.update { it.copy(clipOffer = offer) }
+    }
+
+    private fun dismissClipOffer() {
+        if (recentClip == null && _uiState.value.clipOffer == null) return
+        recentClip = null
+        clipOfferExpiry?.cancel()
+        clipOfferExpiry = null
+        updateClipOffer()
+    }
+
+    /** The paste chip was tapped: paste it as the Paste tool would, as one undo step. */
+    fun acceptClipOffer() {
+        val offer = _uiState.value.clipOffer ?: return
+        dismissClipOffer()
+        maybeAutocorrectBufferedWord()
+        flushWordBuffer()
+        val replaced = textEditor.selectedText().orEmpty()
+        textEditor.insertText(offer.text)
+        pushUndo(TextEdit(removed = replaced, inserted = offer.text))
+        resetTypingState()
+        refreshSuggestionsAfterDeletion()
+    }
+
+    /** A suggestion was long-pressed: the strip asks whether to stop suggesting it. */
+    fun onSuggestionLongPress(word: String) {
+        if (word.isBlank() || ' ' in word.trim()) return
+        _uiState.update { it.copy(suggestionToBlock = word) }
+    }
+
+    fun cancelBlockSuggestion() {
+        if (_uiState.value.suggestionToBlock != null) _uiState.update { it.copy(suggestionToBlock = null) }
+    }
+
+    /**
+     * Never suggest the long-pressed word again in this language. A word the keyboard learned from
+     * the user is forgotten too, so it isn't trusted by autocorrect either. Undone from Settings →
+     * Learned words.
+     */
+    fun confirmBlockSuggestion() {
+        val word = _uiState.value.suggestionToBlock ?: return
+        _uiState.update { it.copy(suggestionToBlock = null) }
+        blockWord(locale().id, word)
+        if (autocorrectIndex.isUserAdded(word)) {
+            autocorrectIndex.unlearn(word)
+            scope.launch { predictionEngine.deleteWord(word) }
+        }
+        showBanner("“$word” won't be suggested")
+        refreshSuggestions()
+    }
+
     /** Offers the snippet whose short code was just typed (see SnippetCodes), or clears the offer. */
     private fun updateSnippetOffer() {
         val snippets = allSnippets.value
@@ -619,6 +724,29 @@ class KeyboardViewModel(
         }
     }
 
+    /**
+     * Space after a short code whose snippet has "Expand on space" (research 3.9): the code
+     * becomes the snippet's text and the space, as one undo step (undo brings the code back).
+     * Synchronous: a code only ever belongs to a plain snippet, whose text is already in the
+     * list, so the space is never left waiting on a database read.
+     */
+    private fun expandSnippetOnSpace(): Boolean {
+        val offer = _uiState.value.snippetOffer ?: return false
+        val snippet = allSnippets.value.firstOrNull { it.id == offer.id } ?: return false
+        val stored = snippet.text
+        if (!snippet.expandOnSpace || snippet.secret || stored == null ||
+            !dev.omakey.core.snippets.SnippetCodes.stillOffered(offer.id, offer.code, allSnippets.value)
+        ) return false
+        val text = expandPlaceholders(stored) + " "
+        if (!textEditor.replaceBefore(offer.code, text)) return false
+        pushUndo(TextEdit(removed = offer.code, inserted = text))
+        resetTypingState()
+        _uiState.update { it.copy(snippetOffer = null) }
+        refreshSuggestions()
+        maybeAutoCapitalize()
+        return true
+    }
+
     /** {date}, {time} and {clipboard} filled in now (see SnippetPlaceholders). Plain snippets only. */
     private fun expandPlaceholders(text: String): String =
         dev.omakey.core.snippets.SnippetPlaceholders.expand(
@@ -655,10 +783,15 @@ class KeyboardViewModel(
         // first keystroke arrives immediately. This is the case that actually matters: a user
         // typing a password or a recovery phrase will never think to reach for a toggle, and words
         // captured from one would sit in the dictionary indefinitely.
-        fieldSensitive = isSensitiveField(info, ownPackage)
+        // An app the user set to always be incognito counts as a sensitive field (research 3.4).
+        val rule = appRule(info?.packageName)
+        fieldSensitive = isSensitiveField(info, ownPackage) || rule?.incognito == true
         passwordField = dev.omakey.core.input.isPasswordField(info)
         incognitoPreferences.onFieldChanged(fieldSensitive)
-        // Before the layout is chosen below, so a field that asks for a language opens in it.
+        info?.packageName?.takeIf { it != ownPackage }?.let(onAppSeen)
+        // Before the layout is chosen below, so a field that asks for a language opens in it, and
+        // an app returns to the language last chosen in it.
+        localeController.onAppStarted(info?.packageName?.takeIf { it != ownPackage })
         localeController.onFieldStarted(hintLanguagesOf(info))
         val enterAction = when {
             info == null -> EditorInfo.IME_ACTION_NONE
@@ -666,7 +799,8 @@ class KeyboardViewModel(
             else -> info.imeOptions and EditorInfo.IME_MASK_ACTION
         }
         fieldCapsMode = AutoCapitalization.fieldMode(info?.inputType ?: android.text.InputType.TYPE_NULL)
-        fieldAllowsAutocorrect = AutocorrectPolicy.fieldAllows(info?.inputType ?: android.text.InputType.TYPE_NULL)
+        fieldAllowsAutocorrect = AutocorrectPolicy.fieldAllows(info?.inputType ?: android.text.InputType.TYPE_NULL) &&
+            rule?.autocorrectOff != true
         // Not just an empty field: one opened with the cursor after "Hello. " or on a fresh line is
         // at a sentence start too.
         val capitalizeFieldStart = autocorrectPreferences.settings.value.autoCapitalizeEnabled &&
@@ -678,7 +812,10 @@ class KeyboardViewModel(
         val field = info?.let { Triple(it.packageName, it.fieldId, it.inputType) }
         val sameField = restarting && field != null && field == lastField
         lastField = field
-        val keepLayout = sameField && fieldNumberPad == null && _uiState.value.layout.id !in NumberPads.IDS
+        // Except when the restart emptied the box: that is the app sending (Telegram and others
+        // restart rather than report the cursor), and the next message starts on the letters.
+        val sentByApp = sameField && info != null && fieldEmptiedByApp(info.initialSelStart, info.initialSelEnd)
+        val keepLayout = sameField && !sentByApp && fieldNumberPad == null && _uiState.value.layout.id !in NumberPads.IDS
         _uiState.update {
             it.copy(
                 layout = if (keepLayout) it.layout else fieldLayout(locale()),
@@ -703,6 +840,9 @@ class KeyboardViewModel(
         words.clear()
         pendingSelectionReplacement = null
         selectionActive = false
+        showToolsWhileSelecting(false)
+        // A new field may be a password field, where the clip chip never shows.
+        updateClipOffer()
         // The word being composed belonged to the field being left; it is gone with it.
         translit.clear()
         if (!keepLayout) symbolTypedInSymbolsMode = false
@@ -815,11 +955,31 @@ class KeyboardViewModel(
     }
 
     fun selectTopStripTab(tab: TopStripTab) {
+        // The user picked a tab: it stays when the selection ends.
+        tabBeforeSelection = null
         _uiState.update { it.copy(topStripTab = tab) }
         topStripTabPreferences.setTab(tab)
     }
 
     fun onSelectAll() = textEditor.selectAll()
+
+    /** The cursor or selection from before the trackpad's Select all, for [undoSelectAll]. */
+    private var beforeSelectAll: Pair<Int, Int>? = null
+
+    /** The trackpad's Select all pill reached: select all, remembering where the cursor was. */
+    fun selectAllKeepingPlace() {
+        maybeAutocorrectBufferedWord()
+        flushWordBuffer()
+        beforeSelectAll = selectionStartPos to selectionEndPos
+        textEditor.selectAll()
+    }
+
+    /** The finger left the pill: the cursor or selection goes back to where it was. */
+    fun undoSelectAll() {
+        val (start, end) = beforeSelectAll ?: return
+        beforeSelectAll = null
+        textEditor.setSelection(start, end)
+    }
 
     fun onCopy() {
         textEditor.selectedText()?.let(onClipboardCopy)
@@ -875,8 +1035,10 @@ class KeyboardViewModel(
     }
 
     fun onKeyTap(code: Int) {
+        // Typing on means the question about a suggestion is no longer being answered.
+        cancelBlockSuggestion()
         when (code) {
-            SpecialKeyCode.SHIFT -> toggleShift()
+            SpecialKeyCode.SHIFT -> if (!cycleSelectionCase()) toggleShift()
             SpecialKeyCode.BACKSPACE -> onDeleteCharacter()
             SpecialKeyCode.SPACE -> onSpace()
             // In the emoji search box, Enter (drawn as Done) returns to the panel: there is
@@ -955,10 +1117,34 @@ class KeyboardViewModel(
      * suggestions itself — the DPAD event moves the host app's real cursor, which fires
      * `onUpdateSelection` -> [onCursorMoved] the same as a tap would, and that's what refreshes
      * the strip. */
-    fun moveCursor(forward: Boolean) {
+    fun moveCursor(forward: Boolean, select: Boolean = false) =
+        stepCursor(if (forward) android.view.KeyEvent.KEYCODE_DPAD_RIGHT else android.view.KeyEvent.KEYCODE_DPAD_LEFT, select)
+
+    /** The trackpad slid up or down: a line, as the arrow key moves it. Sent only where a line break
+     * lies that way (TextEditor.stepCaret). [select] extends the selection instead of moving the cursor (the trackpad's select mode). */
+    fun moveCursorLine(down: Boolean, select: Boolean = false) =
+        stepCursor(if (down) android.view.KeyEvent.KEYCODE_DPAD_DOWN else android.view.KeyEvent.KEYCODE_DPAD_UP, select)
+
+    /** In the trackpad's select mode, how far the selection's moving end has gone past where it
+     * started (forward positive); a line counts as [LINE_WEIGHT] characters. Its sign says which
+     * end of the selection moves. Reset by any plain move. */
+    private var selectHeadOffset = 0
+
+    private fun stepCursor(keyCode: Int, select: Boolean) {
         maybeAutocorrectBufferedWord()
         flushWordBuffer()
-        textEditor.sendKeyEvent(if (forward) android.view.KeyEvent.KEYCODE_DPAD_RIGHT else android.view.KeyEvent.KEYCODE_DPAD_LEFT)
+        if (!select || !textEditor.hasSelection()) selectHeadOffset = 0
+        // Only sends the arrow when the field will use it: an unused one moves focus out of the
+        // field, scrolls the page or selects the page's text (TextEditor.stepCaret).
+        val sent = textEditor.stepCaret(keyCode, select, headAfterAnchor = selectHeadOffset > 0)
+        if (sent && select) {
+            selectHeadOffset += when (keyCode) {
+                android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> 1
+                android.view.KeyEvent.KEYCODE_DPAD_LEFT -> -1
+                android.view.KeyEvent.KEYCODE_DPAD_DOWN -> LINE_WEIGHT
+                else -> -LINE_WEIGHT
+            }
+        }
         suggestionCycleIndex = -1
         undoHistory.breakCoalescing()
     }
@@ -1142,6 +1328,7 @@ class KeyboardViewModel(
      * known word or an already-vetted correction. */
     fun onSuggestionAccepted(word: String) {
         autoSpacePending = false
+        countStat { suggestionUsed(dev.omakey.core.stats.TypingStats.keystrokesSaved(words.bufferedWord, word)) }
         if (translit.isComposing) {
             commitTranslit(separator = " ", word = word)
             refreshSuggestions()
@@ -1293,14 +1480,13 @@ class KeyboardViewModel(
         // The app emptied the field — a chat's own Send button, which never reaches the keyboard
         // as an editor action. Back to the letters for the next message, as Enter-to-send does.
         // Not when this keyboard emptied it (backspacing a number away stays on the numbers).
-        val deletedByUs = android.os.SystemClock.uptimeMillis() - lastDeletionAtMs < OWN_DELETION_WINDOW_MS
-        if (selectionStart == 0 && selectionEnd == 0 && !deletedByUs &&
-            _uiState.value.layout.id in SYMBOLS_LAYOUT_IDS &&
-            textEditor.textBeforeCursor(1).isEmpty() && textEditor.textAfterCursor(1).isEmpty()
-        ) {
+        if (_uiState.value.layout.id in SYMBOLS_LAYOUT_IDS && fieldEmptiedByApp(selectionStart, selectionEnd)) {
             returnToLetters()
         }
         selectionActive = selectionStart != selectionEnd
+        selectionStartPos = minOf(selectionStart, selectionEnd)
+        selectionEndPos = maxOf(selectionStart, selectionEnd)
+        showToolsWhileSelecting(selectionActive)
         // A cursor move or a selection makes the text before the cursor something else.
         updateSnippetOffer()
         if (translit.isComposing && (composingEnd < 0 || selectionStart != selectionEnd || selectionEnd != composingEnd)) {
@@ -1370,6 +1556,9 @@ class KeyboardViewModel(
 
     private fun commitTypedText(rawText: String) {
         if (rawText.isEmpty()) return
+        // Typing means the user isn't pasting the clip just copied.
+        dismissClipOffer()
+        cancelBlockSuggestion()
         // Before anything is typed: a space this keyboard just added after punctuation may have to
         // go first ("?!", "3.14").
         val replacedAutoSpace = takeBackAutoSpace(rawText)
@@ -1393,11 +1582,27 @@ class KeyboardViewModel(
         undoHistory.breakCoalescing()
         // Per character, not String.uppercase(): that can change the length ("ß" → "SS"), and a
         // key tap must type what the key shows.
-        val text = if (_uiState.value.shiftOn && profile.hasCase) {
+        val cased = if (_uiState.value.shiftOn && profile.hasCase) {
             buildString(rawText.length) { rawText.forEach { append(it.uppercaseChar()) } }
         } else {
             rawText
         }
+        // Smart punctuation (Settings, off by default): only where autocorrect may act, so a URL,
+        // email, password or code field keeps its straight characters.
+        val smart = if (autocorrectPreferences.settings.value.smartPunctuation && fieldAllowsAutocorrect && !fieldSensitive) {
+            dev.omakey.core.input.SmartPunctuation.rewrite(cased, textEditor.textBeforeCursor(1))
+        } else {
+            null
+        }
+        if (smart is dev.omakey.core.input.SmartPunctuation.Rewrite.ReplaceBefore &&
+            textEditor.replaceBefore(smart.previous, smart.text)
+        ) {
+            // One undo step puts back what was there (the hyphen, the < or the =).
+            pushUndo(TextEdit(removed = smart.previous, inserted = smart.text))
+            refreshSuggestions()
+            return
+        }
+        val text = (smart as? dev.omakey.core.input.SmartPunctuation.Rewrite.Type)?.text ?: cased
         // A digit typed inside a word stays part of it ("autocorr3ction"), so the word is
         // corrected as one — the digit is usually a long-press slip off a letter key (DigitSlips).
         // It used to end the word, and both halves were then judged as words of their own:
@@ -1558,6 +1763,7 @@ class KeyboardViewModel(
             }
             return
         }
+        if (expandSnippetOnSpace()) return
         // A short code the user saved is left exactly as typed, the way a saved word is.
         if (_uiState.value.snippetOffer == null) maybeAutocorrectBufferedWord(separator = " ")
         flushWordBuffer(separator = " ")
@@ -1691,6 +1897,14 @@ class KeyboardViewModel(
      */
     private var lastDeletionAtMs = 0L
 
+    /** [appEmptiedField], read now. */
+    private fun fieldEmptiedByApp(selectionStart: Int, selectionEnd: Int): Boolean = appEmptiedField(
+        selectionStart, selectionEnd,
+        textEditor.textBeforeCursor(1), textEditor.textAfterCursor(1),
+        sinceOwnDeletionMs = android.os.SystemClock.uptimeMillis() - lastDeletionAtMs,
+        ownDeletionWindowMs = OWN_DELETION_WINDOW_MS,
+    )
+
     /** From a symbols page back to the letters — for a message just sent, which [onEnter] and
      * [onSelectionChanged] detect. The letters are where the next message starts. */
     private fun returnToLetters() {
@@ -1756,10 +1970,19 @@ class KeyboardViewModel(
         if (!profile.autoApplyCorrections) return
         if (!settings.autocorrectEnabled) return
         val correctedLower = autocorrectIndex.correct(typed, correctionContext()) ?: return
+        // Never into a word the user said never to suggest.
+        if (blockedWords().isBlocked(locale().id, correctedLower)) return
         val corrected = WordCasing.forTyped(typed, correctedLower, profile, predictionEngine::spellingOf)
         if (corrected == typed) return
         commitCorrection(corrected) ?: return
         lastAutocorrect = AutocorrectRecord(original = typed, corrected = corrected)
+        countStat { correctionMade() }
+    }
+
+    /** Counts toward typing statistics, never while incognito (a password field, or the toggle). */
+    private inline fun countStat(event: dev.omakey.core.stats.TypingStatsPreferences.() -> Unit) {
+        if (incognitoPreferences.incognito.value) return
+        typingStats?.event()
     }
 
     private fun onDeleteCharacter() {
@@ -1997,6 +2220,53 @@ class KeyboardViewModel(
      * nothing is selected, which is nearly always. */
     private var selectionActive = false
 
+    /** The selection's absolute bounds from [onSelectionChanged] (start <= end). */
+    private var selectionStartPos = 0
+    private var selectionEndPos = 0
+
+    /** The tab the strip showed before a selection switched it to Tools, or null when the strip
+     * wasn't switched (or the user has since picked a tab themselves, which then stays). */
+    private var tabBeforeSelection: TopStripTab? = null
+
+    /**
+     * While text is selected the strip shows the Tools page — Cut, Copy, Paste are what a selection
+     * is for — and goes back to what it showed once the selection ends. Only from Suggestions, and
+     * only when the Tools page is switched on; never written to preferences, so the user's own
+     * choice of tab is what the next field opens on.
+     */
+    private fun showToolsWhileSelecting(selecting: Boolean) {
+        val state = _uiState.value
+        if (selecting) {
+            if (tabBeforeSelection == null && state.topStripTab == TopStripTab.SUGGESTIONS &&
+                TopStripTab.TOOLS in state.topStripPages && searchField == null
+            ) {
+                tabBeforeSelection = state.topStripTab
+                _uiState.update { it.copy(topStripTab = TopStripTab.TOOLS) }
+            }
+        } else {
+            val back = tabBeforeSelection ?: return
+            tabBeforeSelection = null
+            if (_uiState.value.topStripTab == TopStripTab.TOOLS) _uiState.update { it.copy(topStripTab = back) }
+        }
+    }
+
+    /**
+     * Shift with text selected: the selection's case goes lowercase → Title → UPPER
+     * ([SelectionCase]) and stays selected, as one undo step. False when there is nothing to do it
+     * to, so Shift does what it normally does.
+     */
+    private fun cycleSelectionCase(): Boolean {
+        if (!selectionActive || !profile.hasCase) return false
+        val selected = textEditor.selectedText()?.takeIf { it.isNotEmpty() } ?: return false
+        val javaLocale = java.util.Locale.forLanguageTag(locale().id.replace('_', '-'))
+        val next = SelectionCase.next(selected, javaLocale) ?: return false
+        textEditor.replaceSelectionKeepingIt(selectionStartPos, next)
+        pushUndo(TextEdit(removed = selected, inserted = next))
+        undoHistory.breakCoalescing()
+        _uiState.update { it.copy(canUndo = undoHistory.canUndo, canRedo = undoHistory.canRedo) }
+        return true
+    }
+
     private fun captureSelectionBeingReplaced() {
         if (!selectionActive) return
         val selection = textEditor.selectedText()?.takeIf { it.isNotEmpty() } ?: return
@@ -2043,6 +2313,7 @@ class KeyboardViewModel(
             settleSelectionReplacement()
         }
         val event = undoHistory.undo() ?: return
+        collapseSelectionToEnd()
         textEditor.replaceBackward(event.inserted.length, event.removed)
         afterUndoOrRedo()
     }
@@ -2050,8 +2321,18 @@ class KeyboardViewModel(
     fun redo() {
         lastDeletionAtMs = android.os.SystemClock.uptimeMillis()
         val event = undoHistory.redo() ?: return
+        collapseSelectionToEnd()
         textEditor.replaceBackward(event.removed.length, event.inserted)
         afterUndoOrRedo()
+    }
+
+    /** Undo and redo replace the text just before the cursor. With a selection up (Shift just
+     * changed its case, and the case change is what's being undone) "before the cursor" would mean
+     * before the selection, so the cursor is put at its end first — where that edit ended. */
+    private fun collapseSelectionToEnd() {
+        if (!selectionActive) return
+        textEditor.setSelection(selectionEndPos, selectionEndPos)
+        selectionActive = false
     }
 
     /** Undo and redo land the cursor somewhere the typing-order bookkeeping can no longer describe,
@@ -2088,6 +2369,7 @@ class KeyboardViewModel(
         keepingRevertedWord = false
         val committed = words.commitBufferedWord() ?: return
         val word = committed.word
+        countStat { wordTyped() }
         // Merged with the selection it was typed over, so one undo puts the old text back.
         pushUndo(TextEdit(removed = takeSelectionReplacement(), inserted = word + separator))
         // Whatever was staged at the previous word boundary has now survived an entire further
@@ -2287,7 +2569,7 @@ class KeyboardViewModel(
             direction = direction,
             downKeyCode = downKeyCode,
             enabled = state.gestureSettings.swipeSpacebarForLanguage,
-            languageCount = state.languages.size,
+            languageCount = state.languages.switchTargets(),
         ) ?: return false
         when (step) {
             dev.omakey.core.gesture.SpacebarLanguageSwipe.Step.NEXT -> localeController.next()
@@ -2376,10 +2658,16 @@ class KeyboardViewModel(
     private fun display(layout: KeyboardLayout): KeyboardLayout {
         val locale = locale()
         val fleksy = layoutPreferences.settings.value.fleksySymbols
+        val numberRow = layoutPreferences.settings.value.numberRow
+        val digits = locale.profile.digits
         // The symbols page is shared by every language, but its digit row is the language's own.
         if (layout.id == Layouts.Symbols1.id) {
-            return (if (fleksy) Layouts.Symbols1 else Layouts.ClassicSymbols1).withDigits(locale.profile.digits)
+            return dev.omakey.core.layout.NumberRow.apply(
+                (if (fleksy) Layouts.Symbols1 else Layouts.ClassicSymbols1).withDigits(digits), numberRow, digits,
+            )
         }
+        // Rebuilt from the bundled page, so re-displaying it (a setting changed) never stacks rows.
+        if (layout.id == Layouts.Symbols2.id) return dev.omakey.core.layout.NumberRow.apply(Layouts.Symbols2, numberRow, digits)
         val letterLayers = setOfNotNull(locale.letterLayout.id, locale.letterLayout.shiftLayoutId)
         if (layout.id !in letterLayers) return layout
         val stored = (layouts[layout.id] ?: locale.letterLayout.takeIf { it.id == layout.id } ?: layout)
@@ -2388,7 +2676,9 @@ class KeyboardViewModel(
             // Last, so the user's own symbols win over everything above.
             .withPopupSymbols(layoutPreferences.settings.value.popupSymbols)
             .withSpacebarSideKey(layoutPreferences.settings.value.spacebarSideKey)
-            .withEmojiSlotKey(layoutPreferences.settings.value.emojiSlotKey, localeController.enabled.value.size)
+            .withEmojiSlotKey(layoutPreferences.settings.value.emojiSlotKey, localeController.enabled.value.switchTargets())
+            // After the user's popup symbols: the digits keep their own long-press.
+            .let { dev.omakey.core.layout.NumberRow.apply(it, numberRow, digits) }
         if (localeController.enabled.value.size < 2) return stored
         // "FR - AZERTY": language and layout together, so the spacebar says exactly what the globe
         // key just switched to — two layouts of one language would otherwise look identical.
@@ -2422,9 +2712,22 @@ class KeyboardViewModel(
         // onEmojiSuggestionAccepted re-applies the tone to whatever it is handed, which is a no-op
         // for an already-toned chip (apply strips before re-adding) — so the two can't disagree.
         val tone = emojiSkinTone()
-        val emoji = word?.let(profile.emojiFor).orEmpty().map(tone::apply)
+        val emoji = dev.omakey.core.emoji.EmojiSupport.drawable(word?.let(profile.emojiFor).orEmpty()).map(tone::apply)
         emojiSourceWord = word.takeIf { emoji.isNotEmpty() }
-        _uiState.update { it.copy(emojiSuggestions = emoji) }
+        // Nothing for this word, between words: offer emoji for the sentence so far (research
+        // 3.11). Tapping one inserts it; no word is replaced, so emojiSourceWord stays null.
+        val fromSentence = if (emoji.isEmpty() && words.isBufferEmpty && !fieldSensitive &&
+            predictionPreferences.settings.value.sentenceEmojiEnabled
+        ) {
+            // No "ends in a space" test: some apps report the text a moment late, without the space
+            // just typed, and the sentence was skipped. An empty buffer already means "between words".
+            val before = textEditor.textBeforeCursor(SENTENCE_EMOJI_CONTEXT_CHARS)
+            dev.omakey.core.emoji.SentenceEmoji.suggest(before, profile::isWordChar) { dev.omakey.core.emoji.EmojiSupport.drawable(profile.emojiFor(it)) }
+                .map(tone::apply)
+        } else {
+            emptyList()
+        }
+        _uiState.update { it.copy(emojiSuggestions = emoji.ifEmpty { fromSentence }) }
     }
 
     /** The word, as it appears in the text, that the emoji chips on screen were suggested for. */
@@ -2524,7 +2827,7 @@ class KeyboardViewModel(
                 occupiedAfter = 0,
                 separator = words.boundarySeparator,
             )
-            show(SuggestionComposer.Suggestions(listOf(autocorrected.corrected, autocorrected.original), fromCorrection = true))
+            show(SuggestionComposer.Suggestions(listOf(autocorrected.corrected, autocorrected.original), fromCorrection = true), revert = autocorrected.original)
             // The correction is already applied, so cycling starts on it: swipe down goes to the
             // next reading, swipe up goes back to what was typed.
             suggestionCycleIndex = 0
@@ -2535,7 +2838,7 @@ class KeyboardViewModel(
                     beforePreviousWord = words.previousToLastCommitted,
                 )
                 // Only if nothing moved on meanwhile — a swipe may already have changed the word.
-                if (suggestionCycleIndex == 0 && lastAutocorrect === autocorrected) show(result)
+                if (suggestionCycleIndex == 0 && lastAutocorrect === autocorrected) show(result, revert = autocorrected.original)
             }
             return
         }
@@ -2602,13 +2905,15 @@ class KeyboardViewModel(
     private fun casedForCapsLock(words: List<String>): List<String> =
         if (_uiState.value.capsLockOn && profile.hasCase) dev.omakey.core.predict.WordCasing.forCapsLock(words) else words
 
-    private fun show(result: SuggestionComposer.Suggestions) {
+    /** [revert]: the word as typed, when [result] follows an autocorrect (KeyboardUiState.revertWord). */
+    private fun show(result: SuggestionComposer.Suggestions, revert: String? = null) {
         lastComposed = result
         val words = casedForCapsLock(result.words)
         lastShown = words
         _uiState.update {
             it.copy(
                 suggestions = words,
+                revertWord = revert?.takeIf { r -> words.any { w -> w.equals(r, ignoreCase = true) } },
                 firstSuggestionKind = if (result.fromCorrection) SuggestionKind.CORRECTION else SuggestionKind.PLAIN,
             )
         }
@@ -2616,6 +2921,10 @@ class KeyboardViewModel(
 
     private companion object {
         const val PREFERRED_EXTENSION_ID = "builtin.emoji"
+
+        /** A line's worth of characters, for [selectHeadOffset]: enough that a line up always
+         * outweighs the few characters a slide drifts sideways. */
+        const val LINE_WEIGHT = 1000
 
         /** How the emoji search box describes itself: plain text with no suggestions, which is what
          * turns autocorrect and learning off for it (AutocorrectPolicy, isSensitiveField), and a
@@ -2629,6 +2938,8 @@ class KeyboardViewModel(
         // Three, not six: the strip now shares its row with the quick-access and language buttons,
         // and more than three words don't fit without scrolling.
         const val SUGGESTION_LIMIT = 3
+        /** How much text [dev.omakey.core.emoji.SentenceEmoji] reads back for the sentence. */
+        const val SENTENCE_EMOJI_CONTEXT_CHARS = 160
 
         const val DOUBLE_TAP_SHIFT_MS = 350L
         /** See [lastDeletionAtMs]: long enough for a held backspace's last update to arrive. */

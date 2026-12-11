@@ -24,31 +24,36 @@ interface WordDao {
     suspend fun upsert(word: WordEntity)
 
     /** Loaded into [dev.omakey.core.predict.PersonalLanguageModel] for the active language. */
+    /** Every row, every language: for backups (core/backup). */
+    @Query("SELECT * FROM words")
+    suspend fun all(): List<WordEntity>
+
+    @Query("SELECT COUNT(*) FROM words")
+    suspend fun count(): Int
+
+    @Query("DELETE FROM words")
+    suspend fun deleteAll()
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(words: List<WordEntity>)
+
     @Query("SELECT * FROM words WHERE isUserAdded = 1 AND locale = :locale")
     suspend fun allUserAdded(locale: String): List<WordEntity>
 
     /**
-     * Backs the Settings "Learned words" screen — newest-used first, optionally filtered.
-     *
-     * Only words that have actually been **learned**: an explicit swipe-up save, or a typed word
-     * that reached [dev.omakey.core.predict.PersonalLanguageModel.IMPLICIT_TRUST_THRESHOLD] uses.
-     * Words below that are still stored (they have to be — the count has to accumulate across IME
-     * process restarts, and [allUserAdded] is what reloads it) but they influence nothing, so
-     * listing them on a screen called "Learned words" would be claiming something untrue. This is
-     * why the filter lives here rather than in the storage flag: `isUserAdded` decides what gets
-     * *reloaded*, and provisional words must be.
-     *
-     * [minFrequency] is the threshold scaled by [WordEntity.COUNT_SCALE], passed in by the caller
-     * rather than hardcoded so it cannot drift from the model's own constant.
-     *
-     * Every language at once: the screen manages all of the user's words, and each row carries its
-     * own [WordEntity.locale] for the edit and delete actions below.
+     * Backs the Settings "Learned words" screen: **every** word the keyboard has stored for the
+     * user, newest-used first, optionally filtered — including typed words not yet used enough to
+     * be trusted, which the screen marks as still learning. It used to list only trusted words
+     * (saved, or typed [dev.omakey.core.predict.PersonalLanguageModel.IMPLICIT_TRUST_THRESHOLD]
+     * times), which made it say 0 while a backup counted 37: the rest are real stored data the
+     * user should be able to see and remove (developer, 2026-12-10). Provisional words are still
+     * stored because the count has to survive restarts; [allUserAdded] reloads them.
      */
     @Query(
-        "SELECT * FROM words WHERE isUserAdded = 1 AND (explicit = 1 OR frequency >= :minFrequency) " +
-            "AND word LIKE :query || '%' ORDER BY lastUsedTimestamp DESC LIMIT :limit",
+        "SELECT * FROM words WHERE isUserAdded = 1 AND word LIKE :query || '%' " +
+            "ORDER BY lastUsedTimestamp DESC LIMIT :limit",
     )
-    suspend fun findUserAdded(query: String = "", minFrequency: Int, limit: Int = 500): List<WordEntity>
+    suspend fun findAllLearned(query: String = "", limit: Int = 1000): List<WordEntity>
 
     /** Settings "Learned words" screen's delete action. Only affects Room — a running IME's
      * in-memory `PersonalLanguageModel` isn't live-notified, so a forgotten word stops being protected
@@ -94,6 +99,13 @@ interface ClipboardDao {
     @Query("SELECT * FROM clipboard_history ORDER BY pinned DESC, timestamp DESC LIMIT :limit")
     suspend fun recent(limit: Int = 50): List<ClipboardEntity>
 
+    /** Every row, oldest first: for backups (core/backup). */
+    @Query("SELECT * FROM clipboard_history ORDER BY timestamp")
+    suspend fun all(): List<ClipboardEntity>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertAll(entries: List<ClipboardEntity>)
+
     @Query("SELECT * FROM clipboard_history WHERE id = :id LIMIT 1")
     suspend fun findById(id: Long): ClipboardEntity?
 
@@ -120,6 +132,11 @@ interface ClipboardDao {
     @Query("DELETE FROM clipboard_history WHERE pinned = 0 AND id NOT IN " +
         "(SELECT id FROM clipboard_history WHERE pinned = 0 ORDER BY timestamp DESC LIMIT :keep)")
     suspend fun trimUnpinned(keep: Int = 50)
+
+    /** Deletes unpinned entries copied before [cutoff] (epoch ms): the "keep copied items for"
+     * setting. Pinned entries stay, as with [trimUnpinned]. */
+    @Query("DELETE FROM clipboard_history WHERE pinned = 0 AND timestamp < :cutoff")
+    suspend fun deleteUnpinnedOlderThan(cutoff: Long)
 
     /** Long-press-to-delete on a single clipboard item. Deliberately doesn't also delete the
      * backing image file for [ClipboardEntity.imagePath] here — the caller (which already has to
@@ -163,6 +180,9 @@ interface SnippetDao {
 
     @androidx.room.Update
     suspend fun update(e: SnippetEntity)
+
+    @Query("DELETE FROM snippets")
+    suspend fun deleteAll()
 
     @Query("DELETE FROM snippets WHERE id = :id")
     suspend fun delete(id: Long)

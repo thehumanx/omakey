@@ -101,11 +101,14 @@ class OmakeyInputMethodService :
     private lateinit var hapticSoundPreferences: HapticSoundPreferences
     private lateinit var emojiRecentsPreferences: EmojiRecentsPreferences
     private lateinit var emojiSkinTonePreferences: EmojiSkinTonePreferences
+    private lateinit var typingStats: dev.omakey.core.stats.TypingStatsPreferences
+    private lateinit var perAppPreferences: dev.omakey.core.apps.PerAppPreferences
     private lateinit var keyboardFeedback: KeyboardFeedback
     private var keyboardViewModel: KeyboardViewModel? = null
 
     private lateinit var clipboardManager: ClipboardManager
     private lateinit var clipboardPreferences: ClipboardPreferences
+    private lateinit var blockedWordsPreferences: dev.omakey.core.predict.BlockedWordsPreferences
     private lateinit var clipboardHistory: ClipboardHistoryStore
     private var lastCapturedClipText: String? = null
     private var lastCapturedClipUri: String? = null
@@ -212,6 +215,9 @@ class OmakeyInputMethodService :
         lastCapturedClipText = text
         lastCapturedClipUri = null
         clipboardHistory.recordText(text)
+        // Same gate as the record above (shouldCaptureClip), so the chip never offers a clip
+        // history would have refused. The copy time comes from the clip when the system gives it.
+        keyboardViewModel?.offerRecentClip(text, if (clipTimestamp != 0L) clipTimestamp else System.currentTimeMillis())
     }
 
     /**
@@ -307,6 +313,8 @@ class OmakeyInputMethodService :
         hapticSoundPreferences = HapticSoundPreferences(applicationContext)
         emojiRecentsPreferences = EmojiRecentsPreferences(applicationContext)
         emojiSkinTonePreferences = EmojiSkinTonePreferences(applicationContext)
+        typingStats = dev.omakey.core.stats.TypingStatsPreferences(applicationContext)
+        perAppPreferences = dev.omakey.core.apps.PerAppPreferences(applicationContext)
         keyboardFeedback = VibratorKeyboardFeedback(applicationContext, hapticSoundPreferences)
 
         // Idempotent (WorkManager's own ExistingPeriodicWorkPolicy.KEEP) — safe to call on every
@@ -338,6 +346,7 @@ class OmakeyInputMethodService :
             predictionEngine = predictionEngine,
             scope = serviceScope,
             learnedWordsChanges = learnedWordsSignal.changes,
+            perApp = perAppPreferences,
         )
         subtypeSync = SubtypeSync(this, localeManager, serviceScope).also { it.start() }
         serviceScope.launch {
@@ -358,13 +367,16 @@ class OmakeyInputMethodService :
         // keyboard that isn't currently in front of the user.
         clipboardManager = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clipboardPreferences = ClipboardPreferences(applicationContext)
-        clipboardHistory = ClipboardHistoryStore(applicationContext, database.clipboardDao())
+        blockedWordsPreferences = dev.omakey.core.predict.BlockedWordsPreferences(applicationContext)
+        clipboardHistory = ClipboardHistoryStore(applicationContext, database.clipboardDao()) { clipboardPreferences.settings.value.retention }
     }
 
     private fun buildExtensionContext(): ExtensionContext = object : ExtensionContext {
         // Read per call, not captured: the user can change the tone in Settings while the panel is
         // open, and EmojiSkinTonePreferences' own listener keeps this instance's flow current.
-        override fun withSkinTone(emoji: String): String = emojiSkinTonePreferences.skinTone.value.apply(emoji)
+        override fun withSkinTone(emoji: String): String = emojiSkinTonePreferences.tones.apply(emoji)
+        override fun skinToneChoices(emoji: String): List<String> = emojiSkinTonePreferences.tones.choices(emoji)
+        override fun rememberSkinTone(toned: String) = emojiSkinTonePreferences.rememberToneOf(toned)
 
         override fun saveAsSnippet(text: String) {
             val intent = android.content.Intent(this@OmakeyInputMethodService, dev.omakey.app.settings.SnippetsActivity::class.java)
@@ -403,7 +415,8 @@ class OmakeyInputMethodService :
         }
         override val clipboardRepository: ClipboardRepository = object : ClipboardRepository {
             override suspend fun recent(limit: Int): List<ClipboardItem> =
-                database.clipboardDao().recent(limit).map {
+                // Expired clips go before the panel lists them, not only at the next copy.
+                clipboardHistory.trim().let { database.clipboardDao().recent(limit) }.map {
                     ClipboardItem(
                         id = it.id,
                         content = it.content,
@@ -470,7 +483,12 @@ class OmakeyInputMethodService :
             scope = serviceScope,
             onClipboardCopy = onClipboardCopy,
             clipboardText = ::currentClipboardText,
-            emojiSkinTone = { emojiSkinTonePreferences.skinTone.value },
+            blockedWords = { blockedWordsPreferences.settings.value },
+            blockWord = { localeId, word -> blockedWordsPreferences.block(localeId, word) },
+            emojiSkinTone = { emojiSkinTonePreferences.tones },
+            typingStats = typingStats,
+            appRule = { pkg -> perAppPreferences.settings.value.rule(pkg) },
+            onAppSeen = ::recordAppSeen,
             localeController = localeManager,
             layouts = localeRegistry.layouts,
             transliterator = { localeManager.transliterator.value },
@@ -482,7 +500,7 @@ class OmakeyInputMethodService :
             openSnippetEditor = ::openSnippetEditor,
             isDeviceLockedNow = ::isDeviceLocked,
             ownPackage = packageName,
-            loadEmojiSearch = { dev.omakey.core.emoji.EmojiSearch.load(applicationContext) },
+            loadEmojiSearch = { dev.omakey.core.emoji.EmojiSearch.load(applicationContext, localeManager.active.value.emojiKeywordsFile) },
             recordEmojiUse = { emojiRecentsPreferences.recordUse(it) },
         )
         keyboardViewModel = viewModel
@@ -502,6 +520,7 @@ class OmakeyInputMethodService :
                         viewModel,
                         accessibilityPreferences,
                         onOpenSettings = ::openSettings,
+                        onOpenSetting = ::openSetting,
                         feedback = keyboardFeedback,
                         onKeyboardBoundsChanged = ::onKeyboardBoundsChanged,
                     )
@@ -552,7 +571,7 @@ class OmakeyInputMethodService :
         val ask = InlineAutofill.shouldRequest(
             android.os.Build.VERSION.SDK_INT,
             enabled = strip.autofillSuggestions,
-            suggestionsPageShown = TopStripTab.SUGGESTIONS in strip.pages,
+            suggestionsPageShown = TopStripTab.SUGGESTIONS in strip.pages(layoutPreferences.settings.value.numberRow),
         )
         if (!ask) return null
         // Before the keyboard has drawn once there is no resolved theme yet, so resolve the user's
@@ -570,7 +589,7 @@ class OmakeyInputMethodService :
         // chips get exactly the room the buttons leave.
         val state = keyboardViewModel?.uiState?.value
         val buttons = dev.omakey.core.layout.SuggestionBarButtons.count(
-            languageCount = state?.languages?.size ?: 0,
+            languageCount = state?.languages?.switchTargets() ?: 0,
             emojiSlotKey = state?.layoutSettings?.emojiSlotKey ?: dev.omakey.core.layout.EMOJI_SLOT_DEFAULT,
             swipeSpacebarForLanguage = state?.gestureSettings?.swipeSpacebarForLanguage ?: false,
             // Same test KeyboardRoot uses for accessible mode, where swipes are off.
@@ -617,10 +636,23 @@ class OmakeyInputMethodService :
         (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
             android.content.res.Configuration.UI_MODE_NIGHT_YES
 
+    /** Remembers the app a field opened in, with its name as this keyboard can read it now
+     * (Settings may not be able to: Android 11 package visibility). Skipped when it's already the
+     * most recent, so moving between fields of one app costs nothing. */
+    private fun recordAppSeen(packageName: String) {
+        if (perAppPreferences.settings.value.seen.firstOrNull()?.packageName == packageName) return
+        val label = runCatching {
+            packageManager.getApplicationLabel(packageManager.getApplicationInfo(packageName, 0)).toString()
+        }.getOrDefault("")
+        perAppPreferences.recordSeen(packageName, label)
+    }
+
     override fun onFinishInput() {
         super.onFinishInput()
         // The chips belonged to the field being left; a new field gets its own response.
         inlineChips.clear()
+        // Typing statistics are batched in memory; leaving a field writes them.
+        if (::typingStats.isInitialized) typingStats.flush()
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
@@ -768,6 +800,15 @@ class OmakeyInputMethodService :
         startActivity(intent)
     }
 
+    /** Settings opened at one setting ([target]: `key:…` or `page:…`). CLEAR_TASK so it opens
+     * there even when Settings was left open on another page. */
+    private fun openSetting(target: String) {
+        val intent = android.content.Intent(this, dev.omakey.app.settings.SettingsActivity::class.java)
+            .putExtra(dev.omakey.app.settings.SettingsActivity.EXTRA_OPEN, target)
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        startActivity(intent)
+    }
+
     /**
      * Back steps out of the keyboard's own panels (language → quick access → keys) before it hides
      * the keyboard. Consuming the down event is enough: the framework only hides the IME on a back
@@ -803,6 +844,7 @@ class OmakeyInputMethodService :
         incognitoPreferences.close()
         localePreferences.close()
         clipboardPreferences.close()
+        blockedWordsPreferences.close()
         autocorrectPreferences.close()
         predictionPreferences.close()
         themeRepository.close()
@@ -816,6 +858,8 @@ class OmakeyInputMethodService :
         hapticSoundPreferences.close()
         emojiRecentsPreferences.close()
         emojiSkinTonePreferences.close()
+        if (::typingStats.isInitialized) { typingStats.flush(); typingStats.close() }
+        if (::perAppPreferences.isInitialized) perAppPreferences.close()
         serviceScope.cancel()
         super.onDestroy()
     }

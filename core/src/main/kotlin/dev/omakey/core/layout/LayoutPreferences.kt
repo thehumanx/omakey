@@ -89,6 +89,11 @@ data class LayoutSettings(
     /** On a split keyboard, repeat an odd row's middle key (G, V on QWERTY) on both halves, as
      * Gboard does. */
     val splitDuplicateKeys: Boolean = true,
+    /** A row of 1–0 on top of the letters ([NumberRow]), making the keyboard one row taller. Off
+     * by default. While on, the bar's Numbers page is hidden (`TopStripSettings.pages`). */
+    val numberRow: Boolean = false,
+    /** Size of the letters on the keys, a [KeyTextSize] step in percent. */
+    val keyTextSizePercent: Int = KeyTextSize.DEFAULT,
 ) {
     /** Whether corner hints are drawn and preselected: see [popupSymbols]. */
     val secondarySymbolsShown: Boolean get() = showSecondarySymbols && popupSymbols.isEmpty()
@@ -130,6 +135,8 @@ class LayoutPreferences(context: Context) {
     fun setEdgePadding(enabled: Boolean) = update { it.copy(edgePadding = enabled) }
     fun setCompactMode(enabled: Boolean) = update { it.copy(compactMode = enabled) }
     fun setSplitDuplicateKeys(enabled: Boolean) = update { it.copy(splitDuplicateKeys = enabled) }
+    fun setNumberRow(enabled: Boolean) = update { it.copy(numberRow = enabled) }
+    fun setKeyTextSize(percent: Int) = update { it.copy(keyTextSizePercent = KeyTextSize.sanitize(percent)) }
 
     /** The quick access "Split" tile. See [SplitLayout.toggled]. */
     fun toggleSplit(screenWidthDp: Int) = update { SplitLayout.toggled(it, screenWidthDp) }
@@ -196,6 +203,8 @@ class LayoutPreferences(context: Context) {
             putBoolean(KEY_SPLIT_ON_WIDE, next.splitOnWide)
             putBoolean(KEY_SPLIT_ON_NARROW, next.splitOnNarrow)
             putBoolean(KEY_SPLIT_DUPLICATE_KEYS, next.splitDuplicateKeys)
+            putBoolean(KEY_NUMBER_ROW, next.numberRow)
+            putInt(KEY_KEY_TEXT_SIZE, next.keyTextSizePercent)
         }
     }
 
@@ -237,6 +246,8 @@ class LayoutPreferences(context: Context) {
         splitOnWide = prefs.getBoolean(KEY_SPLIT_ON_WIDE, true),
         splitOnNarrow = prefs.getBoolean(KEY_SPLIT_ON_NARROW, false),
         splitDuplicateKeys = prefs.getBoolean(KEY_SPLIT_DUPLICATE_KEYS, true),
+        numberRow = prefs.getBoolean(KEY_NUMBER_ROW, false),
+        keyTextSizePercent = KeyTextSize.sanitize(prefs.getInt(KEY_KEY_TEXT_SIZE, KeyTextSize.DEFAULT)),
     )
 
     internal companion object {
@@ -255,6 +266,8 @@ class LayoutPreferences(context: Context) {
         const val KEY_SPLIT_ON_WIDE = "split_on_wide"
         const val KEY_SPLIT_ON_NARROW = "split_on_narrow"
         const val KEY_SPLIT_DUPLICATE_KEYS = "split_duplicate_keys"
+        const val KEY_NUMBER_ROW = "number_row"
+        const val KEY_KEY_TEXT_SIZE = "key_text_size_percent"
         const val KEY_HEIGHT = "keyboard_height_dp"
         const val KEY_KEY_BACKGROUNDS = "show_key_backgrounds"
         const val KEY_MIDDLE_STRIPE = "show_middle_row_stripe"

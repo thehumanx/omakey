@@ -63,7 +63,10 @@ def main() -> int:
     manifest["sources"] = model_metadata(model).get("sources", [])
 
     files: dict[str, bytes] = {"manifest.json": json.dumps(manifest, ensure_ascii=False, indent=1).encode("utf-8")}
-    for path in [manifest["profile"], *manifest["layouts"]]:
+    # emojiKeywords is optional (research 5.3): emoji names in the pack's language, written by
+    # build_emoji_keywords.py --out languages/<id>/emoji_keywords.tsv.
+    extra = [manifest["emojiKeywords"]] if manifest.get("emojiKeywords") else []
+    for path in [manifest["profile"], *manifest["layouts"], *extra]:
         files[path] = (source / path).read_bytes()
     files[manifest["model"]] = model.read_bytes()
 

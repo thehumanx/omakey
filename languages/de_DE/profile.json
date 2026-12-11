@@ -1,0 +1,85 @@
+{
+ "script": "LATIN",
+ "hasCase": true,
+ "capitalizeAfter": ".!?",
+ "doubleSpaceInserts": ".",
+ "punctuationCycle": ".,?!;:'\"„“",
+ "equivalentLetters": [
+  "aä",
+  "oö",
+  "uü",
+  "sß"
+ ],
+ "emojiWords": {
+  "hallo": [
+   "👋"
+  ],
+  "tschüss": [
+   "👋"
+  ],
+  "danke": [
+   "🙏"
+  ],
+  "liebe": [
+   "❤️"
+  ],
+  "herz": [
+   "❤️"
+  ],
+  "glücklich": [
+   "😊"
+  ],
+  "traurig": [
+   "😢"
+  ],
+  "haha": [
+   "😂"
+  ],
+  "kuss": [
+   "😘"
+  ],
+  "party": [
+   "🎉"
+  ],
+  "geburtstag": [
+   "🎂",
+   "🎉"
+  ],
+  "kaffee": [
+   "☕"
+  ],
+  "bier": [
+   "🍺"
+  ],
+  "pizza": [
+   "🍕"
+  ],
+  "haus": [
+   "🏠"
+  ],
+  "auto": [
+   "🚗"
+  ],
+  "sonne": [
+   "☀️"
+  ],
+  "regen": [
+   "🌧️"
+  ],
+  "katze": [
+   "🐱"
+  ],
+  "hund": [
+   "🐶"
+  ],
+  "gut": [
+   "👍"
+  ],
+  "super": [
+   "👍"
+  ],
+  "feuer": [
+   "🔥"
+  ]
+ }
+}

@@ -31,6 +31,10 @@ data class PackManifest(
     val layouts: List<String>,
     val model: String = "lm.bin",
     val profile: String = "profile.json",
+    /** Optional: emoji names and keywords in this language (research 5.3), same TSV as the app's
+     * English `emoji_keywords.tsv`, written by `scripts/build_emoji_keywords.py --out`. Additive,
+     * so no [FORMAT] bump: an older app ignores the field and the file. */
+    val emojiKeywords: String? = null,
     /** Licence of the pack's data as a whole, and what it was built from — shown in Settings. */
     val license: String = "",
     val sources: List<PackSource> = emptyList(),

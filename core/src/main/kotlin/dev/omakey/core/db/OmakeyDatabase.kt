@@ -9,7 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [WordEntity::class, ClipboardEntity::class, SnippetEntity::class],
-    version = 7,
+    version = 9,
     exportSchema = true,
 )
 abstract class OmakeyDatabase : RoomDatabase() {
@@ -125,10 +125,34 @@ abstract class OmakeyDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Adds `words.source` ([WordSource]): where each word came from, for Settings → Learned
+         * words. A saved word (explicit) becomes [WordSource.SAVED]: before v8 a word added in
+         * Settings was stored exactly like a swipe-up save, so the two can't be told apart, and
+         * Add only existed in unreleased builds. Everything else was learned from typing.
+         */
+        private val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE words ADD COLUMN source INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("UPDATE words SET source = ${WordSource.SAVED} WHERE explicit = 1")
+            }
+        }
+
+        /**
+         * Adds `snippets.expandOnSpace` (research 3.9): a snippet whose short code space expands,
+         * the way iOS text replacement works. Off for every existing snippet, so nothing a user
+         * already types starts changing on space.
+         */
+        private val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE snippets ADD COLUMN expandOnSpace INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         /** Exposed so `OmakeyDatabaseMigrationTest` exercises the migrations that actually ship
          * rather than a copy of them, and so a new migration can't be added to the test's chain
          * while being forgotten here (or the reverse). */
-        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
 
         fun getInstance(context: Context): OmakeyDatabase =
             instance ?: synchronized(this) {

@@ -143,14 +143,14 @@ internal fun LanguagesSection(localePreferences: LocalePreferences, languagePack
                     if (enabled && locale.letterLayoutChoices.size > 1) {
                         // One chip per layout, each on or off: the globe key, the language picker
                         // and the spacebar only go through the ones left on. One must stay.
-                        val disabled = settings.disabledLayoutsOf(locale.id)
+                        val disabled = settings.layoutsOffFor(locale)
                         val onCount = locale.letterLayoutChoices.count { it.id !in disabled }
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             locale.letterLayoutChoices.forEach { layout ->
                                 val on = layout.id !in disabled
                                 ToggleChip(dev.omakey.core.layout.shortName(layout), on, onClick = {
                                     if (on && onCount == 1) return@ToggleChip
-                                    localePreferences.setLayoutEnabled(locale.id, layout.id, !on)
+                                    localePreferences.setLayoutEnabled(locale.id, layout.id, !on, offByDefault = layout.id in locale.layoutsOffByDefault)
                                 })
                             }
                         }

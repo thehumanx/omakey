@@ -56,7 +56,16 @@ class LocaleManager(
     private val scope: CoroutineScope,
     /** Settings changed the learned words: reload the active language's ([reloadPersonal]). */
     learnedWordsChanges: kotlinx.coroutines.flow.Flow<Int>? = null,
+    /** Each app's last language (research 6.5); null remembers none. */
+    private val perApp: dev.omakey.core.apps.PerAppPreferences? = null,
 ) : LocaleController {
+
+    /** The app being typed in, for [perApp]. */
+    @Volatile private var currentPackage: String? = null
+
+    override fun onAppStarted(packageName: String?) {
+        currentPackage = packageName
+    }
 
     /** The active language and its mapped model, once [load] has them — what [reloadPersonal]
      * rebuilds the learned words on top of. */
@@ -75,7 +84,7 @@ class LocaleManager(
     /** Enabled languages, each with only the layouts the user left on, and the one they picked. */
     private fun resolve(settings: dev.omakey.core.locale.LocaleSettings): List<KeyboardLocale> =
         registry.resolve(settings.enabledIds).map {
-            it.withoutLayouts(settings.disabledLayoutsOf(it.id)).withLetterLayout(settings.layoutChoices[it.id])
+            it.withoutLayouts(settings.layoutsOffFor(it)).withLetterLayout(settings.layoutChoices[it.id])
         }
 
     private val _transliterator = MutableStateFlow<Transliterator?>(null)
@@ -111,7 +120,11 @@ class LocaleManager(
         // layout just chosen rather than load the old one and then reload.
         val locale = enabled.value.firstOrNull { it.id == id }
             ?.withLetterLayout(preferences.settings.value.layoutChoices[id]) ?: return
-        if (remember) preferences.setActive(id)
+        if (remember) {
+            preferences.setActive(id)
+            // A language the user chose while in an app is that app's from now on.
+            currentPackage?.let { pkg -> perApp?.rememberLanguage(pkg, id) }
+        }
         _active.value = locale
     }
 
@@ -124,7 +137,10 @@ class LocaleManager(
     override fun onFieldStarted(hintLanguages: List<String>) {
         val languages = enabled.value
         val hinted = hintLanguages.firstNotNullOfOrNull { hint -> languages.firstOrNull { it.language == hint } }
-        val target = hinted ?: languages.firstOrNull { it.id == preferences.settings.value.activeId } ?: languages.first()
+        // The field's own language, then the app's remembered one (PerAppSettings.languageFor).
+        val chosenId = perApp?.settings?.value?.languageFor(currentPackage, hinted?.id, languages.map { it.id }) ?: hinted?.id
+        val target = languages.firstOrNull { it.id == chosenId }
+            ?: languages.firstOrNull { it.id == preferences.settings.value.activeId } ?: languages.first()
         if (target.id != _active.value.id) _active.value = target
     }
 
@@ -179,6 +195,7 @@ class LocaleManager(
                     lastUsed = it.lastUsedTimestamp,
                     explicit = it.explicit,
                     display = it.display,
+                    source = it.source,
                 )
             },
             model,

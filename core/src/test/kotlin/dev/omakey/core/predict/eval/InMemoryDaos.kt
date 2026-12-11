@@ -16,16 +16,19 @@ class InMemoryWordDao(seed: List<WordEntity> = emptyList()) : WordDao {
 
     override suspend fun upsert(word: WordEntity) { byWord[word.locale to word.word] = word }
 
+    override suspend fun all(): List<WordEntity> = byWord.values.toList()
+
+    override suspend fun count(): Int = byWord.size
+
+    override suspend fun deleteAll() = byWord.clear()
+
+    override suspend fun insertAll(words: List<WordEntity>) = words.forEach { byWord[it.locale to it.word] = it }
+
     override suspend fun allUserAdded(locale: String): List<WordEntity> = byWord.values.filter { it.isUserAdded && it.locale == locale }
 
-    override suspend fun findUserAdded(query: String, minFrequency: Int, limit: Int): List<WordEntity> =
-        byWord.values
-            .filter {
-                it.isUserAdded && it.word.startsWith(query) &&
-                    (it.explicit || it.frequency >= minFrequency)
-            }
-            .sortedByDescending { it.lastUsedTimestamp }
-            .take(limit)
+    override suspend fun findAllLearned(query: String, limit: Int): List<WordEntity> =
+        byWord.values.filter { it.isUserAdded && it.word.startsWith(query) }
+            .sortedByDescending { it.lastUsedTimestamp }.take(limit)
 
     override suspend fun delete(locale: String, word: String) { byWord.remove(locale to word) }
 

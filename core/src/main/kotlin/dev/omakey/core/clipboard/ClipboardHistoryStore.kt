@@ -17,7 +17,12 @@ import java.io.InputStream
  * Every file operation is best-effort: a PNG that won't delete is not worth failing a clipboard
  * capture or a "clear history" tap over.
  */
-class ClipboardHistoryStore(context: Context, private val dao: ClipboardDao) {
+class ClipboardHistoryStore(
+    context: Context,
+    private val dao: ClipboardDao,
+    /** The user's "keep copied items for" choice, read at each trim so a change applies at once. */
+    private val retention: () -> ClipboardRetention = { ClipboardRetention.DEFAULT },
+) {
 
     private val imagesDir = File(context.applicationContext.filesDir, IMAGES_DIR)
 
@@ -54,9 +59,12 @@ class ClipboardHistoryStore(context: Context, private val dao: ClipboardDao) {
         trim()
     }
 
-    /** Trims to the newest [KEEP] unpinned entries, then reconciles the image directory against
-     * what survived. Pinned entries are exempt — see [ClipboardDao.trimUnpinned]. */
-    suspend fun trim() {
+    /** Drops unpinned entries older than the user's [retention], trims to the newest [KEEP]
+     * unpinned entries, then reconciles the image directory against what survived. Pinned entries
+     * are exempt — see [ClipboardDao.trimUnpinned]. Run on every capture and before history is
+     * shown, so an expired clip is never on screen even if nothing was copied since. */
+    suspend fun trim(now: Long = System.currentTimeMillis()) {
+        retention().cutoff(now)?.let { dao.deleteUnpinnedOlderThan(it) }
         dao.trimUnpinned(KEEP)
         pruneOrphanedImages()
     }

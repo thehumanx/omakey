@@ -19,6 +19,8 @@ data class AutocorrectSettings(
     /** Off by default, like the toggles above: typing . , ! ? ; : adds a space after it. See
      * [dev.omakey.core.input.PunctuationSpacing] for when that space is taken back. */
     val autoSpaceAfterPunctuation: Boolean = false,
+    /** Off by default: curly double quotes and `--` → — ([dev.omakey.core.input.SmartPunctuation]). */
+    val smartPunctuation: Boolean = false,
 )
 
 /** Persists the autocorrect on/off preference. Same SharedPreferences + cross-instance-sync
@@ -45,6 +47,10 @@ class AutocorrectPreferences(context: Context) {
         store.edit { putBoolean(KEY_AUTO_SPACE_AFTER_PUNCTUATION, enabled) }
     }
 
+    fun setSmartPunctuation(enabled: Boolean) {
+        store.edit { putBoolean(KEY_SMART_PUNCTUATION, enabled) }
+    }
+
     fun close() = store.close()
 
     private fun load(prefs: SharedPreferences) = AutocorrectSettings(
@@ -52,6 +58,7 @@ class AutocorrectPreferences(context: Context) {
         autoCapitalizeEnabled = prefs.getBoolean(KEY_AUTO_CAPITALIZE_ENABLED, true),
         doubleTapSpaceForPeriod = prefs.getBoolean(KEY_DOUBLE_TAP_SPACE_FOR_PERIOD, true),
         autoSpaceAfterPunctuation = prefs.getBoolean(KEY_AUTO_SPACE_AFTER_PUNCTUATION, false),
+        smartPunctuation = prefs.getBoolean(KEY_SMART_PUNCTUATION, false),
     )
 
     internal companion object {
@@ -60,5 +67,6 @@ class AutocorrectPreferences(context: Context) {
         const val KEY_AUTO_CAPITALIZE_ENABLED = "auto_capitalize_enabled"
         const val KEY_DOUBLE_TAP_SPACE_FOR_PERIOD = "double_tap_space_for_period"
         const val KEY_AUTO_SPACE_AFTER_PUNCTUATION = "auto_space_after_punctuation"
+        const val KEY_SMART_PUNCTUATION = "smart_punctuation"
     }
 }

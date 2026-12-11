@@ -4,63 +4,49 @@ A survey of what mainstream and open-source Android keyboards offer, done to spo
 omakey. Non-technical, user-facing feature comparison — implementation notes for anything
 picked up from here belong in `AGENTS.md`, not this file.
 
+Last checked against omakey **6.2.0** (December 2026). The omakey column was checked against the
+code and README. The HeliBoard, FUTO, Gboard and SwiftKey cells marked † were checked against the
+pages under Sources; the rest come from general product knowledge and may lag their latest
+releases. "?" means not known.
+
 ## Comparison table
 
-| Feature | Gboard | SwiftKey | AnySoftKeyboard | OpenBoard | FlorisBoard | Fleksy (legacy) | **omakey** |
-|---|---|---|---|---|---|---|---|
-| Glide/swipe-to-type | Yes | Yes | Yes | No | In progress (rebuilding) | No (gesture shortcuts instead) | No |
-| Fleksy-style surface-wide gesture shortcuts (delete word, space, cycle suggestions) | No | No | No | No | No | Yes | **Yes** |
-| Offline dictionary/prediction | Yes (+cloud) | Yes (+cloud) | Yes | Yes | Yes | Yes | **Yes (trigram model, memory-mapped)** |
-| Cloud-assisted prediction | Yes | Yes | No | No | No | Unknown | No (offline-by-default, deliberate) |
-| Clipboard manager | Yes | Yes | No | No | Yes (Smartbar) | Yes | **Yes** |
-| Number row toggle / dedicated numbers access | Yes (row) | Yes (row) | Yes (row) | Yes (row) | Yes (row) | Unknown | **Yes (swipeable Numbers tab; with the other tabs hidden in Settings, a fixed row)** |
-| One-handed mode | Yes | Yes | No | No | Yes | Unknown | No |
-| Split keyboard for tablets | Yes | Yes | No | No | No | Unknown | No |
-| Resizable keyboard height | Yes | Yes | No | Limited | Yes | Unknown | **Yes** |
-| Multilingual / multi-layout switching | Yes | Yes | Yes (layout packs) | Yes | Yes | Unknown | No (English QWERTY only) |
-| Voice input | Yes | Yes | Yes | No | Smartbar entry point (delegates to system) | Unknown | No |
-| GIF / sticker search | Yes | Yes | No | No | No | Unknown | Stubbed, unregistered (needs INTERNET) |
-| Custom themes / theme editor | Yes (limited) | Yes | Yes (rich) | Basic | Yes (rich) | Yes | **Yes (theme editor + presets)** |
-| Per-app spacebar language/app indicator | Yes | Yes | No | No | No | Unknown | No |
-| Cursor-control gesture (spacebar drag to move cursor) | Yes | Yes | No | No | No | Unknown | No |
-| Text expansion / snippets | Yes | Yes | No | No | No | Unknown | No |
-| Incognito / no-learning mode | Yes | Yes | No | No | Yes (Smartbar toggle) | Unknown | **Yes (tools-row toggle + automatic in password fields)** |
-| Extension/plugin system for panels | No (closed) | No (closed) | No | No | No | Unknown | **Yes (in-process, clipboard + emoji built in)** |
-| Gesture-typing-free keyboard-only workflow (no swipe-to-type) | N/A | N/A | N/A | Yes (only option) | Partial | Yes (by design) | **Yes (by design, Fleksy-inspired)** |
-| Accessibility / TalkBack fallback mode | Yes | Yes | Partial | Partial | Partial | Unknown | **Yes (auto-detected + manual override)** |
-| Custom keypress sound | Yes (system) | Yes (system) | Yes | Limited | Limited | Unknown | **Yes (bundled, bypasses system touch-sound setting)** |
-| No `INTERNET` permission at all | No | No | Depends on build | Yes | Yes (core) | Unknown | **Yes** |
+| Feature | Gboard | SwiftKey | AnySoftKeyboard | OpenBoard | HeliBoard | FlorisBoard | FUTO | Fleksy (legacy) | **omakey** |
+|---|---|---|---|---|---|---|---|---|---|
+| Glide/swipe-to-type | Yes | Yes | Yes | No | Via a separately loaded library† | Beta | Yes (FUTO Swipe)† | No (gesture shortcuts instead) | No (by design, not planned) |
+| Fleksy-style surface-wide gesture shortcuts (delete word, space, cycle suggestions) | No | No | No | No | No | No | No | Yes | **Yes** |
+| Offline dictionary/prediction | Yes (+cloud) | Yes (+cloud) | Yes | Yes | Yes | Yes | Yes | Yes | **Yes (trigram model, memory-mapped)** |
+| Cloud-assisted prediction or AI writing | Yes (Gemini writing tools, Rambler dictation)† | Yes | No | No | No | No | No | No | No (deliberate) |
+| Clipboard history | Yes | Yes (pinning; 1 h cloud sync to Windows)† | Yes | No | Yes (pin, swipe to remove, images)† | Yes | Yes | Yes | **Yes (text and images, pinning, save as snippet)** |
+| Number row / dedicated numbers access | Yes (row) | Yes (row) | Yes (row) | Yes (row) | Yes (row) | Yes (row) | Yes (row) | Yes | **Yes (swipeable Numbers tab; a fixed row if the other tabs are hidden)** |
+| One-handed mode | Yes | Yes | ? | Yes | Yes† | Yes | Yes | ? | **Yes (left/right, resizable)** |
+| Floating keyboard | Yes | Yes | No | No | No | No | No | No | **Yes** |
+| Split keyboard | Yes | Yes | No | No | Yes (large screens)† | ? | ? | No | **Yes (automatic on wide screens, optional on narrow)** |
+| Resizable keyboard height | Yes | Yes | Yes | Limited | Yes | Yes | Yes | Yes | **Yes** |
+| Multilingual / multi-layout switching | Yes | Yes | Yes (layout packs) | Yes | Yes† | Yes | Yes | Yes | **Yes (English + 6 downloadable languages, several layouts)** |
+| Voice input | Yes | Yes | Yes | Hands off to a voice keyboard | Hands off to a voice keyboard | Hands off to the system | Yes, offline (Whisper)† | Yes | No (planned) |
+| GIF / sticker search | Yes | Yes | No | No | No | No | No | Yes | No (by design: needs ongoing network) |
+| Custom themes / theme editor | Yes (limited) | Yes | Yes (rich) | Basic | Yes | Yes (rich) | Yes | Yes | **Yes (theme editor, 18 designed themes, wallpaper)** |
+| Spacebar shows the current language | Yes | Yes | ? | Yes | Yes | ? | ? | ? | **Yes** (not remembered per app) |
+| Cursor control on the spacebar | Yes (drag; trackpad mode in 2026 beta)† | Yes | ? | Yes (drag) | Yes (touchpad mode)† | Yes | Yes | Yes | **Yes (hold for a trackpad: sideways moves, slide up to select all)** |
+| Text expansion / snippets | Yes (dictionary shortcuts) | Yes (clipboard snippets)† | No | No | No | No | No | Yes (Hotkeys) | **Yes (short codes, placeholders, secret snippets, export)** |
+| Incognito / no-learning mode | Yes (automatic in private tabs) | Yes | ? | Yes | Yes | Yes | ? | ? | **Yes (toggle + automatic in password fields)** |
+| Extension/plugin system for panels | No | No | Yes (add-on packs) | No | No | Yes (extensions) | No | Yes (extensions) | **Yes (in-process; clipboard + emoji built in)** |
+| Accessibility / TalkBack mode | Yes | Yes | Partial | Partial | Partial | Partial | ? | ? | **Yes (auto-detected + manual override)** |
+| Custom keypress sounds | System | System | Yes | Limited | Limited | Limited | ? | Yes | **Yes (bundled sound sets, own volume)** |
+| No `INTERNET` permission at all | No | No | Depends on build | Yes | Yes† | Yes | Yes† (no network use) | No | **No** — used for language packs and, in the GitHub build, update checks; nothing typed is sent |
 
-Sources: [MakeUseOf — open-source Gboard alternatives tested](https://www.makeuseof.com/best-open-source-gboard-alternatives-tested/), [How-To Geek — open-source Android keyboards that rival Gboard](https://www.howtogeek.com/open-source-android-keyboards-that-rival-gboard/), [FlorisBoard GitHub discussions](https://github.com/florisboard/florisboard/discussions/1190), [AnySoftKeyboard vs. OpenBoard — SourceForge](https://sourceforge.net/software/compare/AnySoftKeyboard-vs-OpenBoard-Keyboard/), plus general product knowledge of Gboard/SwiftKey's current shipping feature sets.
+## Gaps
 
-## Gap list for omakey, prioritized
+The prioritised gap list that used to be here was written before 6.0 and is out of date (one-handed,
+split, languages, snippets and the spacebar trackpad have all shipped). The current list of what
+omakey could add or improve, with effort and constraints, is in
+[qol-research.md](qol-research.md).
 
-Cross-referenced against `AGENTS.md` §16 (Open work) so this doesn't duplicate what's already
-tracked there as a known gap.
+## Sources
 
-**High value, plausible near-term:**
-1. **One-handed mode** — shrinks and docks the keyboard to one side; every mainstream keyboard
-   and FlorisBoard have it, no open-source keyboard we found lacks it except OpenBoard/AnySoftKeyboard. Straightforward layout-transform on top of the existing resizable-height system (`LayoutPreferences`).
-2. ~~**Incognito / no-learning mode**~~ — **done.** A tools-row toggle, plus automatic engagement
-   in password and no-suggestion fields.
-3. **Cursor-control gesture (spacebar drag)** — Gboard/SwiftKey's long-press-and-drag-the-spacebar-to-move-cursor. Fits naturally into the existing `GestureStateMachine` as a new gesture type scoped to the space key.
-
-**Medium value, more work:**
-4. **Multilingual / multi-layout switching** — omakey is English-QWERTY-only today; even a second
-   bundled layout (e.g. Spanish) plus a layout-switch key would close a real gap versus every
-   competitor. Layout system (`Layouts.kt`) is already data-driven for exactly this.
-5. **Text expansion / snippets** — user-defined short-string-to-long-string replacements, offline,
-   no privacy tradeoff. Natural fit for the existing extension system as a new built-in.
-6. **Voice input entry point** — omakey doesn't need to implement speech recognition itself; a
-   mic key that hands off to the system's `RecognizerIntent`/voice IME (same pattern FlorisBoard's
-   Smartbar uses) would be low-effort and high-visibility.
-
-**Lower priority / larger investment:**
-7. **Glide/swipe-to-type** — explicitly deferred per `AGENTS.md` §1.3 (needs a neural decoder);
-   still the single largest feature gap versus Gboard/SwiftKey/AnySoftKeyboard, but a multi-week
-   investment, not a quick win.
-8. **Split keyboard for tablets** — only Gboard/SwiftKey have this; low priority unless omakey
-   targets tablet users specifically.
-9. **Per-app spacebar language/app indicator** — cosmetic, low priority.
-10. **On-device ML prediction** — already tracked as punted in `AGENTS.md` §6/§16, not
-    re-litigated here.
+- HeliBoard — [README](https://raw.githubusercontent.com/Helium314/HeliBoard/main/README.md), [F-Droid](https://f-droid.org/en/packages/helium314.keyboard)
+- FUTO Keyboard — [keyboard.futo.org](https://keyboard.futo.org/), [AlternativeTo, June 2026](https://alternativeto.net/news/2026/6/futo-keyboard-introduces-more-accurate-swipe-typing-unicode-17-emoji-support-and-more/)
+- Gboard — [Android Authority, 2026 cursor-mode teardown](https://www.androidauthority.com/gboard-tweaked-cursor-mode-emoji-size-apk-teardown-3682140/), [TechCrunch, Rambler](https://techcrunch.com/2026/05/12/google-adds-gemini-powered-dictation-to-gboard-which-could-be-bad-news-for-dictation-startups/)
+- SwiftKey — [Android Central, clipboard sync](https://www.androidcentral.com/swiftkey-now-lets-you-sync-your-clipboard-across-android-and-windows)
+- Earlier survey: [MakeUseOf](https://www.makeuseof.com/best-open-source-gboard-alternatives-tested/), [How-To Geek](https://www.howtogeek.com/open-source-android-keyboards-that-rival-gboard/), [FlorisBoard discussions](https://github.com/florisboard/florisboard/discussions/1190), [SourceForge](https://sourceforge.net/software/compare/AnySoftKeyboard-vs-OpenBoard-Keyboard/)

@@ -32,6 +32,9 @@ enum class TopStripTab { SUGGESTIONS, TOOLS, NUMBERS, SNIPPETS }
 enum class SuggestionKind { PLAIN, CORRECTION }
 
 data class KeyboardUiState(
+    /** Right after an autocorrect, the word as typed: its chip is marked so a tap reads as "put
+     * back what I typed" (research 3.5). Null otherwise. */
+    val revertWord: String? = null,
     val layout: KeyboardLayout = KeyboardLocale.Default.letterLayout,
     /** Row count of the active language's letter layout — the unit row height is divided by, so
      * keys keep one size across letters, symbols and shift layers. Per language because not every
@@ -115,6 +118,10 @@ data class KeyboardUiState(
     /** A short code was just typed: the suggestion bar offers this snippet in front of the words.
      * See KeyboardViewModel.acceptSnippetOffer. */
     val snippetOffer: SnippetOffer? = null,
+    /** Text copied a moment ago, offered as a paste chip (see KeyboardViewModel.offerRecentClip). */
+    val clipOffer: ClipOffer? = null,
+    /** A long-pressed suggestion the strip is asking about ("Never suggest …?"), or null. */
+    val suggestionToBlock: String? = null,
     /** Emoji search is open: the search bar replaces the top strip and typing fills it. */
     val emojiSearch: EmojiSearchUi? = null,
 )
@@ -123,6 +130,9 @@ data class KeyboardUiState(
 data class EmojiSearchUi(val query: String = "", val results: List<String> = emptyList())
 
 /** One enabled language, as the picker lists it. */
+/** See [dev.omakey.core.locale.switchTargets]: the same count, from what the UI holds. */
+fun List<LanguageOption>.switchTargets(): Int = sumOf { maxOf(1, it.layouts.size) }
+
 data class LanguageOption(
     val id: String,
     val nativeName: String,
@@ -133,3 +143,6 @@ data class LanguageOption(
 /** The snippet a typed short code offers: [label] for the chip, and [code] exactly as typed
  * before the cursor, which accepting it replaces (only if it is still there). */
 data class SnippetOffer(val id: Long, val label: String, val code: String)
+
+/** [text] is what a tap pastes; [label] the chip's shortened, one-line form of it. */
+data class ClipOffer(val text: String, val label: String)

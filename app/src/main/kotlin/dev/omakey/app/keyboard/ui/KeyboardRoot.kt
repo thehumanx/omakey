@@ -1,6 +1,7 @@
 package dev.omakey.app.keyboard.ui
 
 import androidx.compose.animation.togetherWith
+import dev.omakey.app.keyboard.switchTargets
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -79,6 +80,8 @@ fun KeyboardRoot(
     viewModel: KeyboardViewModel,
     accessibilityPreferences: AccessibilityPreferences? = null,
     onOpenSettings: () -> Unit = {},
+    /** Opens Settings at one setting: long-pressing a Quick access tile. */
+    onOpenSetting: (String) -> Unit = {},
     feedback: KeyboardFeedback = NoOpKeyboardFeedback,
     /** Reports the keyboard's own rectangle, in window coordinates, every time it is laid out.
      * `OmakeyInputMethodService` needs it to mark exactly that region touchable while floating —
@@ -269,7 +272,10 @@ fun KeyboardRoot(
 
     // The bar's number row shows the same bubble as the keys; it reaches it through this.
     val tapPreviewHost = remember { TapPreviewHost(tapPreview, ancestorCoordinatesStable, { showTapPreview }, scope) }
-    androidx.compose.runtime.CompositionLocalProvider(LocalTapPreviewHost provides tapPreviewHost) {
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalTapPreviewHost provides tapPreviewHost,
+        LocalKeyTextScale provides dev.omakey.core.layout.KeyTextSize.scale(layoutSettings.keyTextSizePercent),
+    ) {
     // Everything below sits inside a placement container. Docked, it is a plain wrapper and the
     // keyboard fills it exactly as before. Floating, it is a tall transparent area the keyboard is
     // positioned within — which only works because onComputeInsets tells the system the IME
@@ -553,13 +559,14 @@ fun KeyboardRoot(
                         feedback = feedback,
                         placement = placement,
                         heightDp = gridHeightDp,
-                        languageCount = uiState.languages.size,
+                        languageCount = uiState.languages.switchTargets(),
                         incognito = uiState.incognito,
                         layoutMode = uiState.layoutMode,
                         compact = layoutSettings.compactMode,
                         split = splitActive,
                         screenWidthDp = screenWidthDp,
                         onOpenSettings = onOpenSettings,
+                        onOpenSetting = onOpenSetting,
                     )
                     "language-picker" -> LanguagePickerPanel(
                         viewModel = viewModel,
@@ -571,6 +578,7 @@ fun KeyboardRoot(
                         feedback = feedback,
                         heightDp = gridHeightDp,
                         onOpenSettings = onOpenSettings,
+                        onOpenSetting = onOpenSetting,
                     )
                     "emoji", "clipboard" -> ExtensionPanelSlot(viewModel = viewModel, heightDp = gridHeightDp, feedback = feedback, fontFamily = fontFamily, showHeaderRow = false)
                     else -> KeyGrid(
@@ -732,6 +740,8 @@ internal fun ExtensionPanelSlot(
             override fun keyFeedback() = feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION)
             override fun typingFeedback() = feedback.play(dev.omakey.core.feedback.FeedbackEvent.LETTER)
             override fun backspaceFeedback(repeat: Int) = feedback.play(dev.omakey.core.feedback.FeedbackEvent.BACKSPACE, repeat)
+            override val backspaceRepeatDelayMs: Long get() = viewModel.uiState.value.gestureSettings.longPressDelayMs.toLong()
+            override val backspaceRepeatIntervalMs: Long get() = viewModel.uiState.value.gestureSettings.backspaceRepeatMs.toLong()
             override fun closeFeedback() = feedback.play(dev.omakey.core.feedback.FeedbackEvent.PANEL_CLOSE)
         }
     }
