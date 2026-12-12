@@ -36,4 +36,42 @@ object LearnedWordGroups {
         if (uses >= PersonalLanguageModel.IMPLICIT_TRUST_THRESHOLD) return null
         return uses.toInt().coerceIn(1, USES_TO_LEARN - 1)
     }
+
+    /** A tab on the Learned words screen. [BLOCKED] holds words long-pressed away in the
+     * suggestion bar, which live in preferences rather than here: the screen lists them itself. */
+    enum class Tab { ALL, ADDED, SAVED, TYPED, BLOCKED }
+
+    /** Learned, as the keyboard means it: saved, added, or typed [USES_TO_LEARN] times. */
+    fun isLearned(word: WordEntity): Boolean = usesSoFar(word) == null
+
+    /** Stored words not yet learned: counted under the list, not listed (developer, 2026-12-12),
+     * so a backup holding more words than the screen shows is explained. */
+    fun stillLearningCount(words: List<WordEntity>): Int = words.count { !isLearned(it) }
+
+    /** The learned words a tab lists, in the order given. */
+    fun wordsFor(tab: Tab, words: List<WordEntity>): List<WordEntity> {
+        val learned = words.filter(::isLearned)
+        val source = when (tab) {
+            Tab.ALL -> return learned
+            Tab.BLOCKED -> return emptyList()
+            Tab.ADDED -> WordSource.ADDED
+            Tab.SAVED -> WordSource.SAVED
+            Tab.TYPED -> WordSource.TYPED
+        }
+        return learned.filter { WordSource.merged(it.source, WordSource.TYPED) == source }
+    }
+
+    /**
+     * The tabs to show, each with its count: All, Added, Saved, Typed, Blocked, leaving out empty
+     * ones. All only appears when two sources have words (otherwise it repeats the one tab), and
+     * a lone tab means no tab row: an empty list.
+     */
+    fun tabs(words: List<WordEntity>, blockedCount: Int): List<Pair<Tab, Int>> {
+        val sources = listOf(Tab.ADDED, Tab.SAVED, Tab.TYPED)
+            .map { it to wordsFor(it, words).size }
+            .filter { it.second > 0 }
+        val all = if (sources.size > 1) listOf(Tab.ALL to sources.sumOf { it.second }) else emptyList()
+        val blocked = if (blockedCount > 0) listOf(Tab.BLOCKED to blockedCount) else emptyList()
+        return (all + sources + blocked).takeIf { it.size > 1 }.orEmpty()
+    }
 }

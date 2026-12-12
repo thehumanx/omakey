@@ -5,6 +5,30 @@ All notable changes to omakey are documented here. Format loosely follows
 
 ## [Unreleased]
 
+## [6.3.1] — 2026-12-12
+
+Fleksy-style touches from your feedback: letters-only Dvorak and Colemak, a slower double-tap for
+a period if you want it, a choice of what the spacebar says, and Learned words in tabs.
+
+### Added
+- **Choose how fast you need to double-tap space for a period.** A "Double-tap speed" slider under
+  "Double tap space for period" lets the second tap come anywhere from 0.3 to 2 seconds after the
+  first. It starts at half a second, as before.
+- **Dvorak, Colemak and Colemak-DH with letters only.** New "(letters)" versions take the
+  punctuation off the top row, so its keys are wider, the way Fleksy lays them out. Hold `p`
+  (Dvorak) or `y` (Colemak) for the apostrophe; comma and period stay beside space. Turn them on
+  in Languages → English. The full layouts are unchanged.
+- **Choose what the spacebar says**: the language (as before), "omakey", or nothing
+  (Settings → Buttons → Spacebar label).
+
+### Changed
+- **The spacebar names the layout when one language has two or more layouts on**, not only
+  with two languages, so you can see what the globe key switched to.
+- **Learned words has tabs** (All, Added, Saved, Typed, Blocked) instead of one long grouped
+  list, and **lists only words that are learned**: saved or added ones, and typed words you've
+  used 3 times. Words still on their way there are counted in one line under the list.
+  Delete all still forgets every word.
+
 ## [6.3.0] — 2026-12-11
 
 Hold space for a trackpad that moves up and down and selects, back up and restore, a number row,

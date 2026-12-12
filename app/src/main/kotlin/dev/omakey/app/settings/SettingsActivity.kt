@@ -436,6 +436,7 @@ private fun SettingsScreen(
                         SettingsSectionKey.BUTTONS -> {
                             EmojiSlotKeyRow(layoutSettings, layoutPreferences)
                             SpacebarSideKeyRow(layoutSettings, layoutPreferences)
+                            SpacebarLabelRow(layoutSettings, layoutPreferences)
                         }
                         SettingsSectionKey.SYMBOLS -> {
                             FleksySymbolsToggle(layoutSettings, layoutPreferences)

@@ -37,9 +37,10 @@ object EnglishLayouts {
      * a code of its own: taps are identified by code ([KeyboardLayout.validate]). */
     const val DVORAK_PERIOD_CODE = 0xF030
 
-    private fun key(label: String, row: Int, index: Int, weight: Float): KeyDefinition {
+    private fun key(label: String, row: Int, index: Int, weight: Float, extra: List<String> = emptyList()): KeyDefinition {
         val symbol = POSITION_SYMBOLS[row].getOrNull(index)?.takeIf { it != label }
-        val popups = ACCENTS[label].orEmpty() + listOfNotNull(symbol)
+        // The digit/symbol stays last: it's the one a plain hold types.
+        val popups = ACCENTS[label].orEmpty() + extra + listOfNotNull(symbol)
         return if (label == ".") {
             KeyDefinition(label, code = DVORAK_PERIOD_CODE, text = ".", popupChars = popups, widthWeight = weight)
         } else {
@@ -47,8 +48,16 @@ object EnglishLayouts {
         }
     }
 
-    /** A letter layout from its three rows, written as space-separated keys. */
-    internal fun build(id: String, name: String, top: String, home: String, bottom: String): KeyboardLayout {
+    /** A letter layout from its three rows, written as space-separated keys. [extraPopups] adds
+     * long-press options to a key, before its position symbol. */
+    internal fun build(
+        id: String,
+        name: String,
+        top: String,
+        home: String,
+        bottom: String,
+        extraPopups: Map<String, List<String>> = emptyMap(),
+    ): KeyboardLayout {
         val rows = listOf(top, home, bottom).map { it.split(' ') }
         val bottomLetters = rows[2]
         return KeyboardLayout(
@@ -56,12 +65,12 @@ object EnglishLayouts {
             displayName = name,
             homeRow = 1,
             rows = listOf(
-                KeyRow(rows[0].mapIndexed { i, l -> key(l, 0, i, 1f) }),
-                KeyRow(rows[1].mapIndexed { i, l -> key(l, 1, i, 1f) }),
+                KeyRow(rows[0].mapIndexed { i, l -> key(l, 0, i, 1f, extraPopups[l].orEmpty()) }),
+                KeyRow(rows[1].mapIndexed { i, l -> key(l, 1, i, 1f, extraPopups[l].orEmpty()) }),
                 KeyRow(
                     listOf(KeyDefinition("⇧", SpecialKeyCode.SHIFT, widthWeight = 1.5f, keyType = KeyType.SPECIAL)) +
                         // Seven key widths between Shift and Backspace, as QWERTY's z–m.
-                        bottomLetters.mapIndexed { i, l -> key(l, 2, i, 7f / bottomLetters.size) } +
+                        bottomLetters.mapIndexed { i, l -> key(l, 2, i, 7f / bottomLetters.size, extraPopups[l].orEmpty()) } +
                         KeyDefinition("⌫", SpecialKeyCode.BACKSPACE, widthWeight = 1.5f, keyType = KeyType.SPECIAL),
                 ),
                 Layouts.QwertyEnUS.rows[3],
@@ -82,9 +91,30 @@ object EnglishLayouts {
 
     val ColemakDh = build("colemak_dh_en", "Colemak-DH", "q w f p b j l u y '", "a r s t g m n e i o", "z x c d v k h")
 
+    /* Letters only, as Fleksy lays them out (user feedback, 2026-12): the punctuation leaves the
+     * top row, whose keys widen to fill it. Comma and period are already beside space; the
+     * apostrophe goes on long-press of the key it sat next to, and autocorrect adds most of them
+     * anyway ("dont" → "don't"). Separate layouts, so the full ones stay exactly as they were. */
+    val DvorakLetters = build(
+        "dvorak_letters_en", "Dvorak (letters)", "p y f g c r l", "a o e u i d h t n s", "q j k x b m w v z",
+        extraPopups = mapOf("p" to listOf("'")),
+    )
+
+    val ColemakLetters = build(
+        "colemak_letters_en", "Colemak (letters)", "q w f p g j l u y", "a r s t d h n e i o", "z x c v b k m",
+        extraPopups = mapOf("y" to listOf("'")),
+    )
+
+    val ColemakDhLetters = build(
+        "colemak_dh_letters_en", "Colemak-DH (letters)", "q w f p b j l u y", "a r s t g m n e i o", "z x c d v k h",
+        extraPopups = mapOf("y" to listOf("'")),
+    )
+
     /** English's choices, QWERTY first (the default). */
-    val choices: List<KeyboardLayout> get() = listOf(Layouts.QwertyEnUS, Qwertz, Azerty, Dvorak, Colemak, ColemakDh)
+    val choices: List<KeyboardLayout> get() = listOf(
+        Layouts.QwertyEnUS, Qwertz, Azerty, Dvorak, DvorakLetters, Colemak, ColemakLetters, ColemakDh, ColemakDhLetters,
+    )
 
     /** The ones a user turns on themselves. */
-    val offByDefault: Set<String> get() = setOf(Qwertz.id, Azerty.id, Dvorak.id, Colemak.id, ColemakDh.id)
+    val offByDefault: Set<String> get() = (choices - Layouts.QwertyEnUS).map { it.id }.toSet()
 }

@@ -48,7 +48,7 @@ ever leaves your phone.
 
 ## App Updates / Plans and PSA
 - I've publicly shared this keyboard only on Reddit threads (besides my website) and few kind volunteers have tried and provided feedback on fixes/improvements and features. 
-- **6.3.0** turns holding space into a trackpad that also moves up and down and selects text, adds back up and restore, an optional number row, QWERTZ, AZERTY, Dvorak and Colemak, App rules (no autocorrect in a terminal, always incognito in a banking app), typing statistics, emoji for the whole sentence ("happy birthday" → 🎂), a skin tone per emoji, smart punctuation, long-press on any Quick access tile to open its setting, and German, Polish and Ukrainian downloads. Earlier releases are in the [changelog](CHANGELOG.md).
+- **6.3.1** adds Dvorak and Colemak with letters only (wider keys, the Fleksy way), a slider for how quickly to double-tap space for a period, a choice of what the spacebar says (the language, "omakey", or nothing), and Learned words in tabs that list only words the keyboard has actually learned. Earlier releases are in the [changelog](CHANGELOG.md).
 - omakey is now live on the **[Google Play Store](https://play.google.com/store/apps/details?id=dev.omakey.app)**. Thanks to everyone who tested it before launch.
 - I am prioritizing more on optimizing the UX and autocorrection/prediction engine as its being written from the scratch.
 - The keyboard is optimized for battery usage as well. Fleksy used to take around 5-10%, while this takes just around 1%.
@@ -456,9 +456,9 @@ Neither sends anything you type, or any other data about you.
 
 ## Status
 
-omakey is on release 6.3.0: holding space is a trackpad that moves up and down and selects, with
-back up and restore, a number row, more English keyboards, App rules, typing statistics and emoji
-for the whole sentence.
+omakey is on release 6.3.1: letters-only Dvorak and Colemak, an adjustable double-tap for a
+period, a choice of spacebar label, and Learned words in tabs, on top of 6.3.0's spacebar trackpad,
+back up and restore, number row, App rules and typing statistics.
 
 Typing, gestures, autocorrect, prediction, both layout styles, the clipboard manager, and the emoji
 panel are all working today and getting updated regularly — see [CHANGELOG.md](CHANGELOG.md) for the
