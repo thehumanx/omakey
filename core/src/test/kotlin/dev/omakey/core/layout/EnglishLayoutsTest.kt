@@ -69,6 +69,44 @@ class EnglishLayoutsTest {
 
     @Test
     fun `layouts are named by their own name`() {
-        assertEquals(listOf("QWERTY", "QWERTZ", "AZERTY", "Dvorak", "Colemak", "Colemak-DH"), EnglishLayouts.choices.map(::shortName))
+        assertEquals(
+            listOf(
+                "QWERTY", "QWERTZ", "AZERTY", "Dvorak", "Dvorak (letters)",
+                "Colemak", "Colemak (letters)", "Colemak-DH", "Colemak-DH (letters)",
+            ),
+            EnglishLayouts.choices.map(::shortName),
+        )
+    }
+
+    private fun labels(row: KeyRow) = row.keys.map { it.label }
+
+    @Test
+    fun `letters-only layouts drop the punctuation from the top row and keep the other rows`() {
+        val pairs = mapOf(
+            EnglishLayouts.DvorakLetters to (EnglishLayouts.Dvorak to "p y f g c r l"),
+            EnglishLayouts.ColemakLetters to (EnglishLayouts.Colemak to "q w f p g j l u y"),
+            EnglishLayouts.ColemakDhLetters to (EnglishLayouts.ColemakDh to "q w f p b j l u y"),
+        )
+        for ((letters, original) in pairs) {
+            val (full, top) = original
+            assertEquals(letters.id, top.split(' '), labels(letters.rows[0]))
+            assertEquals(letters.id, full.rows.drop(1).map(::labels), letters.rows.drop(1).map(::labels))
+            // The letter rows only: comma and period stay beside space on the shared bottom row.
+            assertTrue(letters.id, letters.rows.take(3).flatMap { it.keys }.none { it.label == "'" || it.label == "," || it.label == "." })
+        }
+    }
+
+    @Test
+    fun `the apostrophe moves to long-press on the key it sat next to, before the digit`() {
+        assertEquals(listOf("'", "1"), EnglishLayouts.DvorakLetters.keyForCode('p'.code)!!.popupChars)
+        assertEquals(listOf("'", "9"), EnglishLayouts.ColemakLetters.keyForCode('y'.code)!!.popupChars)
+        assertEquals(listOf("'", "9"), EnglishLayouts.ColemakDhLetters.keyForCode('y'.code)!!.popupChars)
+    }
+
+    @Test
+    fun `the full layouts are unchanged`() {
+        assertEquals(listOf("'", ",", ".", "p", "y", "f", "g", "c", "r", "l"), labels(EnglishLayouts.Dvorak.rows[0]))
+        assertEquals(listOf("q", "w", "f", "p", "g", "j", "l", "u", "y", "'"), labels(EnglishLayouts.Colemak.rows[0]))
+        assertEquals(listOf("9"), EnglishLayouts.Colemak.keyForCode('y'.code)!!.popupChars)
     }
 }

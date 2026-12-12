@@ -20,6 +20,7 @@ class SwitchTargetsTest {
     @Test
     fun `every layout of every language counts`() {
         val spanish = english.copy(id = "es_ES", letterLayoutChoices = emptyList())
-        assertEquals(7, listOf(english, spanish).switchTargets())
+        // Each of English's layouts, plus Spanish's one.
+        assertEquals(EnglishLayouts.choices.size + 1, listOf(english, spanish).switchTargets())
     }
 }

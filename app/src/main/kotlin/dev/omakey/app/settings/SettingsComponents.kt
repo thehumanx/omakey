@@ -268,6 +268,20 @@ internal fun DoubleTapSpaceForPeriodToggle(settings: AutocorrectSettings, autoco
         checked = settings.doubleTapSpaceForPeriod,
         onCheckedChange = autocorrectPreferences::setDoubleTapSpaceForPeriod,
     )
+    if (settings.doubleTapSpaceForPeriod) {
+        // How soon the second tap must come. Fleksy users found half a second too tight.
+        SliderSetting(
+            title = "Double-tap speed",
+            description = "The second tap can come up to %.1f s after the first.".format(
+                java.util.Locale.ROOT, settings.doubleTapSpaceWindowMs / 1000f,
+            ),
+            value = settings.doubleTapSpaceWindowMs.toFloat(),
+            onValueChange = { autocorrectPreferences.setDoubleTapSpaceWindowMs((it / 100f).roundToInt() * 100) },
+            range = AutocorrectSettings.DOUBLE_TAP_WINDOW_MIN_MS.toFloat()..AutocorrectSettings.DOUBLE_TAP_WINDOW_MAX_MS.toFloat(),
+            low = "Quick",
+            high = "Relaxed",
+        )
+    }
 }
 
 @Composable
@@ -1048,6 +1062,39 @@ internal fun SpacebarSideKeyRow(settings: LayoutSettings, layoutPreferences: Lay
     isValidCustom = { sanitizeSpacebarSideKey(it) == it },
     onChoose = layoutPreferences::setSpacebarSideKey,
 )
+
+/** What the spacebar says (user request): the language when there's more than one thing to
+ * switch between, "omakey", or nothing. See [dev.omakey.core.layout.SpacebarLabel]. */
+@Composable
+internal fun SpacebarLabelRow(settings: LayoutSettings, layoutPreferences: LayoutPreferences) {
+    val choices = listOf(
+        dev.omakey.core.layout.SpacebarLabel.LANGUAGE to "Language",
+        dev.omakey.core.layout.SpacebarLabel.OMAKEY to "omakey",
+        dev.omakey.core.layout.SpacebarLabel.BLANK to "Blank",
+    )
+    SettingBlock(rememberSettingHighlight(SettingKey.SPACEBAR_LABEL)) {
+        SettingText(
+            SettingKey.SPACEBAR_LABEL.title,
+            when (settings.spacebarLabel) {
+                dev.omakey.core.layout.SpacebarLabel.OMAKEY -> "Always shows omakey."
+                dev.omakey.core.layout.SpacebarLabel.BLANK -> "Nothing on the spacebar."
+                else -> "Shows the language and layout once you have more than one to switch between."
+            },
+        )
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for ((mode, label) in choices) {
+                ChoiceTile(
+                    selected = mode == settings.spacebarLabel,
+                    onClick = { layoutPreferences.setSpacebarLabel(mode) },
+                    label = label,
+                    modifier = Modifier.weight(1f).height(44.dp),
+                ) {
+                    Text(label, style = Omakey.type.body.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium), color = Omakey.colors.ink)
+                }
+            }
+        }
+    }
+}
 
 private val EMOJI_SLOT_CHOICES: List<Pair<String, KeyChoiceLabel>> =
     listOf(EMOJI_SLOT_DEFAULT to KeyChoiceLabel.Glyph(OmakeyIcons.Emoji), EMOJI_SLOT_LANGUAGE to KeyChoiceLabel.Glyph(OmakeyIcons.Globe)) +

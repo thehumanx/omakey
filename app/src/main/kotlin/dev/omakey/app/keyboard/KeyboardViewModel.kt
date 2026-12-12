@@ -1794,7 +1794,8 @@ class KeyboardViewModel(
     private fun shouldConvertDoubleSpaceToPeriod(): Boolean {
         if (!autocorrectPreferences.settings.value.doubleTapSpaceForPeriod) return false
         if (lastSpaceCommitAtMs == 0L) return false
-        if (System.currentTimeMillis() - lastSpaceCommitAtMs > DOUBLE_TAP_SPACE_WINDOW_MS) return false
+        val windowMs = autocorrectPreferences.settings.value.doubleTapSpaceWindowMs
+        if (System.currentTimeMillis() - lastSpaceCommitAtMs > windowMs) return false
         return textEditor.textBeforeCursor(1) == " "
     }
 
@@ -2679,10 +2680,15 @@ class KeyboardViewModel(
             .withEmojiSlotKey(layoutPreferences.settings.value.emojiSlotKey, localeController.enabled.value.switchTargets())
             // After the user's popup symbols: the digits keep their own long-press.
             .let { dev.omakey.core.layout.NumberRow.apply(it, numberRow, digits) }
-        if (localeController.enabled.value.size < 2) return stored
         // "FR - AZERTY": language and layout together, so the spacebar says exactly what the globe
-        // key just switched to — two layouts of one language would otherwise look identical.
-        return stored.withSpaceLabel(spacebarLabel(locale))
+        // key just switched to — two layouts of one language would otherwise look identical. Counted
+        // by layouts, not languages, so one language with two layouts on is labelled too.
+        val label = dev.omakey.core.layout.SpacebarLabel.text(
+            mode = layoutPreferences.settings.value.spacebarLabel,
+            switchTargets = localeController.enabled.value.switchTargets(),
+            languageLabel = spacebarLabel(locale),
+        ) ?: return stored
+        return stored.withSpaceLabel(label)
     }
 
     private fun spacebarLabel(locale: KeyboardLocale): String =
@@ -2947,7 +2953,6 @@ class KeyboardViewModel(
         // Enough to see past trailing spaces, a closing quote and the full stop before them.
         const val AUTO_CAP_CONTEXT_CHARS = 16
         // Matches the ~500ms window most mainstream keyboards use for double-tap-space-for-period.
-        const val DOUBLE_TAP_SPACE_WINDOW_MS = 500L
         val SYMBOLS_LAYOUT_IDS = setOf(Layouts.Symbols1.id, Layouts.Symbols2.id)
     }
 }

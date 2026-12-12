@@ -1,5 +1,6 @@
 package dev.omakey.app.settings
 
+import dev.omakey.core.db.LearnedWordGroups as Groups
 import dev.omakey.app.keyboard.ui.craftedBackdrop
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
@@ -24,6 +25,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.selection.selectable
 import dev.omakey.core.clipboard.ClipboardRetention
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -255,17 +257,71 @@ internal fun KeyboardSizePositionOverlay(
     }
 }
 
-private fun learnedGroupTitle(source: Int): String = when (source) {
-    dev.omakey.core.db.WordSource.ADDED -> "Added by you"
-    dev.omakey.core.db.WordSource.SAVED -> "Saved while typing"
-    else -> "Learned from typing"
-}
-
 private fun learnedGroupNote(source: Int): String = when (source) {
     dev.omakey.core.db.WordSource.ADDED -> "Typed in here with Add."
     dev.omakey.core.db.WordSource.SAVED -> "Swiped up on the keyboard to save."
     else -> "Picked up as you type. Autocorrect leaves a word alone once you've used it " +
         "${dev.omakey.core.db.LearnedWordGroups.USES_TO_LEARN} times."
+}
+
+/** The source as one word, for the All tab's rows. */
+private fun learnedSourceTag(source: Int): String =
+    when (dev.omakey.core.db.WordSource.merged(source, dev.omakey.core.db.WordSource.TYPED)) {
+        dev.omakey.core.db.WordSource.ADDED -> "Added"
+        dev.omakey.core.db.WordSource.SAVED -> "Saved"
+        else -> "Typed"
+    }
+
+private fun learnedTabTitle(tab: Groups.Tab): String = when (tab) {
+    Groups.Tab.ALL -> "All"
+    Groups.Tab.ADDED -> "Added"
+    Groups.Tab.SAVED -> "Saved"
+    Groups.Tab.TYPED -> "Typed"
+    Groups.Tab.BLOCKED -> "Blocked"
+}
+
+/** Learned words' tabs: titles with counts, an underline under the chosen one. They share the
+ * width evenly and never scroll (developer, 2026-12-12); a title too long for its share is cut
+ * with an ellipsis rather than wrapping. */
+@Composable
+private fun LearnedWordTabRow(tabs: List<Pair<Groups.Tab, Int>>, selected: Groups.Tab, onSelect: (Groups.Tab) -> Unit) {
+    val c = Omakey.colors
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth()) {
+            for ((tab, count) in tabs) {
+                val on = tab == selected
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .selectable(selected = on, role = androidx.compose.ui.semantics.Role.Tab, onClick = { onSelect(tab) }),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        "${learnedTabTitle(tab)} $count",
+                        style = Omakey.type.label.copy(fontWeight = if (on) androidx.compose.ui.text.font.FontWeight.SemiBold else androidx.compose.ui.text.font.FontWeight.Normal),
+                        color = if (on) c.ink else c.muted,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 2.dp, vertical = 12.dp),
+                    )
+                    Box(Modifier.height(2.dp).fillMaxWidth().background(if (on) c.ink else androidx.compose.ui.graphics.Color.Transparent))
+                }
+            }
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(c.muted.copy(alpha = 0.25f)))
+    }
+}
+
+/** Under the list: the typed words not yet learned, counted rather than listed, so a backup that
+ * holds more words than this screen shows is explained. */
+@Composable
+private fun StillLearningLine(count: Int) {
+    Text(
+        if (count == 1) "1 more word is still being learned." else "$count more words are still being learned.",
+        style = Omakey.type.caption, color = Omakey.colors.muted,
+        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+    )
 }
 
 /** Full-screen overlay listing every word the user's own typing has taught the dictionary
@@ -418,6 +474,7 @@ internal fun LearnedWordsOverlay(
     var query by remember { mutableStateOf("") }
     var words by remember { mutableStateOf<List<WordEntity>>(emptyList()) }
     var showDeleteAllConfirm by remember { mutableStateOf(false) }
+    var selectedTab by remember { mutableStateOf(dev.omakey.core.db.LearnedWordGroups.Tab.ALL) }
     var wordBeingEdited by remember { mutableStateOf<WordEntity?>(null) }
     // Non-null while the Add word sheet is open: what its field starts with.
     var wordBeingAdded by remember { mutableStateOf<String?>(null) }
@@ -445,7 +502,19 @@ internal fun LearnedWordsOverlay(
                 leading = { androidx.compose.material3.Icon(OmakeyIcons.Search, null, tint = c.muted, modifier = Modifier.size(20.dp)) },
             )
         }
-        if (words.isEmpty()) {
+        // Tabs by where each word came from (developer, 2026-12-12; mock:
+        // docs/internal/mocks/learned-words-tabs-mock.html). Only learned words are listed; the
+        // typed words still on their way to 3 uses are one line of text under the list.
+        val tabs = Groups.tabs(words, blockedShown.size)
+        val learnedAny = words.any(Groups::isLearned)
+        val tab = tabs.firstOrNull { it.first == selectedTab }?.first
+            ?: tabs.firstOrNull()?.first
+            ?: if (!learnedAny && blockedShown.isNotEmpty()) Groups.Tab.BLOCKED else Groups.Tab.ALL
+        val stillLearning = Groups.stillLearningCount(words)
+        if (tabs.isNotEmpty()) {
+            item(key = "tabs") { LearnedWordTabRow(tabs, tab, onSelect = { selectedTab = it }) }
+        }
+        if (!learnedAny && blockedShown.isEmpty()) {
             item {
                 EmptyState(
                     OmakeyIcons.Book,
@@ -458,80 +527,16 @@ internal fun LearnedWordsOverlay(
                     },
                 )
             }
-        } else {
-            item {
-                Row(Modifier.fillMaxWidth().padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        if (words.size == 1) "1 word" else "${words.size} words",
-                        style = Omakey.type.label, color = c.muted, modifier = Modifier.weight(1f),
-                    )
-                    // Only on the unfiltered list: with a query, "delete all" would be ambiguous
-                    // between "all matches" and "everything".
-                    OmakeyButton("Add", { wordBeingAdded = query.trim() }, kind = ButtonKind.Tonal, height = 40.dp)
-                    if (query.isBlank()) OmakeyButton("Delete all", { showDeleteAllConfirm = true }, kind = ButtonKind.Destructive, height = 40.dp)
-                }
-            }
-            // Lazy, one card per word: the list can hold hundreds, and every search keystroke
-            // reloads it. Keyed by language *and* word: the same spelling can be learned in two
-            // languages, and a duplicate key throws. Grouped by where each word came from.
-            val showLanguage = words.distinctBy { it.locale }.size > 1
-            dev.omakey.core.db.LearnedWordGroups.group(words).forEach { group ->
-            item(key = "group/${group.source}") {
-                Column(Modifier.padding(start = 4.dp, top = 12.dp, end = 4.dp)) {
-                    Text(
-                        "${learnedGroupTitle(group.source)} · ${group.words.size}",
-                        style = Omakey.type.label, color = c.muted,
-                    )
-                    Text(learnedGroupNote(group.source), style = Omakey.type.caption, color = c.muted)
-                }
-            }
-            items(group.words, key = { "${it.locale}/${it.word}" }) { entry ->
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .background(c.surface, RoundedCornerShape(dev.omakey.app.design.Radius.control))
-                        .clickable(onClickLabel = "Edit") { wordBeingEdited = entry }
-                        .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(entry.display ?: entry.word, style = Omakey.type.row, color = c.ink, modifier = Modifier.weight(1f))
-                    // Stored, but not yet trusted: autocorrect may still change it.
-                    dev.omakey.core.db.LearnedWordGroups.usesSoFar(entry)?.let { uses ->
-                        Text(
-                            "Learning · $uses of ${dev.omakey.core.db.LearnedWordGroups.USES_TO_LEARN}",
-                            style = Omakey.type.caption, color = c.muted,
-                            modifier = Modifier.padding(end = 4.dp),
-                        )
-                    }
-                    if (showLanguage) {
-                        Text(
-                            entry.locale.substringBefore('_').uppercase(),
-                            style = Omakey.type.caption.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
-                            color = c.muted,
-                            modifier = Modifier.padding(end = 4.dp),
-                        )
-                    }
-                    IconAction(OmakeyIcons.Trash, "Remove ${entry.display ?: entry.word}", {
-                        scope.launch {
-                            wordDao.delete(entry.locale, entry.word)
-                            signal.bump()
-                            reload()
-                        }
-                    }, tint = c.muted)
-                }
-            }
-            }
-        }
-        // Long-pressed away in the suggestion bar ("Never suggest"). Bringing one back is the
-        // only undo for that, so they live next to the words the keyboard learned.
-        if (blockedShown.isNotEmpty()) {
-            item {
+            if (stillLearning > 0) item(key = "still-learning") { StillLearningLine(stillLearning) }
+        } else if (tab == Groups.Tab.BLOCKED) {
+            item(key = "note/blocked") {
                 Text(
-                    "Never suggested",
-                    style = Omakey.type.label, color = c.muted,
-                    modifier = Modifier.padding(start = 4.dp, top = 12.dp),
+                    "Long-pressed away in the suggestion bar. Never suggested until you bring them back.",
+                    style = Omakey.type.caption, color = c.muted,
+                    modifier = Modifier.padding(horizontal = 4.dp),
                 )
             }
+            // Bringing one back is the only undo for "Never suggest", so they live here.
             items(blockedShown, key = { "blocked/${it.first}/${it.second}" }) { (localeId, word) ->
                 Row(
                     Modifier
@@ -553,6 +558,66 @@ internal fun LearnedWordsOverlay(
                     }, tint = c.muted)
                 }
             }
+        } else {
+            val shown = Groups.wordsFor(tab, words)
+            item {
+                Row(Modifier.fillMaxWidth().padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        when (tab) {
+                            Groups.Tab.ADDED -> learnedGroupNote(dev.omakey.core.db.WordSource.ADDED)
+                            Groups.Tab.SAVED -> learnedGroupNote(dev.omakey.core.db.WordSource.SAVED)
+                            Groups.Tab.TYPED -> learnedGroupNote(dev.omakey.core.db.WordSource.TYPED)
+                            else -> if (shown.size == 1) "1 word" else "${shown.size} words"
+                        },
+                        style = Omakey.type.caption, color = c.muted, modifier = Modifier.weight(1f).padding(end = 8.dp),
+                    )
+                    OmakeyButton("Add", { wordBeingAdded = query.trim() }, kind = ButtonKind.Tonal, height = 40.dp)
+                    // Only on the unfiltered list: with a query, "delete all" would be ambiguous
+                    // between "all matches" and "everything". It deletes every stored word, still
+                    // learning ones too: it's "forget everything".
+                    if (query.isBlank()) OmakeyButton("Delete all", { showDeleteAllConfirm = true }, kind = ButtonKind.Destructive, height = 40.dp)
+                }
+            }
+            // Lazy, one card per word: the list can hold hundreds, and every search keystroke
+            // reloads it. Keyed by language *and* word: the same spelling can be learned in two
+            // languages, and a duplicate key throws.
+            val showLanguage = words.distinctBy { it.locale }.size > 1
+            items(shown, key = { "${it.locale}/${it.word}" }) { entry ->
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .background(c.surface, RoundedCornerShape(dev.omakey.app.design.Radius.control))
+                        .clickable(onClickLabel = "Edit") { wordBeingEdited = entry }
+                        .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(entry.display ?: entry.word, style = Omakey.type.row, color = c.ink, modifier = Modifier.weight(1f))
+                    // On All the header that said where a word came from is gone, so each row says.
+                    if (tab == Groups.Tab.ALL) {
+                        Text(
+                            learnedSourceTag(entry.source),
+                            style = Omakey.type.caption, color = c.muted,
+                            modifier = Modifier.padding(end = 8.dp),
+                        )
+                    }
+                    if (showLanguage) {
+                        Text(
+                            entry.locale.substringBefore('_').uppercase(),
+                            style = Omakey.type.caption.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+                            color = c.muted,
+                            modifier = Modifier.padding(end = 4.dp),
+                        )
+                    }
+                    IconAction(OmakeyIcons.Trash, "Remove ${entry.display ?: entry.word}", {
+                        scope.launch {
+                            wordDao.delete(entry.locale, entry.word)
+                            signal.bump()
+                            reload()
+                        }
+                    }, tint = c.muted)
+                }
+            }
+            if (stillLearning > 0) item(key = "still-learning") { StillLearningLine(stillLearning) }
         }
     }
 
