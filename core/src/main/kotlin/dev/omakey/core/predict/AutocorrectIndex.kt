@@ -328,7 +328,18 @@ class AutocorrectIndex(
         // Checked before the length gate below — several contraction keys ("im", "id") are shorter
         // than MIN_LENGTH and would otherwise never reach contractionFor() at all.
         contractionFor(lower)?.let { results += it }
-        if (lower.length !in MIN_LENGTH..MAX_LENGTH) return results.take(limit).toList()
+        if (lower.length < MIN_LENGTH) {
+            // Too short to correct on its own, but not to offer: an accent put back ("ze" → "że",
+            // #29), and, for letters that aren't a word ("wt"), one-letter fixes ("we", "wet").
+            // Only offered (in the strip and to swipe through); [correct] never applies them. A
+            // short word that is a word keeps its next-word guesses.
+            for (candidate in accentForms(lower, context, taps) + shortTypoFixes(lower, context, taps)) {
+                if (results.size >= limit) break
+                if (results.none { it.equals(candidate.text, ignoreCase = true) }) results += candidate.text
+            }
+            return results.take(limit).toList()
+        }
+        if (lower.length > MAX_LENGTH) return results.take(limit).toList()
 
         val scored = ArrayList<Scored>(SCORED_CAPACITY)
         val editBound = if (lower.length >= thirdEditMinLength) maxBrowsableEdits else minOf(maxEdits, maxBrowsableEdits)
@@ -474,6 +485,13 @@ class AutocorrectIndex(
         // Before the length gate: "im" and "id" are shorter than MIN_LENGTH. A two-letter word in
         // capitals ("IM", "ID") is an abbreviation, not a shouted "I'm".
         if (!isAbbreviation(typed)) contractionOnSpace(lower)?.let { return it }
+        // Also before it: a lone letter that is no word, off the key of one that is ("o" → "i").
+        // Lowercase only — "O" typed with shift is meant ("type O"). User report, 2026-12-17.
+        if (typed == lower && !personal.isTrusted(lower)) profile.strayLetters[lower]?.let { return it }
+        if (lower.length == SHORT_FIX_LENGTH && !isAbbreviation(typed)) return correctShortNonWord(lower, context, taps)
+        // A short word's accented forms are offered in the strip ([alternatives]), never applied:
+        // measured 2026-12-17, applying them to short non-words gained little (Portuguese "ja" →
+        // "já") and made 0.2–0.5 % more mistyped words into wrong ones (Spanish, French).
         if (lower.length < MIN_LENGTH || lower.length > MAX_LENGTH) return null
         if (!profile.isWord(lower)) return null
         if (isKnown(lower)) return null // never "correct" an already-real word
@@ -487,6 +505,76 @@ class AutocorrectIndex(
             return null
         }
         return best.text
+    }
+
+    /**
+     * A two-letter word the dictionary doesn't know ("js", "jt"), fixed when one one-letter fix
+     * clearly beats the rest, on the same gates as a longer word: "js" → "is", "jt" → "it". A
+     * two-letter word that *is* a word ("ot", "um") is left alone; its fixes are only offered.
+     */
+    private fun correctShortNonWord(lower: String, context: Context, taps: TouchTrace.Taps?): String? {
+        if (!profile.isWord(lower) || isKnown(lower)) return null
+        val (_, scored) = shortWordScores(lower, context, taps) ?: return null
+        val best = scored.firstOrNull() ?: return null
+        if (best.score < confidenceThreshold) return null
+        val runnerUp = scored.getOrNull(1)
+        if (runnerUp != null && best.score - runnerUp.score < ambiguityMargin) return null
+        return best.text
+    }
+
+    /** Whether vocabulary word [id] is [typed] with accents put back and nothing else changed. */
+    private fun differsOnlyByAccents(languageModel: LanguageModel, typed: String, id: Int): Boolean {
+        if (languageModel.wordLength(id) != typed.length || typed.length > MAX_LENGTH) return false
+        val candidate = candidateScratch.get()
+        languageModel.copyWord(id, candidate)
+        for (i in typed.indices) {
+            val a = typed[i]
+            val b = candidate[i]
+            if (a != b && !channel.areEquivalent(a, b)) return false
+        }
+        return true
+    }
+
+    /** Words that are [lower] with accents put back and nothing else changed, best first: the
+     * only alternatives a word under [MIN_LENGTH] gets, and only in the strip. Empty for a language
+     * without equivalent letters (English). */
+    /**
+     * One-letter fixes for a word under [MIN_LENGTH] ("wt" → "we", "it"), offered only: [correct]
+     * never applies them. A fix must score above the letters as typed, scored the way the strip
+     * scores them (cost 0 plus the language score): "wt" is in the vocabulary as a rare token and
+     * was shut out as "a word", so deleting back to it left nothing to swipe to, and the swipe
+     * typed a next-word guess instead (developer report, 2026-12-17). "to", far likelier than
+     * "go" or "do", gets none. Within [browsableScoreMargin] of the best.
+     */
+    private fun shortTypoFixes(lower: String, context: Context, taps: TouchTrace.Taps?): List<Scored> {
+        val (typedScore, scored) = shortWordScores(lower, context, taps) ?: return emptyList()
+        val cutoff = (scored.firstOrNull()?.score ?: 0f) - browsableScoreMargin
+        return scored.takeWhile { it.score >= cutoff && it.score > typedScore }
+    }
+
+    /** [lower]'s own language score (-∞ when it isn't a word) and its one-edit fixes, best first;
+     * null without a model, or for a word the user taught. */
+    internal fun shortWordScores(lower: String, context: Context, taps: TouchTrace.Taps?): Pair<Float, List<Scored>>? {
+        val languageModel = model ?: return null
+        if (personal.isTrusted(lower)) return null
+        val typedId = languageModel.indexOf(lower)
+        val typedScore = if (typedId == LanguageModel.NO_WORD || languageModel.isFragment(typedId)) {
+            Float.NEGATIVE_INFINITY
+        } else {
+            channel.languageModelWeight *
+                personal.adjustById(typedId, languageModel.logProbability(typedId, context.previousId, context.beforePreviousId))
+        }
+        val scored = ArrayList<Scored>(SCORED_CAPACITY)
+        collectCandidates(lower, correctionFloor, context, 1, taps, scored)
+        scored.sortByDescending { it.score }
+        return typedScore to scored
+    }
+
+    private fun accentForms(lower: String, context: Context, taps: TouchTrace.Taps?): List<Scored> {
+        val scored = ArrayList<Scored>(SCORED_CAPACITY)
+        collectCandidates(lower, correctionFloor, context, 0, taps, scored)
+        scored.sortByDescending { it.score }
+        return scored
     }
 
     /** [lower]'s readings with its stray inner digits as letters ([DigitSlips]), keyboard reading
@@ -626,12 +714,20 @@ class AutocorrectIndex(
         // stricter bar the distance-2 fallback uses. Same tiering idea, same reason: a less
         // certain route into the vocabulary needs a more certain destination.
         val offFirstLetterFloor = maxOf(floor, strictFloor)
+        val typedId = languageModel.indexOf(typed)
         forEachCandidate(languageModel, typed) { id, offFirstLetter ->
+            if (id == typedId) return@forEachCandidate
             val prior = languageModel.unigramLogProbability(id)
             if (prior < (if (offFirstLetter) offFirstLetterFloor else floor)) return@forEachCandidate
             if (languageModel.isFragment(id)) return@forEachCandidate
-            val distance = editDistance(languageModel, typed, id, editBound) ?: return@forEachCandidate
-            if (distance == 0) return@forEachCandidate
+            // The typed word with only accents put back is always in reach, however many: Polish
+            // "zolw" is three edits from "żółw", over any bound, and was corrected to "dole"
+            // instead (issue #29). Counted as edits only alongside a real typo, so a slip plus a
+            // missing accent is still held to [editBound] (freeing those too measured 0.2–0.5 %
+            // more wrong corrections of mistyped words). The channel prices each accent either way.
+            if (!differsOnlyByAccents(languageModel, typed, id)) {
+                editDistance(languageModel, typed, id, editBound) ?: return@forEachCandidate
+            }
             val cost = channelCost(languageModel, typed, id, taps)
             val languageScore = personal.adjustById(
                 id,
@@ -743,8 +839,14 @@ class AutocorrectIndex(
         val alphabet = firstLetters
         val typedFirst = alphabet.indexOf(typed[0])
         val alternates = alternateFirstLetters(typed, alphabet)
+        // A first letter that is only missing its accent ("z" for "ż") was typed right, so it is
+        // held to the ordinary floor, not the stricter one for a first letter that was mistyped.
+        val equivalentFirst = if (typedFirst >= 0) alphabet.equivalents[typedFirst] else IntArray(0)
         for (letter in alternates.indices) {
-            if (alternates[letter]) for (id in languageModel.prefixRange(alphabet.prefixes[letter])) action(id, true)
+            if (alternates[letter]) {
+                val offFirstLetter = letter !in equivalentFirst
+                for (id in languageModel.prefixRange(alphabet.prefixes[letter])) action(id, offFirstLetter)
+            }
         }
 
         // Deletion at position 0. Skips letters whose whole range was just scanned, so the same id
@@ -869,6 +971,9 @@ class AutocorrectIndex(
 
     private companion object {
         const val MIN_LENGTH = 3
+
+        /** Unknown words this long are fixed on their own gates ([correctShortNonWord]). */
+        const val SHORT_FIX_LENGTH = 2
 
         /** See [correctDigitSlip]. */
         const val DIGIT_SLIP_FIX_MIN_LENGTH = 7

@@ -15,13 +15,19 @@ import android.text.InputType
  *    silent fix when Enter performs an editor action; see `KeyboardViewModel.onEnter`.
  *  - **Never in fields that say not to** ([fieldAllows]): web addresses, email addresses,
  *    passwords, numbers, and any field flagged "no suggestions". Changing a word there breaks it.
+ *    A field that also asks for autocorrect (`TYPE_TEXT_FLAG_AUTO_CORRECT`) wants it: Instagram's
+ *    message box sets both (0x2ac001), and autocorrect and smart punctuation were dead there.
  */
 object AutocorrectPolicy {
 
     fun fieldAllows(inputType: Int): Boolean {
         if (inputType == InputType.TYPE_NULL) return true
         if (inputType and InputType.TYPE_MASK_CLASS != InputType.TYPE_CLASS_TEXT) return false
-        if (inputType and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS != 0) return false
+        if (inputType and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS != 0 &&
+            inputType and InputType.TYPE_TEXT_FLAG_AUTO_CORRECT == 0
+        ) {
+            return false
+        }
         return when (inputType and InputType.TYPE_MASK_VARIATION) {
             InputType.TYPE_TEXT_VARIATION_URI,
             InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fill for password-manager autofill chips; tinted with the theme's key colour at request time
+     (InlineAutofillStyle), since the autofill service draws the chip and only gets an Icon.
+     Fully round ends, for crafted themes with pill keys. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#FFFFFFFF" />
+    <corners android:radius="999dp" />
+</shape>

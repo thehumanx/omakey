@@ -55,6 +55,17 @@ data class KeyboardUiState(
      * letter" that clears itself after a single character (see [commitTypedText]). */
     val capsLockOn: Boolean = false,
     val suggestions: List<String> = emptyList(),
+    /** [suggestions] are candidates for a word in focus (being typed, just finished, under the
+     * cursor) rather than guesses at the next word. With "Word candidates on the keys" they are
+     * drawn over the first letter row, and the bar shows [nextWords] instead. See
+     * [dev.omakey.core.predict.CandidatePlacement]. */
+    val suggestionsAreCandidates: Boolean = false,
+    /** What tends to follow the candidate shown in the middle of the keys, for the bar while
+     * candidates are on the keys. Tapping one types that candidate, a space and the word. */
+    val nextWords: List<String> = emptyList(),
+    /** Mirrors the "Word candidates on the keys" setting; the keyboard still keeps them in the bar
+     * where the keys can't hold them (accessible mode, see CandidatePlacement). */
+    val candidatesOnKeysSetting: Boolean = true,
     /** Emoji matching the word currently being typed/just finished (see
      * [dev.omakey.core.emoji.WordEmojiSuggestions]), rendered as extra chips alongside
      * [suggestions] — an entirely separate, independent row: tapping one inserts the emoji next
@@ -98,6 +109,10 @@ data class KeyboardUiState(
     val enterAction: Int = EditorInfo.IME_ACTION_NONE,
     val canUndo: Boolean = false,
     val canRedo: Boolean = false,
+    /** The phone has a voice typing keyboard, so a microphone the user placed is shown. */
+    val voiceAvailable: Boolean = false,
+    /** Text is selected in the field: the Tools page offers bold, italic and strikethrough. */
+    val textSelected: Boolean = false,
     /** A short-lived confirmation ("hello learned"/"hello unlearned") shown as an overlay above
      * whichever extension bar content is currently active, for ~0.5s — see
      * [KeyboardViewModel.showBanner]. */
@@ -122,12 +137,25 @@ data class KeyboardUiState(
     val clipOffer: ClipOffer? = null,
     /** A long-pressed suggestion the strip is asking about ("Never suggest …?"), or null. */
     val suggestionToBlock: String? = null,
+    /** A held letter is showing the ?123 page under the finger (the symbol peek): the bar's number
+     * page shows symbols instead of a second row of digits. */
+    val symbolPeekOpen: Boolean = false,
     /** Emoji search is open: the search bar replaces the top strip and typing fills it. */
     val emojiSearch: EmojiSearchUi? = null,
+    /** Clipboard search is open: a search bar and a row of matching clips replace the top strip,
+     * and typing fills the search. Shares the in-keyboard search box with [emojiSearch]; only one
+     * of the two is ever open. */
+    val clipboardSearch: ClipboardSearchUi? = null,
 )
 
 /** What the emoji search bar shows: the query as typed and the emoji it found, best first. */
 data class EmojiSearchUi(val query: String = "", val results: List<String> = emptyList())
+
+/** What the clipboard search shows: the query as typed and the clips that match, pinned first. */
+data class ClipboardSearchUi(val query: String = "", val results: List<ClipSearchResult> = emptyList())
+
+/** One clip in the clipboard search results. */
+data class ClipSearchResult(val id: Long, val text: String, val pinned: Boolean)
 
 /** One enabled language, as the picker lists it. */
 /** See [dev.omakey.core.locale.switchTargets]: the same count, from what the UI holds. */
@@ -146,3 +174,17 @@ data class SnippetOffer(val id: Long, val label: String, val code: String)
 
 /** [text] is what a tap pastes; [label] the chip's shortened, one-line form of it. */
 data class ClipOffer(val text: String, val label: String)
+
+/** Whether the word in focus has its candidates drawn over the first letter row right now; see
+ * [dev.omakey.core.predict.CandidatePlacement]. [accessibleMode] is the keyboard's (TalkBack),
+ * which only the UI knows. */
+fun KeyboardUiState.showsCandidatesOnKeys(accessibleMode: Boolean): Boolean =
+    dev.omakey.core.predict.CandidatePlacement.onKeys(
+        settingOn = candidatesOnKeysSetting,
+        accessibleMode = accessibleMode,
+        wordInFocus = suggestionsAreCandidates && suggestions.isNotEmpty(),
+        // The view model never marks a transliteration strip as candidates.
+        translitComposing = false,
+        layoutId = layout.id,
+        emojiSearchOpen = emojiSearch != null || clipboardSearch != null,
+    )

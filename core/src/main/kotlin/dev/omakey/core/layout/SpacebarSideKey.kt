@@ -16,13 +16,18 @@ const val DEFAULT_SPACEBAR_SIDE_KEY = ""
  * Unchanged for [DEFAULT_SPACEBAR_SIDE_KEY], when the key already types [character], or when the
  * layout has no such key.
  */
-fun KeyboardLayout.withSpacebarSideKey(character: String): KeyboardLayout {
+fun KeyboardLayout.withSpacebarSideKey(character: String, voiceAvailable: Boolean = false): KeyboardLayout {
     if (character == DEFAULT_SPACEBAR_SIDE_KEY) return this
+    if (character == VOICE_KEY && !voiceAvailable) return this
     val bottom = rows.lastOrNull() ?: return this
     val space = bottom.keys.indexOfFirst { it.code == SpecialKeyCode.SPACE }
     if (space < 0) return this
     val index = (space + 1 until bottom.keys.size).firstOrNull { bottom.keys[it].keyType == KeyType.CHARACTER } ?: return this
     val key = bottom.keys[index]
+    // The microphone: the character it replaced is still on the symbols page.
+    if (character == VOICE_KEY) {
+        return copy(rows = rows.dropLast(1) + KeyRow(bottom.keys.toMutableList().also { it[index] = micKey(key) }))
+    }
     val replaced = key.committedText
     if (replaced == character) return this
     val swapped = key.copy(
@@ -36,6 +41,7 @@ fun KeyboardLayout.withSpacebarSideKey(character: String): KeyboardLayout {
 /** [value] if it is exactly one visible character (one grapheme, so "👍🏽" counts), else the default. */
 fun sanitizeSpacebarSideKey(value: String?): String {
     if (value.isNullOrBlank()) return DEFAULT_SPACEBAR_SIDE_KEY
+    if (value == VOICE_KEY) return value
     // [characters], not java.text.BreakIterator: see its doc — the JDK splits "👍🏽" in two.
     return if (characters(value).size == 1 && value.none { it.isWhitespace() }) value else DEFAULT_SPACEBAR_SIDE_KEY
 }

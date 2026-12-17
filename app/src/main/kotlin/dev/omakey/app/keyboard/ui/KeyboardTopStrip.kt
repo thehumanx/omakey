@@ -1,5 +1,6 @@
 package dev.omakey.app.keyboard.ui
 
+import dev.omakey.app.keyboard.showsCandidatesOnKeys
 import androidx.compose.foundation.background
 import dev.omakey.app.keyboard.switchTargets
 import androidx.compose.ui.input.pointer.pointerInput
@@ -116,21 +117,32 @@ internal fun TopStrip(
     // reopens on the page it was left on), and an external change scrolls the pager to match.
     // Suppressed in clipboard mode, where the pager is locked to the tools page.
     if (!clipboardModeActive) {
-        // Turning a page off shifts the indices of those after it. Only a page change the user
-        // made is written back (keyed on currentPage alone, reading the latest pages); the effect
-        // below, keyed on the pages, scrolls back to the page that was showing.
+        // Only a page the user swiped to is written back, once the swipe has settled. The strip
+        // also turns pages by itself (Tools while text is selected, back to suggestions in a new
+        // field); writing those back made each one look like the user's choice, which kept the
+        // strip on Tools and fed the flicker an accessibility service's quick selections caused
+        // (report with video, 2026-12-17). Turning a page off shifts the indices of those after
+        // it; the latest pages are read here, and the effect below scrolls back to the page that
+        // was showing.
         val currentPages by androidx.compose.runtime.rememberUpdatedState(pages)
-        androidx.compose.runtime.LaunchedEffect(pagerState.currentPage) {
-            currentPages.getOrNull(pagerState.currentPage)?.let(viewModel::selectTopStripTab)
-        }
-        // A soft detent when the user's swipe lands on a new page. Only after a drag: the strip
-        // also turns pages by itself (a new field snaps back to suggestions), silently.
+        val currentFeedback by androidx.compose.runtime.rememberUpdatedState(feedback)
         val dragged by pagerState.interactionSource.collectIsDraggedAsState()
         val userTurned = androidx.compose.runtime.remember { booleanArrayOf(false) }
         if (dragged) userTurned[0] = true
-        androidx.compose.runtime.LaunchedEffect(pagerState.settledPage) {
-            if (userTurned[0]) feedback.play(dev.omakey.core.feedback.FeedbackEvent.PAGE_SWIPE)
-            userTurned[0] = false
+        androidx.compose.runtime.LaunchedEffect(pagerState) {
+            var shown = pagerState.settledPage
+            androidx.compose.runtime.snapshotFlow { pagerState.isScrollInProgress }.collect { scrolling ->
+                if (scrolling) return@collect
+                val page = pagerState.settledPage
+                if (userTurned[0]) {
+                    userTurned[0] = false
+                    // A soft detent when the swipe lands on a new page; the strip's own turns
+                    // are silent.
+                    if (page != shown) currentFeedback.play(dev.omakey.core.feedback.FeedbackEvent.PAGE_SWIPE)
+                    currentPages.getOrNull(page)?.let(viewModel::selectTopStripTab)
+                }
+                shown = page
+            }
         }
         androidx.compose.runtime.LaunchedEffect(uiState.topStripTab, pages) {
             val target = tabToPage(pages, uiState.topStripTab)
@@ -183,10 +195,11 @@ internal fun TopStrip(
             when (pages[page]) {
                 dev.omakey.app.keyboard.TopStripTab.SUGGESTIONS -> SuggestionBar(viewModel, uiState, theme, fontFamily, feedback, quickAccessOpen, showKeyBackgrounds, gesturesActive)
                 dev.omakey.app.keyboard.TopStripTab.SNIPPETS -> SnippetsTabContent(theme, fontFamily, viewModel, feedback, showKeyBackgrounds)
-                dev.omakey.app.keyboard.TopStripTab.NUMBERS -> NumbersTabContent(theme, fontFamily, viewModel, feedback, uiState.layout.id, uiState.digits, showKeyBackgrounds)
+                dev.omakey.app.keyboard.TopStripTab.NUMBERS -> NumbersTabContent(theme, fontFamily, viewModel, feedback, uiState.layout.id, uiState.digits, showKeyBackgrounds, symbolPeekOpen = uiState.symbolPeekOpen)
                 dev.omakey.app.keyboard.TopStripTab.TOOLS -> ToolsTabContent(
                     theme, fontFamily, viewModel, feedback, uiState.canUndo, uiState.canRedo,
                     clipboardModeActive = clipboardModeActive,
+                    textSelected = uiState.textSelected,
                     showKeyBackgrounds = showKeyBackgrounds,
                 )
             }
@@ -214,7 +227,13 @@ private fun InlineAutofillChips(
     edgeInset: androidx.compose.ui.unit.Dp,
     theme: OmakeyTheme,
     feedback: KeyboardFeedback,
+    /** A sideways swipe with no more chips that way: the bar's next page (true) or previous one.
+     * The chips are views the password manager draws, and they keep the touch from the bar's own
+     * pager, so without this the bar looked frozen while they showed. */
+    onSwipePast: (forward: Boolean) -> Unit = {},
 ) {
+    // Read at swipe time: the pointer handler below outlives recompositions.
+    val swipePast by androidx.compose.runtime.rememberUpdatedState(onSwipePast)
     var page by androidx.compose.runtime.remember(chips) { androidx.compose.runtime.mutableIntStateOf(0) }
     // Inset by the grid border the middle box draws on its own edge, so the chips stop short of it
     // rather than covering the language key's border (phone test).
@@ -255,7 +274,10 @@ private fun InlineAutofillChips(
                             if (!swiping) swiping = kotlin.math.abs(dragged) > viewConfiguration.touchSlop
                             if (swiping) change.consume()
                         }
-                        if (swiping) turnPage(if (dragged < 0) current + 1 else current - 1)
+                        if (swiping) {
+                            val to = if (dragged < 0) current + 1 else current - 1
+                            if (to in pages.indices) turnPage(to) else swipePast(dragged < 0)
+                        }
                     }
                 }
                 .padding(horizontal = INLINE_CHIP_ROW_PADDING_DP.dp),
@@ -308,8 +330,13 @@ private fun SuggestionBar(
         emojiSlotKey = uiState.layoutSettings.emojiSlotKey,
         swipeSpacebarForLanguage = uiState.gestureSettings.swipeSpacebarForLanguage,
         gesturesActive = gesturesActive,
+        voiceInBar = uiState.layoutSettings.voiceInBar,
+        voiceAvailable = uiState.voiceAvailable,
     )
     val hasTrailing = trailing.isNotEmpty()
+    // gesturesActive is false exactly in accessible mode, where candidates stay tappable here.
+    val candidatesOnKeys = uiState.showsCandidatesOnKeys(accessibleMode = !gesturesActive)
+    val fitWholeWords = uiState.candidatesOnKeysSetting && gesturesActive
     Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
         StripButton(
             theme = theme,
@@ -340,18 +367,28 @@ private fun SuggestionBar(
                     edgeInset = if (isGridMode) theme.gridBorderWidth.toDp() else 0.dp,
                     theme = theme,
                     feedback = feedback,
+                    onSwipePast = { forward ->
+                        val pages = uiState.topStripPages
+                        val here = pages.indexOf(dev.omakey.app.keyboard.TopStripTab.SUGGESTIONS)
+                        pages.getOrNull(here + if (forward) 1 else -1)?.let { tab ->
+                            feedback.play(dev.omakey.core.feedback.FeedbackEvent.PAGE_SWIPE)
+                            viewModel.selectTopStripTab(tab)
+                        }
+                    },
                 )
             } else SuggestionsTabContent(
-                suggestions = uiState.suggestions,
+                // Candidates on the keys: the bar holds the next word after them instead.
+                suggestions = if (candidatesOnKeys) uiState.nextWords else uiState.suggestions,
+                fitWhole = fitWholeWords,
                 emojiSuggestions = uiState.emojiSuggestions,
                 loading = uiState.suggestionsLoading,
                 firstSuggestionKind = uiState.firstSuggestionKind,
-                activeSuggestionIndex = uiState.activeSuggestionIndex,
-                revertWord = uiState.revertWord,
+                activeSuggestionIndex = if (candidatesOnKeys) -2 else uiState.activeSuggestionIndex,
+                revertWord = uiState.revertWord.takeUnless { candidatesOnKeys },
                 theme = theme,
                 fontFamily = fontFamily,
                 showKeyBackgrounds = showKeyBackgrounds,
-                onAccept = viewModel::onSuggestionAccepted,
+                onAccept = if (candidatesOnKeys) viewModel::onNextWordAccepted else viewModel::onSuggestionAccepted,
                 onAcceptEmoji = viewModel::onEmojiSuggestionAccepted,
                 snippetOffer = uiState.snippetOffer,
                 onAcceptSnippet = viewModel::acceptSnippetOffer,
@@ -379,6 +416,12 @@ private fun SuggestionBar(
                 description = "Emoji and extensions",
                 onClick = { feedback.play(if (uiState.activeExtensionId != null) dev.omakey.core.feedback.FeedbackEvent.PANEL_CLOSE else dev.omakey.core.feedback.FeedbackEvent.PANEL_OPEN); viewModel.onKeyTap(dev.omakey.core.layout.SpecialKeyCode.EXTENSIONS) },
             ) { tint -> Icon(PhosphorSmiley, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp)) }
+            dev.omakey.core.layout.SuggestionBarButtons.Trailing.VOICE -> StripButton(
+                theme = theme,
+                active = false,
+                description = "Voice typing",
+                onClick = { feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION); viewModel.onKeyTap(dev.omakey.core.layout.SpecialKeyCode.VOICE) },
+            ) { tint -> Icon(dev.omakey.core.icons.OmakeyIcons.Mic, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp)) }
         }
     }
 }
@@ -466,6 +509,10 @@ internal fun SuggestionsTabContent(
     onLongPressSuggestion: (String) -> Unit = {},
     onConfirmBlock: () -> Unit = {},
     onCancelBlock: () -> Unit = {},
+    /** Show whole words, as many as fit at their own width, then emoji while room is left, never
+     * cutting a word with "…" ([dev.omakey.core.layout.WholeWordFit]). Used with candidates on
+     * the keys; otherwise the words share the bar in equal thirds. */
+    fitWhole: Boolean = false,
 ) {
     val isGridMode = dev.omakey.core.theme.LocalKeyboardLayoutMode.current == dev.omakey.core.theme.LayoutMode.GRID
     // -1 means nothing's been cycled yet (via swipe up/down) — treat index 0 as active, same as
@@ -473,7 +520,12 @@ internal fun SuggestionsTabContent(
     // reorders this list — it only tracks *which* index is currently applied — so the highlighted
     // item must follow that index, not always sit at position 0 (real bug, fixed: swiping to,
     // say, "these" left "this" looking highlighted/quoted the whole time).
-    val activeIndex = if (activeSuggestionIndex in suggestions.indices) activeSuggestionIndex else 0
+    // -2: nothing in this list is active (the next words beside candidates on the keys).
+    val activeIndex = when {
+        activeSuggestionIndex == -2 -> -1
+        activeSuggestionIndex in suggestions.indices -> activeSuggestionIndex
+        else -> 0
+    }
 
     // Only while there is genuinely nothing to show. A cold start that already has suggestions
     // (because the word was typed after loading finished) must not flash a placeholder over them.
@@ -539,8 +591,60 @@ internal fun SuggestionsTabContent(
         return
     }
 
+    // Measured here, before the row, so the fitted bar knows what fits whole.
+    val textMeasurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().fillMaxHeight()) {
+    // Offers (a snippet, a clip) are short-lived and keep the equal slots they always had.
+    val fitting = fitWhole && snippetOffer == null && clipOffer == null
+    // Each word's label, as the cell below draws it.
+    fun labelOf(index: Int, suggestion: String): String {
+        val isActive = index == activeIndex
+        return when {
+            isActive && firstSuggestionKind != dev.omakey.app.keyboard.SuggestionKind.PLAIN -> "“$suggestion”"
+            !isActive && revertWord != null && suggestion.equals(revertWord, ignoreCase = true) -> "↩ $suggestion"
+            else -> suggestion
+        }
+    }
+    // Measured in the style the cells draw in: Text merges its arguments into LocalTextStyle, whose
+    // 0.5 sp letter spacing a bare TextStyle left out. Every word came out a few dp narrow, and
+    // the longer ones were cut with "…" in the bar meant to show whole words (2026-12-17).
+    val drawnStyle = androidx.compose.material3.LocalTextStyle.current
+    val wordWidthsDp: List<Float> = if (!fitting) emptyList() else suggestions.mapIndexed { index, suggestion ->
+        val measured = textMeasurer.measure(
+            labelOf(index, suggestion),
+            drawnStyle.merge(
+                fontFamily = fontFamily,
+                fontSize = 16.sp,
+                fontWeight = if (index == activeIndex) androidx.compose.ui.text.font.FontWeight.Medium else androidx.compose.ui.text.font.FontWeight.Normal,
+            ),
+            maxLines = 1,
+        )
+        with(density) { measured.size.width.toDp().value } + WORD_CELL_PADDING_DP + FIT_SLACK_DP
+    }
+    // The widest of the emoji, not the first: ✅ and 👌 differ.
+    val emojiWidthDp: Float = if (!fitting || emojiSuggestions.isEmpty()) 0f else with(density) {
+        emojiSuggestions.maxOf { textMeasurer.measure(it, drawnStyle.merge(fontSize = 20.sp)).size.width.toDp().value }
+    } + EMOJI_CELL_PADDING_DP
+    val rowRoomDp = maxWidth.value - if (isGridMode) 0f else 8f
+    // Emoji for the word just typed or corrected are measured first, up to two of them: they're
+    // about this word, and next-word guesses are plentiful enough to fill whatever is left. The
+    // words still come first on screen. With no words (":smil"), the emoji have the whole bar.
+    val emojiCap = if (suggestions.isEmpty()) emojiSuggestions.size else minOf(emojiSuggestions.size, FITTED_EMOJI_MAX)
+    val shownEmojiCount = if (fitting) {
+        dev.omakey.core.layout.WholeWordFit.count(List(emojiCap) { emojiWidthDp }, rowRoomDp, 0f)
+    } else {
+        emojiSuggestions.size
+    }
+    val shownWordCount = if (fitting) {
+        dev.omakey.core.layout.WholeWordFit.count(wordWidthsDp, rowRoomDp - shownEmojiCount * emojiWidthDp, 0f)
+    } else {
+        suggestions.size
+    }
     // A plain Row with the words sharing the width equally, not a scrolling list: at most three
     // words (SUGGESTION_LIMIT) fit, and fixed slots put each candidate in the same place every time.
+    // Fitted, each word's share is its own width, so whatever room is left spreads evenly and no
+    // word gets less than it needs.
     Row(
         Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = if (isGridMode) 0.dp else 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -593,7 +697,7 @@ internal fun SuggestionsTabContent(
             }
             else -> false
         }
-        suggestions.take(if (offerShown) 2 else suggestions.size).forEachIndexed { index, suggestion ->
+        suggestions.take(if (offerShown) 2 else if (fitting) shownWordCount else dev.omakey.core.predict.CandidatePlacement.IN_BAR_LIMIT).forEachIndexed { index, suggestion ->
             val isActive = index == activeIndex
             // Quoted, same as Gboard/Fleksy's convention for "this slot is a typo fix," not just
             // another word choice — lets the user tell at a glance that swiping/tapping it
@@ -617,7 +721,7 @@ internal fun SuggestionsTabContent(
             val itemColor = (if (isActive) theme.labelOn(cellSurface) else theme.fadedLabelOn(cellSurface, SUGGESTION_FADED_ALPHA)).toComposeColor()
             Box(
                 Modifier
-                    .weight(1f)
+                    .weight(if (fitting) wordWidthsDp[index] else 1f)
                     .let { m -> if (isGridMode) m.fillMaxHeight() else m.padding(horizontal = 2.dp) }
                     .combinedClickable(
                         interactionSource = interactionSource,
@@ -663,11 +767,7 @@ internal fun SuggestionsTabContent(
                 androidx.compose.foundation.layout.Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         // The word as typed, after an autocorrect: an undo arrow says a tap puts it back.
-                        text = when {
-                            isCorrection -> "“$suggestion”"
-                            !isActive && revertWord != null && suggestion.equals(revertWord, ignoreCase = true) -> "↩ $suggestion"
-                            else -> suggestion
-                        },
+                        text = labelOf(index, suggestion),
                         color = itemColor,
                         fontFamily = fontFamily,
                         fontSize = 16.sp,
@@ -686,7 +786,7 @@ internal fun SuggestionsTabContent(
         // Independent of the word suggestions above — see KeyboardUiState.emojiSuggestions's own
         // doc — a plain, un-highlighted row of emoji chips that ride along at the end, tapping one
         // just inserts it rather than replacing/cycling anything.
-        emojiSuggestions.forEach { emoji ->
+        emojiSuggestions.take(shownEmojiCount).forEach { emoji ->
             val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
             val isPressed by interactionSource.collectIsPressedAsState()
             Box(
@@ -717,7 +817,20 @@ internal fun SuggestionsTabContent(
             }
         }
     }
+    } // BoxWithConstraints
 }
+
+/** A word cell's room beyond its text: 2 dp outside and 4 dp inside on each side (see the cell). */
+private const val WORD_CELL_PADDING_DP = 12f
+
+/** Rounding room per word: a measured width is whole pixels, the layout's share isn't. */
+private const val FIT_SLACK_DP = 1f
+
+/** At most this many emoji keep their room in the fitted bar before words fill the rest. */
+private const val FITTED_EMOJI_MAX = 2
+
+/** An emoji chip's room beyond the glyph: 4 dp outside and 8 dp inside on each side. */
+private const val EMOJI_CELL_PADDING_DP = 24f
 
 @Composable
 private fun ToolsTabContent(
@@ -732,7 +845,16 @@ private fun ToolsTabContent(
     // an open action (see item 7: clipboard-mode top bar redesign).
     clipboardModeActive: Boolean = false,
     showKeyBackgrounds: Boolean = false,
+    /** Text is selected: Redo, Select all and Clipboard give way to bold, italic and strikethrough
+     * (see [TextStyleGlyph]). */
+    textSelected: Boolean = false,
 ) {
+    val styling = textSelected && !clipboardModeActive
+    val styleTools = remember(viewModel) {
+        dev.omakey.core.edit.TextStyling.Style.entries.map { style ->
+            style to { feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION); viewModel.styleSelection(style) }
+        }
+    }
     val editTools = remember(viewModel) {
         listOf(
             Triple("Select all", PhosphorSelectAll, viewModel::onSelectAll),
@@ -753,11 +875,12 @@ private fun ToolsTabContent(
         data class ToolAction(val description: String, val icon: ImageVector, val enabled: Boolean, val onClick: () -> Unit)
         val actions = buildList {
             add(ToolAction("Undo", PhosphorUndo, canUndo && !clipboardModeActive) { feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION); viewModel.undo() })
-            add(ToolAction("Redo", PhosphorRedo, canRedo && !clipboardModeActive) { feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION); viewModel.redo() })
+            if (!styling) add(ToolAction("Redo", PhosphorRedo, canRedo && !clipboardModeActive) { feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION); viewModel.redo() })
             editTools.forEach { (description, icon, action) ->
+                if (styling && description == "Select all") return@forEach
                 add(ToolAction(description, icon, !clipboardModeActive) { feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION); action() })
             }
-            add(
+            if (!styling) add(
                 ToolAction(
                     if (clipboardModeActive) "Close clipboard" else "Clipboard",
                     PhosphorClipboardHistory,
@@ -769,7 +892,24 @@ private fun ToolsTabContent(
             )
         }
         Row(Modifier.fillMaxWidth().fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
-            actions.forEach { action ->
+            // Same order as Normal mode: Undo, then the styles where Redo was.
+            val undo = actions.first()
+            ToolButton(undo.description, undo.icon, undo.enabled, theme, undo.onClick, Modifier.weight(1f), showKeyBackgrounds)
+            if (styling) {
+                styleTools.forEach { (style, onClick) ->
+                    ToolButton(
+                        description = style.label,
+                        icon = null,
+                        enabled = true,
+                        theme = theme,
+                        onClick = onClick,
+                        modifier = Modifier.weight(1f),
+                        showKeyBackgrounds = showKeyBackgrounds,
+                        glyph = style,
+                    )
+                }
+            }
+            actions.drop(1).forEach { action ->
                 ToolButton(
                     description = action.description,
                     icon = action.icon,
@@ -806,12 +946,34 @@ private fun ToolsTabContent(
     ) {
         // Group 1: Undo / Redo.
         Tool("Undo", PhosphorUndo, canUndo && !clipboardModeActive) { feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION); viewModel.undo() }
-        Tool("Redo", PhosphorRedo, canRedo && !clipboardModeActive) { feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION); viewModel.redo() }
+        if (styling) {
+            ToolGroupDivider(theme)
+            styleTools.forEach { (style, onClick) ->
+                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                    ToolButton(
+                        description = style.label,
+                        icon = null,
+                        enabled = true,
+                        theme = theme,
+                        onClick = onClick,
+                        showKeyBackgrounds = showKeyBackgrounds,
+                        compact = true,
+                        glyph = style,
+                    )
+                }
+            }
+        } else {
+            Tool("Redo", PhosphorRedo, canRedo && !clipboardModeActive) { feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION); viewModel.redo() }
+        }
         ToolGroupDivider(theme)
         // Group 2: Select all / Copy / Cut / Paste.
+        // While styling, Select all (already selected) and Clipboard give way to B I S (developer
+        // report: ten tools crowded the bar); both are back the moment the selection ends.
         editTools.forEach { (description, icon, action) ->
+            if (styling && description == "Select all") return@forEach
             Tool(description, icon, !clipboardModeActive) { feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION); action() }
         }
+        if (styling) return@Row
         ToolGroupDivider(theme)
         // Group 3: Clipboard — always enabled, since it's also how clipboard mode is exited.
         Tool(if (clipboardModeActive) "Close clipboard" else "Clipboard", PhosphorClipboardHistory, true) {
@@ -839,7 +1001,7 @@ private fun ToolGroupDivider(theme: OmakeyTheme) {
 @Composable
 private fun ToolButton(
     description: String,
-    icon: ImageVector,
+    icon: ImageVector?,
     enabled: Boolean,
     theme: OmakeyTheme,
     onClick: () -> Unit,
@@ -847,6 +1009,8 @@ private fun ToolButton(
     showKeyBackgrounds: Boolean = false,
     /** Narrower side padding, for a strip whose buttons share its width (Normal mode's tools). */
     compact: Boolean = false,
+    /** Drawn as a styled letter instead of [icon]: B, I, S. */
+    glyph: dev.omakey.core.edit.TextStyling.Style? = null,
 ) {
     val isGridMode = dev.omakey.core.theme.LocalKeyboardLayoutMode.current == dev.omakey.core.theme.LayoutMode.GRID
     val pillPadding = if (compact) 10.dp else 12.dp
@@ -900,7 +1064,38 @@ private fun ToolButton(
         // Disabled icons are exempt from WCAG's contrast minimum and stay deliberately faint.
         val surface = theme.stripCellSurface(isGridMode, showKeyBackgrounds, isPressed)
         val tint = theme.labelOn(surface).toComposeColor().let { if (enabled) it else it.copy(alpha = 0.35f) }
-        Icon(imageVector = icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+        when {
+            glyph != null -> TextStyleGlyph(glyph, tint)
+            icon != null -> Icon(imageVector = icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+        }
+    }
+}
+
+private val dev.omakey.core.edit.TextStyling.Style.label: String
+    get() = when (this) {
+        dev.omakey.core.edit.TextStyling.Style.BOLD -> "Bold"
+        dev.omakey.core.edit.TextStyling.Style.ITALIC -> "Italic"
+        dev.omakey.core.edit.TextStyling.Style.STRIKETHROUGH -> "Strikethrough"
+    }
+
+/** A letter that shows its own style, in the icons' 20 dp box: B bold, I italic, S struck. */
+@Composable
+private fun TextStyleGlyph(style: dev.omakey.core.edit.TextStyling.Style, tint: androidx.compose.ui.graphics.Color) {
+    Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
+        Text(
+            text = when (style) {
+                dev.omakey.core.edit.TextStyling.Style.BOLD -> "B"
+                dev.omakey.core.edit.TextStyling.Style.ITALIC -> "I"
+                dev.omakey.core.edit.TextStyling.Style.STRIKETHROUGH -> "S"
+            },
+            color = tint,
+            fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
+            fontSize = 18.sp,
+            fontWeight = if (style == dev.omakey.core.edit.TextStyling.Style.BOLD) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Medium,
+            fontStyle = if (style == dev.omakey.core.edit.TextStyling.Style.ITALIC) androidx.compose.ui.text.font.FontStyle.Italic else null,
+            textDecoration = if (style == dev.omakey.core.edit.TextStyling.Style.STRIKETHROUGH) androidx.compose.ui.text.style.TextDecoration.LineThrough else null,
+            maxLines = 1,
+        )
     }
 }
 
@@ -919,13 +1114,16 @@ internal fun NumbersTabContent(
     currentLayoutId: String,
     digits: String,
     showKeyBackgrounds: Boolean = false,
+    /** See [dev.omakey.app.keyboard.KeyboardUiState.symbolPeekOpen]. */
+    symbolPeekOpen: Boolean = false,
 ) {
     val noOpAncestor: () -> androidx.compose.ui.layout.LayoutCoordinates? = remember { { null } }
     // Digits are already the Symbols grid's own first row, so repeating them here while a Symbols
     // layout is active is redundant — extra special characters are more useful in that slot,
     // reverting to plain digits the instant the user switches back to letters.
-    // The number pad has its digits too, so it gets the same extra symbols.
-    val rowKeys = if (currentLayoutId == Layouts.Symbols1.id || currentLayoutId == Layouts.Symbols2.id ||
+    // The number pad has its digits too, so it gets the same extra symbols, and so does a held
+    // letter's peek at the ?123 page.
+    val rowKeys = if (symbolPeekOpen || currentLayoutId == Layouts.Symbols1.id || currentLayoutId == Layouts.Symbols2.id ||
         currentLayoutId in dev.omakey.core.layout.NumberPads.IDS
     ) {
         Layouts.SymbolsExtraRow.keys

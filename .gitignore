@@ -19,8 +19,12 @@ AGENTS.md
 # who already sideloaded a release build (Android requires matching signatures to upgrade).
 keystore/
 
-# Working draft, not for publication — kept locally, deliberately untracked.
-docs/case-study-draft.md
+# Design notes, plans, specs, mocks and research: kept locally, not in the public repo.
+# Two files stay published because something outside the repo links to them: the privacy
+# policy (the Play listing's privacy-policy URL) and the README's banner image.
+docs/*
+!docs/privacy.md
+!docs/omakey.jpg
 
 # R8 maps per release (decode obfuscated stack traces); private, never published
 mappings/

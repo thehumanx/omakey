@@ -31,4 +31,17 @@ class AutocorrectPolicyTest {
         assertFalse("numbers", AutocorrectPolicy.fieldAllows(InputType.TYPE_CLASS_NUMBER))
         assertFalse("phone", AutocorrectPolicy.fieldAllows(InputType.TYPE_CLASS_PHONE))
     }
+
+    @Test
+    fun `a field asking for autocorrect gets it despite no suggestions`() {
+        // Instagram's message box, as read from the phone: both flags set.
+        assertTrue(AutocorrectPolicy.fieldAllows(0x2ac001))
+        assertFalse(
+            "a password stays out whatever else it says",
+            AutocorrectPolicy.fieldAllows(
+                InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD or
+                    InputType.TYPE_TEXT_FLAG_AUTO_CORRECT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS,
+            ),
+        )
+    }
 }

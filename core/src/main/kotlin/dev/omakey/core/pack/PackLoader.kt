@@ -46,6 +46,10 @@ object PackLoader {
             layouts.firstOrNull { it.id == id } ?: throw InvalidPackException("layout choice '$id' is not among its layouts")
         }
         if (choices.isNotEmpty() && letterLayout !in choices) throw InvalidPackException("letter layout is not one of its choices")
+        val offByDefault = manifest.layoutsOffByDefault.toSet()
+        offByDefault.firstOrNull { id -> choices.none { it.id == id } }
+            ?.let { throw InvalidPackException("layout off by default '$it' is not one of its choices") }
+        if (letterLayout.id in offByDefault) throw InvalidPackException("the default letter layout can't be off by default")
         // Shift layers must resolve within the pack; register into a scratch repository to check.
         try {
             LayoutRepository(bundled = emptyList()).registerAll(layouts)
@@ -81,6 +85,7 @@ object PackLoader {
             letterLayout = letterLayout,
             extraLayouts = layouts - letterLayout,
             letterLayoutChoices = choices,
+            layoutsOffByDefault = offByDefault,
             languageModel = ModelSource.File(modelFile.absolutePath),
             profile = profile,
         )

@@ -548,6 +548,15 @@ internal fun ThemePreviewMock(
     feedback: dev.omakey.app.keyboard.KeyboardFeedback? = null,
     /** The user's swipe sensitivity, so a swipe here needs the distance it needs on the keyboard. */
     swipeSensitivity: Float = 1f,
+    /** Every key-changing layout setting, applied as the keyboard does ([dev.omakey.core.layout.LetterDisplay]);
+     * null keeps only [fleksySymbols] and [numberRow] (the theme editor's own preview). */
+    layoutSettings: LayoutSettings? = null,
+    /** Language-and-layout pairs the globe key steps through, for the spacebar label and the
+     * key left of the spacebar. */
+    switchTargets: Int = 1,
+    /** What the spacebar says in "Language" mode. */
+    languageLabel: String = "EN - QWERTY",
+    voiceAvailable: Boolean = false,
 ) {
     val noOpAncestor: () -> androidx.compose.ui.layout.LayoutCoordinates? = remember { { null } }
     var rowsCoordinates by remember { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
@@ -679,7 +688,13 @@ internal fun ThemePreviewMock(
                         }
                 },
         ) {
-        val previewLayout = remember(fleksySymbols, numberRow) {
+        val previewLayout = remember(fleksySymbols, numberRow, layoutSettings, switchTargets, languageLabel, voiceAvailable) {
+            if (layoutSettings != null) {
+                return@remember dev.omakey.core.layout.LetterDisplay.apply(
+                    KeyboardLocale.Default.letterLayout, layoutSettings, switchTargets, languageLabel,
+                    dev.omakey.core.locale.LanguageProfile.WESTERN_DIGITS, voiceAvailable,
+                )
+            }
             KeyboardLocale.Default.letterLayout.let {
                 if (fleksySymbols) {
                     it.withSymbolsPage(dev.omakey.core.layout.Layouts.ClassicSymbols1, dev.omakey.core.layout.Layouts.Symbols1)

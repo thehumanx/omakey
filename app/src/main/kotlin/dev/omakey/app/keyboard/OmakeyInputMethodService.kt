@@ -504,6 +504,9 @@ class OmakeyInputMethodService :
             recordEmojiUse = { emojiRecentsPreferences.recordUse(it) },
         )
         keyboardViewModel = viewModel
+        viewModel.hideKeyboard = { requestHideSelf(0) }
+        viewModel.voiceInputAvailable = { VoiceTyping.find(this) != null }
+        viewModel.startVoiceInput = { VoiceTyping.switchTo(this) }
         viewModel.setDeviceLocked(isDeviceLocked())
 
         val composeView = ComposeView(this).apply {
@@ -595,8 +598,13 @@ class OmakeyInputMethodService :
             // Same test KeyboardRoot uses for accessible mode, where swipes are off.
             gesturesActive = !accessibilityPreferences.forceAccessibleMode.value &&
                 getSystemService(android.view.accessibility.AccessibilityManager::class.java)?.isTouchExplorationEnabled != true,
+            voiceInBar = state?.layoutSettings?.voiceInBar ?: false,
+            voiceAvailable = state?.voiceAvailable ?: false,
         )
-        return InlineAutofillStyle.request(this, theme, stripWidthPx(), buttons)
+        return InlineAutofillStyle.request(
+            this, theme, stripWidthPx(), buttons,
+            gridMode = state?.layoutMode == dev.omakey.core.theme.LayoutMode.GRID,
+        )
     }
 
     /** The chips for the focused field, inflated in the response's order with pinned ones last.
@@ -877,3 +885,4 @@ class OmakeyInputMethodService :
         const val MAX_CLIPBOARD_IMAGE_BYTES = 8L * 1024 * 1024
     }
 }
+

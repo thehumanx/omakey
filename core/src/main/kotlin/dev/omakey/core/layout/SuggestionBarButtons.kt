@@ -8,7 +8,7 @@ package dev.omakey.core.layout
 object SuggestionBarButtons {
 
     /** A button at the right end of the bar. */
-    enum class Trailing { LANGUAGE, EMOJI }
+    enum class Trailing { LANGUAGE, EMOJI, VOICE }
 
     /**
      * The right-end buttons, left to right. The emoji button is there whenever the key left of the
@@ -24,16 +24,28 @@ object SuggestionBarButtons {
         emojiSlotKey: String,
         swipeSpacebarForLanguage: Boolean,
         gesturesActive: Boolean = true,
+        /** The user put the microphone at the bar's right end ([LayoutSettings.voiceInBar])… */
+        voiceInBar: Boolean = false,
+        /** …and there is a voice keyboard for it to hand over to. */
+        voiceAvailable: Boolean = false,
     ): List<Trailing> {
         val languageOnKeyboard = emojiSlotKey == EMOJI_SLOT_LANGUAGE && languageCount >= 2
         val language = languageCount >= 2 && !languageOnKeyboard && !(swipeSpacebarForLanguage && gesturesActive)
         return listOfNotNull(
-            Trailing.EMOJI.takeIf { emojiKeyInBar(emojiSlotKey, languageCount) },
+            Trailing.EMOJI.takeIf { emojiKeyInBar(emojiSlotKey, languageCount, voiceAvailable) },
             Trailing.LANGUAGE.takeIf { language },
+            // Last, so it is the top-right corner.
+            Trailing.VOICE.takeIf { voiceInBar && voiceAvailable },
         )
     }
 
     /** Quick access is always there; add the trailing buttons. */
-    fun count(languageCount: Int, emojiSlotKey: String, swipeSpacebarForLanguage: Boolean, gesturesActive: Boolean = true): Int =
-        1 + trailing(languageCount, emojiSlotKey, swipeSpacebarForLanguage, gesturesActive).size
+    fun count(
+        languageCount: Int,
+        emojiSlotKey: String,
+        swipeSpacebarForLanguage: Boolean,
+        gesturesActive: Boolean = true,
+        voiceInBar: Boolean = false,
+        voiceAvailable: Boolean = false,
+    ): Int = 1 + trailing(languageCount, emojiSlotKey, swipeSpacebarForLanguage, gesturesActive, voiceInBar, voiceAvailable).size
 }

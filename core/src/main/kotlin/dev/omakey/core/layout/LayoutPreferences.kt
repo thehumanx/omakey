@@ -76,6 +76,9 @@ data class LayoutSettings(
     /** What the key right of the spacebar types: one character, or [DEFAULT_SPACEBAR_SIDE_KEY] for
      * the language's own ("." / "।"). See [withSpacebarSideKey]. */
     val spacebarSideKey: String = DEFAULT_SPACEBAR_SIDE_KEY,
+    /** A microphone at the suggestion bar's right end, the top-right corner, when the phone has a
+     * voice keyboard ([SuggestionBarButtons.Trailing.VOICE]). Off by default. */
+    val voiceInBar: Boolean = false,
     /** What the spacebar says, a [SpacebarLabel] mode. */
     val spacebarLabel: String = SpacebarLabel.LANGUAGE,
     /** Compact mode (quick access "Compact" tile): the letter layout's bottom row is hidden and
@@ -147,6 +150,8 @@ class LayoutPreferences(context: Context) {
     fun setFleksySymbols(enabled: Boolean) = update { it.copy(fleksySymbols = enabled) }
     fun setPopupSymbols(input: String) = update { it.copy(popupSymbols = parsePopupSymbols(input)) }
     fun setSpacebarSideKey(value: String) = update { it.copy(spacebarSideKey = sanitizeSpacebarSideKey(value)) }
+
+    fun setVoiceInBar(value: Boolean) = update { it.copy(voiceInBar = value) }
     fun setSpacebarLabel(mode: String) = update { it.copy(spacebarLabel = SpacebarLabel.sanitize(mode)) }
     fun setNumberPad(enabled: Boolean) = update { it.copy(numberPad = enabled) }
     fun setNumberPadFor(kind: NumberPadKind, enabled: Boolean) = update {
@@ -202,6 +207,7 @@ class LayoutPreferences(context: Context) {
             putBoolean(KEY_NUMBER_PAD_PHONE, next.numberPadPhone)
             putBoolean(KEY_NUMBER_PAD_DATETIME, next.numberPadDateTime)
             putString(KEY_SPACEBAR_SIDE_KEY, next.spacebarSideKey)
+            putBoolean(KEY_VOICE_IN_BAR, next.voiceInBar)
             putString(KEY_SPACEBAR_LABEL, next.spacebarLabel)
             putBoolean(KEY_COMPACT_MODE, next.compactMode)
             putBoolean(KEY_SPLIT_ON_WIDE, next.splitOnWide)
@@ -246,6 +252,7 @@ class LayoutPreferences(context: Context) {
         numberPadPhone = prefs.getBoolean(KEY_NUMBER_PAD_PHONE, true),
         numberPadDateTime = prefs.getBoolean(KEY_NUMBER_PAD_DATETIME, true),
         spacebarSideKey = sanitizeSpacebarSideKey(prefs.getString(KEY_SPACEBAR_SIDE_KEY, null)),
+        voiceInBar = prefs.getBoolean(KEY_VOICE_IN_BAR, false),
         spacebarLabel = SpacebarLabel.sanitize(prefs.getString(KEY_SPACEBAR_LABEL, null)),
         compactMode = prefs.getBoolean(KEY_COMPACT_MODE, false),
         splitOnWide = prefs.getBoolean(KEY_SPLIT_ON_WIDE, true),
@@ -267,6 +274,7 @@ class LayoutPreferences(context: Context) {
         const val KEY_NUMBER_PAD_PHONE = "number_pad_phone"
         const val KEY_NUMBER_PAD_DATETIME = "number_pad_datetime"
         const val KEY_SPACEBAR_SIDE_KEY = "spacebar_side_key"
+        const val KEY_VOICE_IN_BAR = "voice_in_bar"
         const val KEY_SPACEBAR_LABEL = "spacebar_label"
         const val KEY_COMPACT_MODE = "compact_mode"
         const val KEY_SPLIT_ON_WIDE = "split_on_wide"

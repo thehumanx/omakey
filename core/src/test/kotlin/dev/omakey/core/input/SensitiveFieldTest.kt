@@ -72,6 +72,15 @@ class SensitiveFieldTest {
     }
 
     @Test
+    fun `a field asking for autocorrect too is learned from`() {
+        // Instagram's message box, read from the phone: NO_SUGGESTIONS and AUTO_CORRECT both set.
+        assertFalse(isSensitiveField(editorInfo(0x2ac001)))
+        val password = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD or
+            InputType.TYPE_TEXT_FLAG_AUTO_CORRECT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        assertTrue(isSensitiveField(editorInfo(password)))
+    }
+
+    @Test
     fun `NO_PERSONALIZED_LEARNING is honoured whatever the input type`() {
         // The platform's explicit "don't remember this", which must win regardless of field type.
         assertTrue(

@@ -1,5 +1,6 @@
 package dev.omakey.core.theme
 
+import androidx.compose.foundation.background
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -68,4 +69,23 @@ fun Modifier.gridCellBorder(
     if (includeLeft) {
         drawLine(color, Offset(half, 0f), Offset(half, size.height), strokePx)
     }
+}
+
+/**
+ * A search box's surface. Normal mode: a rounded pill in [fill], inset by its caller. Grid mode: a
+ * square cell, edge to edge, in [gridFill] with the grid's own border, so it reads as one more cell
+ * of the grid instead of a pill floating across bordered cells (developer report, 2026-12-17).
+ * The caller adds the Normal-mode inset only when [gridMode] is false.
+ */
+fun Modifier.searchBox(
+    gridMode: Boolean,
+    fill: Color,
+    gridFill: Color,
+    borderColor: Color,
+    borderWidth: Dp,
+    includeBottom: Boolean = true,
+): Modifier = if (gridMode) {
+    this.background(gridFill).gridCellBorder(borderColor, borderWidth, includeBottom = includeBottom)
+} else {
+    this.background(fill, androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
 }

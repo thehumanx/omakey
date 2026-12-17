@@ -1,5 +1,9 @@
 package dev.omakey.app.keyboard.ui
 
+import dev.omakey.core.theme.searchBox
+import dev.omakey.core.theme.gridCellBorder
+import dev.omakey.core.theme.toDp
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -77,8 +81,16 @@ internal fun EmojiSearchBar(
                     feedback.play(dev.omakey.core.feedback.FeedbackEvent.PANEL_CLOSE)
                     viewModel.closeEmojiSearch(backToPanel = false)
                 }
-                .padding(vertical = 4.dp, horizontal = 2.dp)
-                .background(if (backPressed) pressedFill else Color.Transparent, RoundedCornerShape(8.dp)),
+                .let { m ->
+                    // Grid mode: a bordered cell of its own, like the keys under it.
+                    if (isGridMode) {
+                        m.background(if (backPressed) pressedFill else theme.keyboardBackground.toComposeColor())
+                            .gridCellBorder(theme.gridBorderColor.toComposeColor(), theme.gridBorderWidth.toDp(), includeBottom = false)
+                    } else {
+                        m.padding(vertical = 4.dp, horizontal = 2.dp)
+                            .background(if (backPressed) pressedFill else Color.Transparent, RoundedCornerShape(8.dp))
+                    }
+                },
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -95,8 +107,15 @@ internal fun EmojiSearchBar(
         Row(
             Modifier
                 .widthIn(min = 96.dp, max = 160.dp)
-                .padding(vertical = 6.dp)
-                .background(textColor.copy(alpha = 0.10f), RoundedCornerShape(16.dp))
+                .let { m -> if (isGridMode) m.fillMaxHeight() else m.padding(vertical = 6.dp) }
+                .searchBox(
+                    gridMode = isGridMode,
+                    fill = textColor.copy(alpha = 0.10f),
+                    gridFill = theme.keyboardBackground.toComposeColor(),
+                    borderColor = theme.gridBorderColor.toComposeColor(),
+                    borderWidth = theme.gridBorderWidth.toDp(),
+                    includeBottom = false,
+                )
                 .padding(horizontal = 10.dp)
                 .fillMaxHeight(),
             verticalAlignment = Alignment.CenterVertically,

@@ -40,7 +40,7 @@ internal object InlineAutofillStyle {
      * button. Within that cap a chip still sizes to its own text, and the manager's chip layout
      * cuts a long account name short with "…".
      */
-    fun request(context: Context, theme: OmakeyTheme, stripWidth: Int, buttons: Int): InlineSuggestionsRequest {
+    fun request(context: Context, theme: OmakeyTheme, stripWidth: Int, buttons: Int, gridMode: Boolean = false): InlineSuggestionsRequest {
         val height = px(context, INLINE_CHIP_HEIGHT_DP)
         val maxWidth = InlineAutofill.maxChipWidth(
             stripWidth = stripWidth,
@@ -51,7 +51,7 @@ internal object InlineAutofillStyle {
             minWidth = height,
         )
         val spec = InlinePresentationSpec.Builder(Size(height, height), Size(maxWidth, height))
-            .setStyle(styles(context, theme))
+            .setStyle(styles(context, theme, gridMode))
             .build()
         return InlineSuggestionsRequest.Builder(listOf(spec))
             .setMaxSuggestionCount(InlineSuggestionsRequest.SUGGESTION_COUNT_UNLIMITED)
@@ -65,7 +65,7 @@ internal object InlineAutofillStyle {
     // Lint false positive: setBackground/setPadding/setLayoutMargin are public, documented methods
     // of the androidx.autofill style builders, inherited from a restricted base class.
     @android.annotation.SuppressLint("RestrictedApi")
-    private fun styles(context: Context, theme: OmakeyTheme): Bundle {
+    private fun styles(context: Context, theme: OmakeyTheme, gridMode: Boolean): Bundle {
         // Android draws the chips in a surface of its own, so a crafted theme's see-through key
         // colour would have nothing behind it: those get the theme's solid floating surface.
         val chip = if (theme.crafted != null) theme.floatSurface else theme.keyBackground
@@ -74,7 +74,18 @@ internal object InlineAutofillStyle {
         // Subtitles (the site, a masked password) quieter than the account name, as omakey's own
         // secondary text is.
         val subtitle = (label and 0x00FFFFFF) or (0x99 shl 24)
-        fun background() = Icon.createWithResource(context, R.drawable.inline_chip_background).setTint(fill)
+        // Corners as the theme's keys have them (KeyCell): square cells in Grid mode, a crafted
+        // theme's own key shape, and the keyboard's one 10 dp radius otherwise.
+        val shape = when {
+            gridMode -> R.drawable.inline_chip_background
+            theme.crafted == null -> R.drawable.inline_chip_background_rounded
+            else -> when (theme.keyShape) {
+                dev.omakey.core.theme.KeyShape.PILL -> R.drawable.inline_chip_background_pill
+                dev.omakey.core.theme.KeyShape.SQUARE -> R.drawable.inline_chip_background_square
+                dev.omakey.core.theme.KeyShape.ROUNDED -> R.drawable.inline_chip_background_rounded
+            }
+        }
+        fun background() = Icon.createWithResource(context, shape).setTint(fill)
         val side = px(context, 12)
         val style = InlineSuggestionUi.newStyleBuilder()
             .setChipStyle(ViewStyle.Builder().setBackground(background()).setPadding(side, 0, side, 0).build())

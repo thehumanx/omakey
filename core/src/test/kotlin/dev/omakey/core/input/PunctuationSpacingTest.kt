@@ -58,4 +58,30 @@ class PunctuationSpacingTest {
         assertFalse(PunctuationSpacing.replacesSpace("2", "Wow! "))
         assertFalse(PunctuationSpacing.replacesSpace("2", "8! "))
     }
+
+    @Test
+    fun `a mark after a word's space takes its place`() {
+        for (mark in listOf(",", ".", "!", "?", ";", ":", "…")) {
+            assertTrue(mark, PunctuationSpacing.movesWordSpace(mark, "this is a test ", "pl"))
+        }
+        assertTrue(PunctuationSpacing.movesWordSpace(",", "room 12 ", "en"))
+    }
+
+    @Test
+    fun `only a space right after a word moves`() {
+        assertFalse(PunctuationSpacing.movesWordSpace(",", "test", "en")) // no space
+        assertFalse(PunctuationSpacing.movesWordSpace(",", "test  ", "en")) // a second space
+        assertFalse(PunctuationSpacing.movesWordSpace(",", "test. ", "en")) // after punctuation
+        assertFalse(PunctuationSpacing.movesWordSpace(",", " ", "en"))
+        assertFalse(PunctuationSpacing.movesWordSpace("a", "test ", "en")) // not a mark
+        assertFalse(PunctuationSpacing.movesWordSpace("(", "test ", "en")) // opens, doesn't close
+        assertFalse(PunctuationSpacing.movesWordSpace(",,", "test ", "en"))
+    }
+
+    @Test
+    fun `French keeps its space before high punctuation`() {
+        for (mark in listOf("!", "?", ":", ";")) assertFalse(mark, PunctuationSpacing.movesWordSpace(mark, "quoi ", "fr"))
+        assertTrue(PunctuationSpacing.movesWordSpace(",", "quoi ", "fr"))
+        assertTrue(PunctuationSpacing.movesWordSpace(".", "quoi ", "fr"))
+    }
 }

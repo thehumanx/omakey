@@ -8,8 +8,8 @@ class SpacebarLabelTest {
     private val language = "EN - Colemak"
 
     @Test
-    fun `language shows only when there is something to switch to`() {
-        assertNull(SpacebarLabel.text(SpacebarLabel.LANGUAGE, switchTargets = 1, languageLabel = language))
+    fun `language shows only when there is something to switch to, omakey otherwise`() {
+        assertEquals("omakey", SpacebarLabel.text(SpacebarLabel.LANGUAGE, switchTargets = 1, languageLabel = language))
         // Two languages, or one language with two layouts on: both count.
         assertEquals(language, SpacebarLabel.text(SpacebarLabel.LANGUAGE, switchTargets = 2, languageLabel = language))
     }

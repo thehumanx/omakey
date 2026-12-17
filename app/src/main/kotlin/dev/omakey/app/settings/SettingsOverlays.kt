@@ -112,6 +112,10 @@ internal fun KeyboardSizePositionOverlay(
     layoutMode: dev.omakey.core.theme.LayoutMode,
     fontId: String,
     onClose: () -> Unit,
+    /** See ThemePreviewMock: for the spacebar label and the key left of the spacebar. */
+    switchTargets: Int = 1,
+    languageLabel: String = "EN",
+    voiceAvailable: Boolean = false,
 ) {
     BackHandler(onBack = onClose)
     val settings by layoutPreferences.settings.collectAsState()
@@ -124,7 +128,10 @@ internal fun KeyboardSizePositionOverlay(
     // Row height comes from the full layout, as on the keyboard; with compact on, the preview
     // draws the rows the keyboard draws (one fewer), so it shows the real height.
     val letterLayout = KeyboardLocale.Default.letterLayout
-    val shownLayout = dev.omakey.core.layout.NumberRow.apply(letterLayout, settings.numberRow, dev.omakey.core.locale.LanguageProfile.WESTERN_DIGITS)
+    // The keys as the keyboard shows them (LetterDisplay), not only the number row.
+    val shownLayout = dev.omakey.core.layout.LetterDisplay.apply(
+        letterLayout, settings, switchTargets, languageLabel, dev.omakey.core.locale.LanguageProfile.WESTERN_DIGITS, voiceAvailable,
+    )
     val rows = dev.omakey.core.layout.CompactMode.rows(shownLayout, settings.compactMode)
     val rowHeightDp = (heightDp.roundToInt() / letterLayout.rows.size)
     val keyboardTotalHeightDp = rowHeightDp * rows.size
@@ -373,6 +380,9 @@ internal fun ClipboardHistoryOverlay(
     val scope = rememberCoroutineScope()
     var entries by remember { mutableStateOf<List<ClipboardEntity>>(emptyList()) }
     var showClearAllConfirm by remember { mutableStateOf(false) }
+    // Anywhere in the text, any case: a clip is remembered by something in the middle of it (an
+    // address, a code) as often as by how it starts.
+    var query by remember { mutableStateOf("") }
 
     suspend fun reload() {
         clipboardHistory.trim()
@@ -381,20 +391,36 @@ internal fun ClipboardHistoryOverlay(
     LaunchedEffect(Unit) { reload() }
 
     val c = Omakey.colors
+    val shown = dev.omakey.core.clipboard.ClipSearch.filter(entries, query) { entry ->
+        if (entry.contentType == ClipboardEntity.TYPE_IMAGE) "Image" else entry.content
+    }
     OverlayPage(title = "Clipboard history", onBack = onClose) {
+        if (entries.isNotEmpty()) {
+            item {
+                OmakeyField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = "Search what you copied",
+                    leading = { androidx.compose.material3.Icon(OmakeyIcons.Search, null, tint = c.muted, modifier = Modifier.size(20.dp)) },
+                )
+            }
+        }
         if (entries.isEmpty()) {
             item { EmptyState(OmakeyIcons.Clipboard, "What you copy shows up here, so you can paste it again.") }
+        } else if (shown.isEmpty()) {
+            item { EmptyState(OmakeyIcons.Search, "Nothing you copied matches \"${query.trim()}\".") }
         } else {
             item {
                 Row(Modifier.fillMaxWidth().padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        if (entries.size == 1) "1 item" else "${entries.size} items",
+                        if (shown.size == 1) "1 item" else "${shown.size} items",
                         style = Omakey.type.label, color = c.muted, modifier = Modifier.weight(1f),
                     )
-                    OmakeyButton("Clear all", { showClearAllConfirm = true }, kind = ButtonKind.Destructive, height = 40.dp)
+                    // Only on the unfiltered list: with a search, "clear all" would be ambiguous.
+                    if (query.isBlank()) OmakeyButton("Clear all", { showClearAllConfirm = true }, kind = ButtonKind.Destructive, height = 40.dp)
                 }
             }
-            items(entries, key = { it.id }) { entry ->
+            items(shown, key = { it.id }) { entry ->
                 Row(
                     Modifier
                         .fillMaxWidth()
@@ -402,10 +428,6 @@ internal fun ClipboardHistoryOverlay(
                         .padding(start = 16.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (entry.pinned) {
-                        androidx.compose.material3.Icon(OmakeyIcons.Pin, contentDescription = "Pinned", tint = c.muted, modifier = Modifier.size(18.dp))
-                        androidx.compose.foundation.layout.Spacer(Modifier.width(10.dp))
-                    }
                     Text(
                         // An image row stores a placeholder string, not the pixels.
                         text = if (entry.contentType == ClipboardEntity.TYPE_IMAGE) "Image" else entry.content,
@@ -415,14 +437,14 @@ internal fun ClipboardHistoryOverlay(
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
-                    if (entry.pinned) {
-                        IconAction(OmakeyIcons.Pin, "Unpin", {
-                            scope.launch {
-                                clipboardDao.setPinned(entry.id, false)
-                                reload()
-                            }
-                        }, tint = c.ink)
-                    }
+                    // Every row can be pinned here, as in the keyboard's clipboard panel: a pinned
+                    // item is kept however old it gets. Full ink when pinned, muted when not.
+                    IconAction(OmakeyIcons.Pin, if (entry.pinned) "Unpin" else "Pin", {
+                        scope.launch {
+                            clipboardDao.setPinned(entry.id, !entry.pinned)
+                            reload()
+                        }
+                    }, tint = if (entry.pinned) c.ink else c.muted)
                     IconAction(OmakeyIcons.Trash, "Remove", {
                         scope.launch {
                             clipboardHistory.delete(entry.id)

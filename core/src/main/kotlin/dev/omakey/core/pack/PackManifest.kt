@@ -27,6 +27,11 @@ data class PackManifest(
     /** Letter layouts the user can choose between (AZERTY or QWERTY for French), first the
      * default; empty when there's only [letterLayout]. */
     val letterLayoutChoices: List<String> = emptyList(),
+    /** Ids among [letterLayoutChoices] that stay off until the user turns them on, so a pack
+     * update that adds a layout doesn't put it on everyone's globe key (German's "QWERTZ
+     * (letters)"). Additive, so no [FORMAT] bump; an older app ignores it and shows the layout
+     * on, which is why a pack using it also raises [minAppVersionCode]. */
+    val layoutsOffByDefault: List<String> = emptyList(),
     /** Paths inside the pack of every layout JSON, the letter layout included. */
     val layouts: List<String>,
     val model: String = "lm.bin",

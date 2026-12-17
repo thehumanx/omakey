@@ -295,4 +295,39 @@ class AutocorrectIndexTest {
         repeat(PersonalLanguageModel.IMPLICIT_TRUST_THRESHOLD.toInt()) { personal.record("keyboard", explicit = false) }
         assertFalse(learning.isUserAdded("keyboard"))
     }
+
+    @Test
+    fun `a two-letter typo is offered fixes, never changed into one`() {
+        // Developer report: "wt are", delete "are", swipe down gave "the" — "wt" had nothing to
+        // swipe to, so the swipe typed a next-word guess.
+        val fixes = index.alternatives("wt", 6)
+        assertTrue(fixes.toString(), fixes.any { it == "we" || it == "it" || it == "at" })
+        assertEquals(null, index.correct("wt"))
+    }
+
+    @Test
+    fun `a two-letter word that is a word gets no fixes`() {
+        assertTrue(index.alternatives("to", 6).none { it == "go" || it == "do" })
+    }
+
+    @Test
+    fun `a lone o or j becomes i, a chat letter stays`() {
+        // Reddit report, 2026-12-17: "o", "u" or "j" for "I" was never corrected.
+        assertEquals("i", index.correct("o"))
+        assertEquals("i", index.correct("j"))
+        assertEquals(null, index.correct("u"))
+        assertEquals(null, index.correct("k"))
+        // Typed with shift, it's meant: "type O".
+        assertEquals(null, index.correct("O"))
+        // Still offered, to swipe to.
+        assertTrue("i" in index.alternatives("u", 6))
+    }
+
+    @Test
+    fun `an unknown two-letter word gets a clear fix, a real one is left alone`() {
+        assertEquals("is", index.correct("js"))
+        assertEquals("it", index.correct("jt"))
+        assertEquals(null, index.correct("ot"))
+        assertEquals(null, index.correct("JS"))
+    }
 }

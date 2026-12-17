@@ -75,6 +75,10 @@ class LanguageProfile(
     val confusableLetters: List<String> = emptyList(),
     /** Letters commonly left out altogether (Russian ь, ъ), cheap for autocorrect to restore. */
     val omittableLetters: Set<Char> = emptySet(),
+    /** Lone lowercase letters that are no word of the language, each autocorrected to the
+     * one-letter word whose key it sits next to: English "o" and "j" → "i" (then "I"). Only letters
+     * nobody types alone on purpose: "u" and "k" are words in chat and stay out. */
+    val strayLetters: Map<String, String> = emptyMap(),
 ) {
     /** This profile with other spelling-confusion tables; everything else unchanged. */
     fun withOrthography(confusable: List<String>, omittable: Set<Char>): LanguageProfile = LanguageProfile(
@@ -95,6 +99,7 @@ class LanguageProfile(
         keepAsTyped = keepAsTyped,
         confusableLetters = confusable,
         omittableLetters = omittable,
+        strayLetters = strayLetters,
     )
 
     init {
@@ -152,6 +157,7 @@ class LanguageProfile(
             emojiFor = WordEmojiSuggestions::suggest,
             alwaysCapitalized = mapOf("i" to "I"),
             keepAsTyped = EnglishShorthand.words,
+            strayLetters = mapOf("o" to "i", "j" to "i"),
         )
     }
 }

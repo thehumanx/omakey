@@ -1,5 +1,6 @@
 package dev.omakey.app.keyboard.ui
 
+import dev.omakey.app.keyboard.showsCandidatesOnKeys
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,6 +31,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.draw.drawWithContent
@@ -197,6 +200,10 @@ internal fun KeyGrid(
     val peekBounds = remember { mutableStateOf<Map<Int, Pair<KeyDefinition, Rect>>>(emptyMap()) }
     if (accentDragState != null) lastAccentDragState = accentDragState
     val symbolModeAlpha = remember { androidx.compose.animation.core.Animatable(0f) }
+    // The bar's number page swaps its digits for symbols while the peek shows (its first row is
+    // the digits already), as it does on the real ?123 page.
+    val peekShowing = accentDragState?.peekPage != null
+    androidx.compose.runtime.LaunchedEffect(peekShowing) { viewModel.onSymbolPeekChanged(peekShowing) }
     androidx.compose.runtime.LaunchedEffect(accentDragState != null) {
         symbolModeAlpha.animateTo(
             if (accentDragState != null) 1f else 0f,
@@ -246,7 +253,7 @@ internal fun KeyGrid(
                     // sensitivity/showKeyPopup are keys here (not just captured) so a change made
                     // in Settings while the keyboard is open takes effect on the very next gesture,
                     // not only after the layout itself changes.
-                    base.pointerInput(uiState.layout.id, touchSlopPx, gestureSettings.swipeSensitivity, gestureSettings.showKeyPopup, gestureSettings.longPressDelayMs, gestureSettings.backspaceRepeatMs, layoutSettings.secondarySymbolsShown, layoutSettings.popupSymbols, swipeRightSpace, effectiveRows.size, uiState.baseRowCount) {
+                    base.pointerInput(uiState.layout.id, gestureSettings.twoThumbAction, gestureSettings.twoThumbDistance, gestureSettings.twoThumbDownHides, touchSlopPx, gestureSettings.swipeSensitivity, gestureSettings.showKeyPopup, gestureSettings.longPressDelayMs, gestureSettings.backspaceRepeatMs, layoutSettings.secondarySymbolsShown, layoutSettings.popupSymbols, swipeRightSpace, effectiveRows.size, uiState.baseRowCount) {
                         val thresholds = GestureThresholds(
                             // Was previously hardcoded to 12f — smaller than the system's real
                             // touch slop, which meant ordinary finger movement during normal
@@ -447,11 +454,67 @@ internal fun KeyGrid(
                                 }
                             }
 
+                            // Two thumbs on opposite corner keys (TwoThumbSwipe): set once the
+                            // second lands, and from then on this touch is only that swipe.
+                            var twoThumb: TwoThumbTrack? = null
+
                             var settled = false
                             while (!settled) {
                                 val event = awaitPointerEvent()
 
                                 val now = System.currentTimeMillis()
+
+                                val track = twoThumb
+                                if (track != null) {
+                                    for (c in event.changes) {
+                                        if (c.id == down.id && c.pressed) track.yA = c.position.y
+                                        if (c.id == track.otherId && c.pressed) track.yB = c.position.y
+                                    }
+                                    val up = track.start == dev.omakey.core.gesture.TwoThumbSwipe.Start.BOTTOM_CORNERS
+                                    val sign = if (up) -1f else 1f
+                                    if (!track.fired && dev.omakey.core.gesture.TwoThumbSwipe.reached(
+                                            (track.yA - track.startA) * sign, (track.yB - track.startB) * sign,
+                                            size.height.toFloat(), gestureSettings.twoThumbDistance,
+                                        )
+                                    ) {
+                                        track.fired = true
+                                        if (viewModel.onTwoThumbSwipe(up)) feedback.play(FeedbackEvent.PAGE_SWIPE)
+                                    }
+                                    // Done when both thumbs are off the glass.
+                                    if (event.changes.none { (it.id == down.id || it.id == track.otherId) && it.pressed }) settled = true
+                                    continue
+                                }
+                                if (!cursorDragActive && accentDragState == null && machine.isPendingTap() &&
+                                    dev.omakey.core.gesture.TwoThumbSwipe.Action.of(gestureSettings.twoThumbAction) != dev.omakey.core.gesture.TwoThumbSwipe.Action.OFF
+                                ) {
+                                    val other = event.changes.firstOrNull { it.id != down.id && it.changedToDownIgnoreConsumed() }
+                                    val primary = event.changes.firstOrNull { it.id == down.id }
+                                    if (other != null && primary?.pressed == true) {
+                                        val start = dev.omakey.core.gesture.TwoThumbSwipe.start(
+                                            first = hitTester.keyCodeAt(down.position.x, down.position.y),
+                                            second = hitTester.keyCodeAt(other.position.x, other.position.y),
+                                            topRow = effectiveRows.first().keys.map { it.code },
+                                            bottomRow = effectiveRows.last().keys.map { it.code },
+                                            topAllowed = viewModel.twoThumbDownAvailable(),
+                                        )
+                                        if (start != null) {
+                                            // Neither corner key types, and holding Enter can't
+                                            // open emoji part-way through.
+                                            longPressJob.cancel()
+                                            machine.cancel()
+                                            onPressedKeyChange(null)
+                                            tapPreview.hide()
+                                            touchPlan.suppressRelease(down.id.value)
+                                            twoThumb = TwoThumbTrack(
+                                                start = start,
+                                                otherId = other.id,
+                                                startA = primary.position.y,
+                                                startB = other.position.y,
+                                            )
+                                            continue
+                                        }
+                                    }
+                                }
 
                                 // Multi-touch key rollover: this loop only tracks `down.id`, the
                                 // pointer that started this gesture. Fast typists' fingers overlap
@@ -557,7 +620,24 @@ internal fun KeyGrid(
                                         // the hint when hints are shown on keys. In a peek, the
                                         // symbol under the finger (nothing over ABC and the like).
                                         if (dragState.peekPage != null) {
-                                            dragState.peekText?.let { viewModel.onAccentSelected(it) }
+                                            // Before the finger moves: the held letter's own symbol.
+                                            // After: whatever key is under it, special keys included.
+                                            val lift = if (dragState.peekEntry == null) {
+                                                dragState.peekText?.let { dev.omakey.core.layout.SymbolPeek.Lift.Type(it) }
+                                                    ?: dev.omakey.core.layout.SymbolPeek.Lift.Cancel
+                                            } else {
+                                                dev.omakey.core.layout.SymbolPeek.liftOn(peekBounds.value[dragState.peekEntry]?.first)
+                                            }
+                                            when (lift) {
+                                                is dev.omakey.core.layout.SymbolPeek.Lift.Type -> viewModel.onAccentSelected(lift.text)
+                                                is dev.omakey.core.layout.SymbolPeek.Lift.Tap -> handleGestureEvent(
+                                                    GestureEvent.KeyTap(lift.code, change.position.x, change.position.y),
+                                                    viewModel, keyLookupByCode, swipeRightSpace,
+                                                    onPreviewKey, onOpenSettings, feedback,
+                                                    onSwipeDeleteTriggered = onSwipeDeleteTriggeredStable,
+                                                )
+                                                dev.omakey.core.layout.SymbolPeek.Lift.Cancel -> Unit
+                                            }
                                         } else {
                                             dragState.options.getOrNull(dragState.highlightedIndex)
                                                 ?.let { viewModel.onAccentSelected(it) }
@@ -679,7 +759,10 @@ internal fun KeyGrid(
                                             // asking it for its text throws (the crash sliding
                                             // over ABC or backspace).
                                             val text = if (key.keyType == dev.omakey.core.layout.KeyType.CHARACTER) key.committedText else null
-                                            if (text != null && text != dragState.peekText) feedback.play(FeedbackEvent.VARIANT_PICK)
+                                            // A tick for every key that acts on lift: spacebar,
+                                            // enter and the like do now (SymbolPeek); ABC doesn't.
+                                            val acts = dev.omakey.core.layout.SymbolPeek.liftOn(key) != dev.omakey.core.layout.SymbolPeek.Lift.Cancel
+                                            if (acts && (text == null || text != dragState.peekText)) feedback.play(FeedbackEvent.VARIANT_PICK)
                                             accentDragState = dragState.copy(peekEntry = hit.key, peekText = text)
                                         }
                                     } else {
@@ -755,6 +838,7 @@ internal fun KeyGrid(
             },
     ) {
         val isGridMode = dev.omakey.core.theme.LocalKeyboardLayoutMode.current == dev.omakey.core.theme.LayoutMode.GRID
+        val candidatesOnKeys = uiState.showsCandidatesOnKeys(accessibleMode)
         Column(
             Modifier
                 .fillMaxWidth()
@@ -815,6 +899,7 @@ internal fun KeyGrid(
                     liftPressedKey = layoutSettings.tapPreviewStyle == dev.omakey.core.layout.TapPreviewStyle.LIFT,
                     alwaysShowUppercaseLetters = layoutSettings.alwaysShowUppercaseLetters,
                     showSecondarySymbols = layoutSettings.secondarySymbolsShown,
+                    candidatesShowing = rowIndex == 0 && candidatesOnKeys,
                 )
             }
         }
@@ -1152,6 +1237,7 @@ private fun keyIcon(key: KeyDefinition, capsLockOn: Boolean, enterAction: Int): 
     SpecialKeyCode.BACKSPACE -> PhosphorBackspace
     SpecialKeyCode.ENTER -> enterIcon(enterAction)
     SpecialKeyCode.SETTINGS -> PhosphorGear
+    SpecialKeyCode.VOICE -> dev.omakey.core.icons.OmakeyIcons.Mic
     SpecialKeyCode.LANGUAGE -> PhosphorGlobe
     // An icon, not the 😊 glyph the layouts carry as a label: a colour emoji ignores the theme's
     // text colour, so it was the one control key that didn't match the others.
@@ -1190,6 +1276,7 @@ private fun describeKey(key: KeyDefinition, enterAction: Int = android.view.inpu
     SpecialKeyCode.LETTERS -> "Letters"
     SpecialKeyCode.EXTENSIONS -> "Emoji and extensions"
     SpecialKeyCode.SETTINGS -> "Settings"
+    SpecialKeyCode.VOICE -> "Voice typing"
     SpecialKeyCode.LANGUAGE -> "Switch language"
     // The spacebar carries the language name while several are enabled; say both.
     // The number pad's small space key is drawn as "␣", which is no name to read out.
@@ -1265,6 +1352,10 @@ private fun handleGestureEvent(
                 key?.code == SpecialKeyCode.LANGUAGE -> {
                     feedback.play(FeedbackEvent.PANEL_OPEN)
                     viewModel.openLanguagePicker()
+                }
+                // Held Enter opens emoji (or is a plain Enter where emoji don't belong).
+                key?.code == SpecialKeyCode.ENTER -> {
+                    if (viewModel.onEnterLongPress()) feedback.play(FeedbackEvent.PANEL_OPEN) else onPreviewKey(event.keyCode)
                 }
                 // A key with popupChars is intercepted earlier, in KeyGrid's own long-press-timer
                 // handling, which enters accent-drag mode directly instead of ever emitting this
@@ -1346,6 +1437,8 @@ internal fun KeyRowView(
     /** How far the keyboard's real edges are beyond this row's (side margins, "Add padding"):
      * the home-row stripe runs out to them, so padding moves the keys, not the stripe's ends. */
     stripeBleed: androidx.compose.ui.unit.Dp = 0.dp,
+    /** Candidates are showing over this row now: secondary symbols hide, as they share the space. */
+    candidatesShowing: Boolean = false,
 ) {
     // Where the keys are across the row: one span, or two on a split keyboard. The stripe and the
     // shimmer below are drawn per span, so they stop at the split's gap instead of bridging it.
@@ -1486,7 +1579,7 @@ internal fun KeyRowView(
                     alwaysShowUppercaseLetters = alwaysShowUppercaseLetters,
                     gridCellBottomBorder = gridCellBottomBorder,
                     rowHeightDp = rowHeightDp,
-                    showSecondarySymbols = showSecondarySymbols,
+                    showSecondarySymbols = showSecondarySymbols && !candidatesShowing,
                     liftWhenPressed = liftPressedKey && key.keyType == dev.omakey.core.layout.KeyType.CHARACTER,
                     modifier = Modifier.weight(key.widthWeight),
                 )
@@ -1753,3 +1846,105 @@ private fun Modifier.craftedKeyFace(
  * keyboard and by Settings' previews. A local rather than a parameter: it reaches every key label
  * without threading through each row and grid call. */
 internal val LocalKeyTextScale = androidx.compose.runtime.staticCompositionLocalOf { 1f }
+
+
+/**
+ * The candidates for the word in focus, in small text over the top of the first letter row:
+ * the active one (what space types, or where a swipe moved to) in the middle, the previous and
+ * next either side. All of them sit on one track a third of the width apart, and a swipe slides
+ * the track so the next one glides into the middle. See [dev.omakey.core.predict.CandidatePlacement].
+ *
+ * The text grows with the phone's text size only up to [CANDIDATE_MAX_FONT_SCALE]: the point is
+ * that a large text size no longer cuts the words, and a third of the keyboard fits a long word
+ * at this size. One that still doesn't fit loses letters from its middle, keeping its ending.
+ */
+@Composable
+internal fun CandidateLine(
+    candidates: List<String>,
+    activeIndex: Int,
+    /** The active candidate fixes a word (it is quoted, as in the bar). */
+    quoteActive: Boolean,
+    /** A fill behind the whole line (Grid mode's border colour), or none. */
+    band: dev.omakey.core.theme.ColorSpec? = null,
+    surface: dev.omakey.core.theme.ColorSpec,
+    theme: OmakeyTheme,
+    fontFamily: androidx.compose.ui.text.font.FontFamily?,
+    modifier: Modifier,
+) {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val fontSize = (CANDIDATE_TEXT_SP * minOf(density.fontScale, CANDIDATE_MAX_FONT_SCALE) / density.fontScale).sp
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    androidx.compose.foundation.layout.BoxWithConstraints(
+        modifier
+            .height(CANDIDATE_LINE_HEIGHT_DP.dp)
+            .let { m -> if (band != null) m.background(band.toComposeColor()) else m }
+            .clipToBounds(),
+    ) {
+        val slot = maxWidth / 3
+        // The track's left edge, so that candidate [activeIndex] lands in the middle third.
+        val trackOffset by androidx.compose.animation.core.animateDpAsState(
+            targetValue = slot * (1 - activeIndex),
+            animationSpec = androidx.compose.animation.core.tween(CANDIDATE_SLIDE_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+            label = "candidate-track",
+        )
+        val slotPx = with(density) { slot.toPx() } - with(density) { CANDIDATE_SLOT_PADDING_DP.dp.toPx() }
+        Row(
+            Modifier
+                .offset(x = trackOffset)
+                .wrapContentWidth(align = Alignment.Start, unbounded = true)
+                .fillMaxHeight(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            candidates.forEachIndexed { index, word ->
+                val isActive = index == activeIndex
+                val weight = if (isActive) androidx.compose.ui.text.font.FontWeight.SemiBold else androidx.compose.ui.text.font.FontWeight.Normal
+                val style = androidx.compose.ui.text.TextStyle(fontFamily = fontFamily, fontSize = fontSize, fontWeight = weight)
+                val label = if (isActive && quoteActive) "“$word”" else word
+                val shown = remember(label, fontSize, slotPx, weight) {
+                    dev.omakey.core.layout.WholeWordFit.cutMiddle(label) { measurer.measure(it, style, maxLines = 1).size.width <= slotPx }
+                }
+                // The colours animate with the slide, so the bold moves with the word.
+                val color by androidx.compose.animation.animateColorAsState(
+                    (if (isActive) theme.labelOn(surface) else theme.fadedLabelOn(surface, SUGGESTION_FADED_ALPHA)).toComposeColor(),
+                    androidx.compose.animation.core.tween(CANDIDATE_SLIDE_MS),
+                    label = "candidate-color",
+                )
+                Text(
+                    text = shown,
+                    style = style,
+                    color = color,
+                    maxLines = 1,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier.width(slot),
+                )
+            }
+        }
+    }
+}
+
+/** Candidate text size before the phone's text size, which it follows only up to [CANDIDATE_MAX_FONT_SCALE]. */
+private const val CANDIDATE_TEXT_SP = 12f
+private const val CANDIDATE_MAX_FONT_SCALE = 1.25f
+
+/** The band the candidates sit in, centred on the seam between the bar and the first row. */
+internal const val CANDIDATE_LINE_HEIGHT_DP = 18
+
+/** Room either side of a candidate within its third. */
+private const val CANDIDATE_SLOT_PADDING_DP = 8
+
+/** How long a swipe's slide takes. */
+private const val CANDIDATE_SLIDE_MS = 200
+
+/** The two thumbs of a [dev.omakey.core.gesture.TwoThumbSwipe] in progress, in the key grid's
+ * pixels: where each started, where each is now, and whether the swipe has already fired. */
+private class TwoThumbTrack(
+    val start: dev.omakey.core.gesture.TwoThumbSwipe.Start,
+    val otherId: androidx.compose.ui.input.pointer.PointerId,
+    val startA: Float,
+    val startB: Float,
+) {
+    var yA = startA
+    var yB = startB
+    var fired = false
+}
+
