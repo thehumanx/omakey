@@ -48,6 +48,27 @@ object PunctuationSpacing {
         return mark in NUMERIC && textBefore[textBefore.length - 3].isDigit()
     }
 
+    /** In French these take a space before them ("Quoi ?"), so a word's space stays put. */
+    private val FRENCH_SPACED_BEFORE: Set<Char> = setOf('!', '?', ':', ';')
+
+    /**
+     * Whether [next], typed right after the space that ended a word, takes that space's place: the
+     * mark goes against the word and the space after it ("test ," → "test, "), the way Fleksy and
+     * Gboard do it. That space is usually the one the spacebar or autocorrect added, or a picked
+     * suggestion's, not one the user meant to keep (issue #29).
+     *
+     * [textBefore] ends with the space; the character before it has to be a letter or digit, so a
+     * space after punctuation, or a second space, is left alone. [language] is the ISO 639 code:
+     * French keeps its space before ! ? : ; (the space is then the right one).
+     */
+    fun movesWordSpace(next: String, textBefore: String, language: String): Boolean {
+        val char = next.singleOrNull() ?: return false
+        if (char !in SPACED) return false
+        if (language == "fr" && char in FRENCH_SPACED_BEFORE) return false
+        if (textBefore.length < 2 || !textBefore.endsWith(' ')) return false
+        return textBefore[textBefore.length - 2].isLetterOrDigit()
+    }
+
     /** Whether [next] keeps the space it replaced after it: punctuation and closers end the same
      * sentence or clause the mark did ("?!", "word.)"); a digit continues a number. */
     fun respacesAfter(next: String): Boolean = next.singleOrNull()?.let { it in SPACED || it in CLOSERS } == true

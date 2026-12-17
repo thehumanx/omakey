@@ -12,11 +12,6 @@ import dev.omakey.core.theme.FontChoices
  * the Text composable would use by default." */
 @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
 object FontCatalog {
-    // Poppins ships as discrete static-weight files, not a variable font — the Medium *file*'s
-    // glyphs are physically drawn at 500 regardless of what FontWeight tag is attached, so
-    // dialing the weight down requires the actual Medium file, not just a different tag.
-    private val PoppinsMedium = FontFamily(Font(R.font.poppins_medium, FontWeight.Medium))
-
     // Figtree is a true variable font (wght axis), but passing FontWeight alone to Font(resId,
     // weight) only tags the FontFamily for style matching — it does NOT reliably drive the
     // font's own wght axis on every API level, which is why it kept rendering at the file's
@@ -30,34 +25,37 @@ object FontCatalog {
         ),
     )
 
-    // Solway ships as static weight files, same as Poppins — Medium is the weight that holds up
+    // Solway ships as static weight files — Medium is the weight that holds up
     // at keycap size without the slab serifs closing up.
     private val SolwayMedium = FontFamily(Font(R.font.solway_medium, FontWeight.Medium))
 
-    // Aleo is a variable font, so it needs the same explicit wght-axis pin Figtree does — see that
-    // comment for why tagging FontWeight alone isn't enough.
-    private val AleoSemiBold = FontFamily(
-        Font(
-            resId = R.font.aleo_variable,
-            weight = FontWeight.SemiBold,
-            variationSettings = FontVariation.Settings(FontVariation.weight(600)),
-        ),
-    )
+    // The four below are static single-weight cuts made from Google Fonts' files (OFL): one
+    // weight, Latin (with Polish, German, etc.) and Cyrillic, no hinting. See
+    // assets/licenses/fonts-OFL.txt. Weights chosen to read like Figtree's 600 on a key:
+    // Manrope runs light, so it gets 600; the others 500.
+    private val InterMedium = FontFamily(Font(R.font.inter_medium, FontWeight.Medium))
+    private val ManropeSemiBold = FontFamily(Font(R.font.manrope_semibold, FontWeight.SemiBold))
+    private val MontserratMedium = FontFamily(Font(R.font.montserrat_medium, FontWeight.Medium))
+    private val FiraSansMedium = FontFamily(Font(R.font.firasans_medium, FontWeight.Medium))
 
-    fun resolve(fontId: String): FontFamily? = when (fontId) {
-        FontChoices.POPPINS_BOLD -> PoppinsMedium
+    fun resolve(fontId: String): FontFamily? = when (FontChoices.RETIRED[fontId] ?: fontId) {
         FontChoices.FIGTREE_BOLD -> FigtreeSemiBold
         FontChoices.SOLWAY -> SolwayMedium
-        FontChoices.ALEO -> AleoSemiBold
+        FontChoices.INTER -> InterMedium
+        FontChoices.MANROPE -> ManropeSemiBold
+        FontChoices.MONTSERRAT -> MontserratMedium
+        FontChoices.FIRA_SANS -> FiraSansMedium
         else -> null
     }
 
     val displayNames = mapOf(
         FontChoices.SYSTEM_DEFAULT to "System default",
-        FontChoices.POPPINS_BOLD to "Poppins",
         FontChoices.FIGTREE_BOLD to "Figtree",
+        FontChoices.INTER to "Inter",
+        FontChoices.MANROPE to "Manrope",
+        FontChoices.MONTSERRAT to "Montserrat",
+        FontChoices.FIRA_SANS to "Fira Sans",
         FontChoices.SOLWAY to "Solway",
-        FontChoices.ALEO to "Aleo",
     )
 
     /**

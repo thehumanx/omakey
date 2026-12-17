@@ -23,12 +23,21 @@ data class GestureSettings(
      * previous) with two or more languages, and the suggestion bar's language button goes away.
      * See [SpacebarLanguageSwipe] and `SuggestionBarButtons`. */
     val swipeSpacebarForLanguage: Boolean = false,
+    /** On by default: holding Enter opens the emoji panel (see `EnterLongPress`). Off, a held
+     * Enter is a plain Enter. */
+    val holdEnterForEmoji: Boolean = true,
     /** How long a key is held before it counts as held: accents and symbols, caps lock on Shift,
      * the spacebar trackpad, Backspace starting to repeat, and a swipe left held to keep deleting.
      * Longer helps anyone whose taps linger (tremor, a slow thumb); shorter suits fast hands. */
     val longPressDelayMs: Int = DEFAULT_LONG_PRESS_MS,
     /** Time between deletes while Backspace is held, after [longPressDelayMs]. Lower is faster. */
     val backspaceRepeatMs: Int = DEFAULT_BACKSPACE_REPEAT_MS,
+    /** Two thumbs up from the bottom corners: what opens ([TwoThumbSwipe.Action] id). */
+    val twoThumbAction: String = TwoThumbSwipe.Action.QUICK_SETTINGS.id,
+    /** How far both thumbs travel, as a share of the keyboard's height. */
+    val twoThumbDistance: Float = TwoThumbSwipe.DEFAULT_DISTANCE,
+    /** Two thumbs down from the top corners on the letters hide the keyboard. */
+    val twoThumbDownHides: Boolean = false,
 ) {
     companion object {
         const val DEFAULT_SENSITIVITY = 1.0f
@@ -66,6 +75,16 @@ class GesturePreferences(context: Context) {
 
     fun setSwipeSpacebarForLanguage(enabled: Boolean) = update { it.copy(swipeSpacebarForLanguage = enabled) }
 
+    fun setHoldEnterForEmoji(enabled: Boolean) = update { it.copy(holdEnterForEmoji = enabled) }
+
+    fun setTwoThumbAction(id: String) = update { it.copy(twoThumbAction = TwoThumbSwipe.Action.of(id).id) }
+
+    fun setTwoThumbDistance(value: Float) = update {
+        it.copy(twoThumbDistance = value.coerceIn(TwoThumbSwipe.MIN_DISTANCE, TwoThumbSwipe.MAX_DISTANCE))
+    }
+
+    fun setTwoThumbDownHides(enabled: Boolean) = update { it.copy(twoThumbDownHides = enabled) }
+
     fun setLongPressDelayMs(value: Int) = update {
         it.copy(longPressDelayMs = value.coerceIn(GestureSettings.MIN_LONG_PRESS_MS, GestureSettings.MAX_LONG_PRESS_MS))
     }
@@ -82,8 +101,12 @@ class GesturePreferences(context: Context) {
             putBoolean(KEY_SWIPE_RIGHT_FOR_SPACE, next.swipeRightForSpace)
             putBoolean(KEY_SWIPE_LEFT_SPACE_OWN_STEP, next.swipeLeftSpaceIsOwnStep)
             putBoolean(KEY_SWIPE_SPACEBAR_LANGUAGE, next.swipeSpacebarForLanguage)
+            putBoolean(KEY_HOLD_ENTER_FOR_EMOJI, next.holdEnterForEmoji)
             putInt(KEY_LONG_PRESS_MS, next.longPressDelayMs)
             putInt(KEY_BACKSPACE_REPEAT_MS, next.backspaceRepeatMs)
+            putString(KEY_TWO_THUMB_ACTION, next.twoThumbAction)
+            putFloat(KEY_TWO_THUMB_DISTANCE, next.twoThumbDistance)
+            putBoolean(KEY_TWO_THUMB_DOWN_HIDES, next.twoThumbDownHides)
         }
     }
 
@@ -95,10 +118,15 @@ class GesturePreferences(context: Context) {
         swipeRightForSpace = prefs.getBoolean(KEY_SWIPE_RIGHT_FOR_SPACE, true),
         swipeLeftSpaceIsOwnStep = prefs.getBoolean(KEY_SWIPE_LEFT_SPACE_OWN_STEP, false),
         swipeSpacebarForLanguage = prefs.getBoolean(KEY_SWIPE_SPACEBAR_LANGUAGE, false),
+        holdEnterForEmoji = prefs.getBoolean(KEY_HOLD_ENTER_FOR_EMOJI, true),
         longPressDelayMs = prefs.getInt(KEY_LONG_PRESS_MS, GestureSettings.DEFAULT_LONG_PRESS_MS)
             .coerceIn(GestureSettings.MIN_LONG_PRESS_MS, GestureSettings.MAX_LONG_PRESS_MS),
         backspaceRepeatMs = prefs.getInt(KEY_BACKSPACE_REPEAT_MS, GestureSettings.DEFAULT_BACKSPACE_REPEAT_MS)
             .coerceIn(GestureSettings.MIN_BACKSPACE_REPEAT_MS, GestureSettings.MAX_BACKSPACE_REPEAT_MS),
+        twoThumbAction = TwoThumbSwipe.Action.of(prefs.getString(KEY_TWO_THUMB_ACTION, null)).id,
+        twoThumbDistance = prefs.getFloat(KEY_TWO_THUMB_DISTANCE, TwoThumbSwipe.DEFAULT_DISTANCE)
+            .coerceIn(TwoThumbSwipe.MIN_DISTANCE, TwoThumbSwipe.MAX_DISTANCE),
+        twoThumbDownHides = prefs.getBoolean(KEY_TWO_THUMB_DOWN_HIDES, false),
     )
 
     internal companion object {
@@ -110,5 +138,9 @@ class GesturePreferences(context: Context) {
         const val KEY_SWIPE_RIGHT_FOR_SPACE = "swipe_right_for_space"
         const val KEY_SWIPE_LEFT_SPACE_OWN_STEP = "swipe_left_space_is_own_step"
         const val KEY_SWIPE_SPACEBAR_LANGUAGE = "swipe_spacebar_for_language"
+        const val KEY_HOLD_ENTER_FOR_EMOJI = "hold_enter_for_emoji"
+        const val KEY_TWO_THUMB_ACTION = "two_thumb_action"
+        const val KEY_TWO_THUMB_DISTANCE = "two_thumb_distance"
+        const val KEY_TWO_THUMB_DOWN_HIDES = "two_thumb_down_hides"
     }
 }

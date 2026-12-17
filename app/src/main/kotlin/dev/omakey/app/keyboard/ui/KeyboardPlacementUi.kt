@@ -749,18 +749,18 @@ private fun androidx.compose.foundation.layout.BoxScope.RaiseHandle(
     density: androidx.compose.ui.unit.Density,
 ) {
     val theme = LocalOmakeyTheme.current
+    // Styled as Settings' Size & position grip (an ink pill), so the two places to set the lift
+    // look and work alike. Ink is the same colour as Done's.
+    val ink = theme.labelOn(theme.keyboardBackground)
     Box(
         Modifier
             // Below the centre, not on it: "Done" owns the centre of this overlay and is drawn
             // after everything in the `when`, so a grip sharing that spot would be covered by it
             // and simply not receive the drag.
             .align(Alignment.Center)
-            .offset(y = 38.dp)
-            .size(width = 64.dp, height = 32.dp)
-            .background(
-                theme.accent.toComposeColor(),
-                androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
-            )
+            .offset(y = 44.dp)
+            .size(width = 64.dp, height = 36.dp)
+            .background(ink.toComposeColor(), androidx.compose.foundation.shape.RoundedCornerShape(dev.omakey.app.design.Radius.control))
             .pointerInput(place) {
                 detectDragGestures(onDragEnd = { place.commit() }) { change, dragAmount ->
                     change.consume()
@@ -772,11 +772,43 @@ private fun androidx.compose.foundation.layout.BoxScope.RaiseHandle(
     ) {
         Box(
             Modifier
-                .size(width = 28.dp, height = 5.dp)
-                .background(
-                    theme.onAccent.toComposeColor().copy(alpha = 0.8f),
-                    androidx.compose.foundation.shape.RoundedCornerShape(2.5.dp),
-                ),
+                .size(width = 24.dp, height = 4.dp)
+                .background(theme.onInk.toComposeColor(), androidx.compose.foundation.shape.RoundedCornerShape(2.dp)),
+        )
+    }
+}
+
+/** The height bar across the top of a docked keyboard: Settings' Size & position handle, the same
+ * 36 dp band and pill. Dragging it up makes the keyboard taller. */
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.HeightBar(
+    place: PlacementState,
+    density: androidx.compose.ui.unit.Density,
+    drawnRows: Int,
+    baseRows: Int,
+) {
+    val theme = LocalOmakeyTheme.current
+    Box(
+        Modifier
+            .align(Alignment.TopCenter)
+            .fillMaxWidth()
+            .height(36.dp)
+            .background(theme.solidBackground.toComposeColor())
+            .pointerInput(place, drawnRows, baseRows) {
+                detectDragGestures(onDragEnd = { place.commit() }) { change, dragAmount ->
+                    change.consume()
+                    with(density) {
+                        place.resizeHeight(dev.omakey.core.layout.SwipeDistance.fullHeightDelta(-dragAmount.y.toDp().value, drawnRows, baseRows))
+                    }
+                }
+            }
+            .semantics { contentDescription = "Resize keyboard height" },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier
+                .size(width = 44.dp, height = 5.dp)
+                .background(theme.keyTextColor.toComposeColor().copy(alpha = 0.55f), androidx.compose.foundation.shape.RoundedCornerShape(3.dp)),
         )
     }
 }
@@ -911,9 +943,9 @@ internal fun androidx.compose.foundation.layout.BoxScope.ResizeOverlay(
                 RaiseHandle(place, density)
             }
             else -> {
-                // Docked: only the top edge means anything, so both handles resize height alone.
-                Corner(Alignment.TopStart, horizontalSign = 0, verticalSign = -1, description = "Resize keyboard height")
-                Corner(Alignment.TopEnd, horizontalSign = 0, verticalSign = -1, description = "Resize keyboard height")
+                // Docked: as Settings' Size & position page draws it — a height bar across the
+                // top, and the grip in the middle for the lift.
+                HeightBar(place, density, drawnRows, baseRows)
                 RaiseHandle(place, density)
             }
         }

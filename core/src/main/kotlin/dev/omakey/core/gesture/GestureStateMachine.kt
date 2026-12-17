@@ -84,6 +84,9 @@ class GestureStateMachine(
         return GestureEvent.KeyLongPress(downKeyCode, atX, atY)
     }
 
+    /** Drops the touch in progress without an event: the host took it over (two-thumb swipe). */
+    fun cancel() = reset()
+
     private fun reset() {
         state = State.IDLE
         lockedAxisHorizontal = null

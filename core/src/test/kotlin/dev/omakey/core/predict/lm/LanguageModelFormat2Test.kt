@@ -88,6 +88,20 @@ class LanguageModelFormat2Test {
     }
 
     @Test
+    fun `a short word is offered its accented form, never changed into it`() {
+        val index = AutocorrectIndex().apply { load(model, PersonalLanguageModel(), spanish) }
+        assertTrue(index.alternatives("el", limit = 3).contains("él")) // "ze" → "że" in Polish, #29
+        assertEquals(null, index.correct("el"))
+    }
+
+    @Test
+    fun `an accent-only form is reached however many accents it lacks`() {
+        // "como" is a word, so it is never corrected, but "cómo" is still an alternative.
+        val index = AutocorrectIndex().apply { load(model, PersonalLanguageModel(), spanish) }
+        assertTrue(index.alternatives("como", limit = 3).contains("cómo"))
+    }
+
+    @Test
     fun `decomposed input finds the precomposed entry`() {
         val index = AutocorrectIndex().apply { load(model, PersonalLanguageModel(), spanish) }
         assertTrue(index.isKnown("canción")) // o + combining acute, as some hosts send it

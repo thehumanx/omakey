@@ -23,7 +23,7 @@ alts	sexcful
 correct	heart	null
 alts	heart	hear,heard,heat,hearts,year,hart
 correct	ho	null
-alts	ho	
+alts	ho	go
 correct	machein	null
 alts	machein	machine,michelin,machete
 correct	nazereth	null
@@ -587,7 +587,7 @@ alts	yer	her,yet,get,year,tee,eye
 correct	move	null
 alts	move	more,mice,movie,moved,moves,mode
 correct	yo	null
-alts	yo	
+alts	yo	to,go
 correct	welleings	null
 alts	welleings	selling,wellbeing,welding,weddings,willing
 correct	recression	regression
@@ -1393,7 +1393,7 @@ alts	towl	town,goal,top,towel,tool,toll
 correct	commuciate	null
 alts	commuciate	communicate,communists,communist,communicated,communicates
 correct	ov	null
-alts	ov	
+alts	ov	of,iv,ob,on,oh,or
 correct	th	null
 alts	th	
 correct	muncipalities	municipalities

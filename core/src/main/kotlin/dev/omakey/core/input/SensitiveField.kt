@@ -19,7 +19,11 @@ import android.view.inputmethod.EditorInfo
  *    directly and regardless of input type.
  *  - a password variation, in either the text or the numeric class. `VISIBLE_PASSWORD` counts:
  *    the characters being legible on screen says nothing about whether the value is a secret.
- *  - `TYPE_TEXT_FLAG_NO_SUGGESTIONS`, which is a field asking not to be autocompleted at all.
+ *  - `TYPE_TEXT_FLAG_NO_SUGGESTIONS`, which is a field asking not to be autocompleted at all —
+ *    unless it also sets `TYPE_TEXT_FLAG_AUTO_CORRECT`. Instagram's message box sets both
+ *    (0x2ac001); a field asking to be corrected isn't asking to be forgotten, and the developer
+ *    chose to learn there (2026-12-17). Same rule as AutocorrectPolicy. A password variation or
+ *    NO_PERSONALIZED_LEARNING still wins.
  *
  * **Variations live in the low bits of `inputType` and must be masked before comparison.** Testing
  * `inputType and VARIATION == VARIATION` without first masking matches unrelated fields, which is
@@ -44,7 +48,8 @@ fun isSensitiveField(info: EditorInfo?, ownPackage: String? = null): Boolean {
         return variation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
             variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD ||
             variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD ||
-            (inputType and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0
+            ((inputType and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0 &&
+                (inputType and InputType.TYPE_TEXT_FLAG_AUTO_CORRECT) == 0)
     }
     return false
 }

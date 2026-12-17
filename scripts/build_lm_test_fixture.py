@@ -16,7 +16,7 @@ import build_lm  # noqa: E402
 # Word -> relative frequency. Spanish with accents and ñ, plus Devanagari with vowel signs,
 # a halant conjunct and anusvara — the characters the old ASCII-only format could not hold.
 COUNTS = {
-    "el": 900, "la": 800, "mi": 500, "casa": 300, "como": 250, "cómo": 200, "canción": 120,
+    "el": 900, "él": 150, "la": 800, "mi": 500, "casa": 300, "como": 250, "cómo": 200, "canción": 120,
     "cancha": 60, "niño": 90, "año": 110,
     "मेरो": 400, "नमस्ते": 150, "किताब": 100, "संसार": 50,
 }

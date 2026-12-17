@@ -131,6 +131,10 @@ interface ExtensionHost {
      * goes into the search, not the app, until the search is closed. The emoji panel's search box
      * calls it. A no-op by default. */
     fun openEmojiSearch() {}
+
+    /** Clipboard search over [items] (the panel's list): the panel gives way to the keys, which
+     * type the search, and the matching clips show in a row under it. Default: nothing. */
+    fun openClipboardSearch(items: List<ClipboardItem>) {}
 }
 
 /**

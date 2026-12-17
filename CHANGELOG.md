@@ -5,6 +5,130 @@ All notable changes to omakey are documented here. Format loosely follows
 
 ## [Unreleased]
 
+## [7.0.0] — 2026-12-17
+
+The biggest change to typing yet: the choices for the word you're typing sit right above the
+keys, and the bar guesses the word after it. Also voice typing, bold and italic, emoji by name,
+two-thumb swipes, clipboard search, and a German layout without umlaut keys.
+
+Thank you to everyone who asked for these. @deafloo explained how Fleksy's German layout worked,
+which became QWERTZ (letters) (#25), and reported the bottom row not working while holding a
+letter in Compact mode (#30). @mikolajpietka asked for holding Enter to open emoji, and found the
+Polish fixes: "ze" offering "że", "zolw" becoming "żółw", and punctuation going against the word
+(#29). Océane M MJ asked for bold, italic and strikethrough in a Play Store review. And on
+Reddit, u/Mega__Maniac reported swipe down sometimes adding a word instead of changing it, short
+typos like "o" for "I" and "js" for "is" going uncorrected, and asked for voice typing.
+
+### Added
+- **First-run setup.** A new install opens on two steps, turn omakey on and choose it, each
+  ticking itself off as you come back from your phone's settings, then a box to try it in.
+  Skippable; already set-up phones never see it.
+- **Voice typing.** On the symbols page the Settings key becomes a microphone, as in Fleksy,
+  when the phone has a voice typing keyboard: it hands over to it, and that keyboard comes back
+  here. Settings stays a long-press on the emoji key away. It can also go left or right of the
+  spacebar (the two key pickers offer it), or in the top-right corner of the suggestion bar.
+- **Bold, italic and strikethrough** for selected text, on the Tools page while something is
+  selected (in Redo's place). WhatsApp, Telegram, Discord, Slack and Element get their own markup;
+  every other app gets Unicode styled letters. A second tap takes the style off. Select all and
+  Clipboard step aside while they show, so the bar isn't crowded.
+- **Two-thumb swipe.** Put a thumb on each bottom corner key (?123 and Enter) and swipe up
+  together to open Quick access, or emoji, symbols or the clipboard if you'd rather. Two thumbs
+  swiping down take you back to the letters. Both thumbs travel half the keyboard's height by
+  default, and you can make that longer. Swiping down from Q and P to hide the keyboard is
+  there too, off by default. Typing is never slowed down: only those corner keys start it.
+- **omakey learns in Instagram too,** now that it reads Instagram's message box as an ordinary
+  chat field.
+- **Four new key fonts: Inter, Manrope, Montserrat and Fira Sans.** Each covers Latin
+  (Polish, German and more) and Cyrillic, so Ukrainian keys stay in one font.
+- **Emoji by name, Slack-style.** Type a colon and two letters, like `:smil`, and the bar shows
+  matching emoji. Tap one to put it in place of what you typed. It matches the start of any
+  word in an emoji's name, so `:cat` finds 😺 and 🐈. A colon after a word ("Note:") or in a time
+  ("10:30") is left alone. It can be turned off in Settings → Corrections.
+- **German "QWERTZ (letters)", Fleksy-style.** No ü, ö and ä keys, so every key is bigger. Hold
+  u, o or a for the umlaut, or type without it: autocorrect turns "tur" into "tür" and "fur" into
+  "für". Words that are words both ways ("schon" and "schön") are left as you typed them. Turn it
+  on in Languages → German (German language pack 1.1.0).
+- **Hold Enter for emoji.** Holding Enter opens the emoji panel, handy when the emoji key is
+  hidden or swapped. In number fields and the emoji search box, Enter stays Enter. Turn it off
+  in Settings → Gestures → Hold Enter for emoji; how long to hold is the Hold time slider there.
+
+- **Word choices on the keys.** While you type a word, its choices show in small text above the
+  top row of letters: the one space will type in the middle, the others either side. Swipe up or
+  down and the next one slides into the middle. The bar above then suggests the word that comes
+  after, and tapping one types both. The bar shows whole words only, as many as fit, so on a
+  phone with large text the suggestions are no longer cut to look-alikes ("Oka…", "Oka…"). On by
+  default; turn it off in Settings → Corrections → Word choices on the keys to keep the choices in
+  the bar.
+
+- **Search your clipboard from the keyboard.** Tap "Search clipboard" at the top of the clipboard
+  panel and type: the clips that match show in a row under the search, pinned first, with the
+  match in bold. Tap one to paste it.
+- **Search and pin in Settings → Clipboard history.** Find a clip by any part of it, and pin or
+  unpin any item, not only unpin.
+
+- **Emoji for the word you meant.** While a typo is being fixed ("happt" → "happy"), the bar
+  already offers the emoji for "happy", and they follow the choice you swipe to. With word choices
+  on the keys, up to two emoji keep their place in the bar beside the next-word guesses.
+
+### Changed
+- **Resizing from quick settings works like Settings → Size & position.** Drag the bar across
+  the top for height and the grip in the middle for lift. Done stays in the middle.
+- **Poppins and Aleo are gone from the key fonts.** If you used one, you now get Figtree (for
+  Poppins) or Solway (for Aleo).
+- **The spacebar says "omakey" when there's only one language and layout,** instead of nothing.
+  With more than one, it still names the one you're on.
+
+### Fixed
+- **Swipe down right after a word changes that word.** A quick swipe after the space could land
+  before the word's choices were ready and type a new word instead; it now waits for them. If
+  the app reset its text, the word is found again rather than a guess typed after it.
+- **"o" or "j" alone becomes "I", and two-letter typos get fixed.** "js" → "is", "jt" → "it", when
+  one fix clearly wins. Measured on noisy typing in nine languages: 2–10 % more typos fixed for
+  0.1–1.4 % more turned into the wrong word. "u" and "k" are left alone (they're words in chat),
+  and still offer "I".
+- **Search boxes follow Grid mode.** Clipboard and emoji search, in their panels and while
+  typing a search, are square bordered cells in Grid mode instead of rounded pills.
+- **Swipe up steps back through next-word guesses.** After a space, swiping down cycles the
+  guesses; swiping up now goes back one at a time and finally takes the guess away, instead of
+  saying the word is "already in the dictionary".
+- **No "I" in the middle of a word.** Deleting the last letter of "asti" and typing "i" again
+  could end as "astI". A word with letters right before it is never corrected or capitalised.
+- **No more cut-off words in the suggestion bar.** With word choices on the keys, the bar shows
+  only the words that fit whole; a measuring slip let a few in that then ended in "…".
+- **No ".." or "..." as next-word guesses.** Guesses without a letter or digit are skipped.
+- **The preview in Settings shows your real keys.** It now shows the key next to the spacebar,
+  the key left of it, your own long-press symbols and the spacebar label, as the keyboard does.
+- **Autocorrect and smart punctuation work in Instagram again.** Its message box asks both for
+  autocorrect and for "no suggestions"; omakey now does what the box explicitly asks for.
+- **Short typos can be fixed after the fact.** Delete back to a two-letter slip like "wt" and
+  swipe down: you now get "we" or "it", not a next-word guess like "the". A fix is only offered
+  when it's likelier than what you typed, so "to" isn't second-guessed, and it's never applied
+  on its own.
+- **Word choices no longer push the first row down.** They sit on the line between the bar and
+  the keys, over both. In Grid mode they get a band in the border colour.
+- **No more two number rows while holding a letter.** With the bar on its Numbers page, the
+  symbols you see while holding a letter already start with the digits, so the bar shows extra
+  symbols instead, as it does on the ?123 page.
+- **The bar no longer looks frozen with password suggestions.** Swiping sideways across a password
+  manager's suggestions moves to the bar's next page once there are no more suggestions that way.
+  The suggestions now have rounded corners, shaped like the theme's keys (square in Grid mode).
+- **The suggestion bar no longer flickers with Grammarly** (and other assistants that read what
+  you type). They select text for an instant as they read it, and the bar flipped to the editing
+  tools each time. It now waits until a selection holds, and only a page you swipe to is
+  remembered as your choice.
+- **Words missing several accents are fixed.** Typing "zolw" in Polish gave "dole"; it now gives
+  "żółw", and "zrodlo" gives "źródło". Words with three or more missing accents used to be out of
+  reach. Accents come back a little more often in every language that has them.
+- **Short words offer their accented form.** "ze" shows "że" in the suggestions (and in the
+  swipe that cycles them), "el" shows "él". They're offered, never changed for you, since the
+  plain word is usually a word too.
+- **Punctuation goes against the word.** Typing a comma, period, ! or ? right after the space
+  that ended a word moves the space after it: "test ," becomes "test, ". French keeps its space
+  before ! ? : and ;.
+- **The whole symbols page works while you hold a letter.** Sliding to the spacebar, Enter,
+  Settings, the `=\<` page key or backspace and lifting now does what tapping it does, not only
+  the symbols. In Compact mode this is the way to type a new line.
+
 ## [6.3.1] — 2026-12-12
 
 Fleksy-style touches from your feedback: letters-only Dvorak and Colemak, a slower double-tap for

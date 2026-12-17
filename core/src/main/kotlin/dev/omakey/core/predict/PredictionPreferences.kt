@@ -14,6 +14,12 @@ data class PredictionSettings(
     /** After a space, offer emoji for the sentence so far ([dev.omakey.core.emoji.SentenceEmoji]).
      * On by default: it only fills chips that were empty, and uses no data of its own. */
     val sentenceEmojiEnabled: Boolean = true,
+    /** ":smil" offers 😊 in the bar ([dev.omakey.core.emoji.ColonEmoji]). */
+    val colonEmojiSearch: Boolean = true,
+    /** The word in focus shows its candidates over the first letter row, and the bar holds the
+     * next word ([CandidatePlacement]). On by default, updating installs included: it is the fix
+     * for suggestions cut to look-alikes on phones with large text. */
+    val candidatesOnKeys: Boolean = true,
 )
 
 /** Persists the next-word-prediction on/off preference. Same SharedPreferences + cross-instance-
@@ -34,14 +40,26 @@ class PredictionPreferences(context: Context) {
         store.edit { putBoolean(KEY_SENTENCE_EMOJI, enabled) }
     }
 
+    fun setColonEmojiSearch(enabled: Boolean) {
+        store.edit { putBoolean(KEY_COLON_EMOJI, enabled) }
+    }
+
+    fun setCandidatesOnKeys(enabled: Boolean) {
+        store.edit { putBoolean(KEY_CANDIDATES_ON_KEYS, enabled) }
+    }
+
     private fun load(prefs: SharedPreferences) = PredictionSettings(
         nextWordPredictionEnabled = prefs.getBoolean(KEY_NEXT_WORD_ENABLED, true),
         sentenceEmojiEnabled = prefs.getBoolean(KEY_SENTENCE_EMOJI, true),
+        colonEmojiSearch = prefs.getBoolean(KEY_COLON_EMOJI, true),
+        candidatesOnKeys = prefs.getBoolean(KEY_CANDIDATES_ON_KEYS, true),
     )
 
     internal companion object {
         const val PREFS_NAME = "omakey_prediction_prefs"
         const val KEY_NEXT_WORD_ENABLED = "next_word_prediction_enabled"
         const val KEY_SENTENCE_EMOJI = "sentence_emoji_enabled"
+        const val KEY_COLON_EMOJI = "colon_emoji_search"
+        const val KEY_CANDIDATES_ON_KEYS = "candidates_on_keys"
     }
 }

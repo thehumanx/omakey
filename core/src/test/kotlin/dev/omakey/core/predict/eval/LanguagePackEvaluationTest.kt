@@ -90,6 +90,28 @@ import kotlin.random.Random
  * accent restoration loses nothing. The floors below were moved to these numbers on purpose,
  * the wrong-rate ceilings tightened with them so the gain cannot quietly erode.
  *
+ * 2026-12-17, issue #29: a word differing from what was typed only by accents is always a
+ * candidate, however many it lacks (Polish "zolw" → "żółw" is three), and words under three
+ * letters get their accented forms in the strip ("ze" → "że"), never applied. Before → after:
+ *                      accent restoration          touch noise 0.35            in strip
+ *   pl_PL              87.2 / 1.5 → 89.6 / 1.5     57.4 / 1.2 → 57.4 / 1.2     1–2 letters 0 → 100 %
+ *   pl_PL 3 diacritics  0.0 / 10.1 → 78.9 / 7.3
+ *   es_ES              91.8 / 1.0 → 92.1 / 0.9     56.6 / 1.1 → 56.6 / 1.1     79.2 → 97.0 %
+ *   fr_FR              87.6 / 4.5 → 89.5 / 4.1     54.2 / 0.9 → 54.2 / 0.9
+ *   pt_BR              93.3 / 0.7 → 93.5 / 0.6     59.3 / 1.1 → 59.3 / 1.1     50.8 → 99.0 %
+ *   de_DE              85.9 / 1.0 → 86.8 / 0.9     62.0 / 1.6 → 62.0 / 1.6
+ *   it_IT, ru_RU unchanged. Damage unchanged everywhere.
+ * Also tried: counting accents as free inside the ordinary edit bound (a slip plus a missing
+ * accent then fits in fewer edits), and applying short words' accented forms. Each made 0.2–0.5 %
+ * more mistyped words into wrong ones (Spanish, French, Portuguese) for little gain.
+ *
+ * German, 2026-12-17 (pack 1.1.0), on QWERTZ and on "QWERTZ (letters)" (no ü/ö/ä keys, issue #25):
+ *                      umlaut restoration          touch noise 0.35            damage
+ *   de_DE QWERTZ       85.9 / 1.0                  62.0 / 1.6                  0.14 %
+ *   de_DE letters      85.8 / 1.1                  63.4 / 1.7                  0.14 %
+ * A quarter of umlaut words (24.8 % of 1,556) are words without it too ("schon"/"schön"); those
+ * are left as typed, so on the letters layout they need the long-press.
+ *
  * For comparison, English on its own tap-noise simulation is 66 % / 13 % with 0.73 % damage (§51.1),
  * and 59.6 % / 2.5 % after the gates.
  * The remaining accent misses are mostly vocabulary coverage (rare verb forms, proper names).
@@ -348,6 +370,118 @@ class LanguagePackEvaluationTest {
         assertTrue(index2.isKnown("किताब"))
         assertTrue(index2.alternatives("किताव", 3).contains("किताब"))
         assertTrue(index2.alternatives("तिमि", 3).contains("तिमी"))
+    }
+
+    /**
+     * German, and its Fleksy-style "QWERTZ (letters)" (issue #25): no ü, ö, ä keys, so umlauts are
+     * typed without them ("tur") and autocorrect puts them back ("tür"). Measured on both layouts:
+     * the letters layout's wider keys change the touch geometry, and an umlaut is no longer a key
+     * that neighbours anything.
+     */
+    @Test
+    fun german() {
+        val pack = install("de_DE")
+        val sentences = sentences("de_DE")
+        assumeTrue("no held-out German sentences", sentences.isNotEmpty())
+        assertEquals("qwertz_de", pack.locale.letterLayout.id)
+        assertEquals(listOf("qwertz_de", "qwertz_letters_de"), pack.locale.letterLayoutChoices.map { it.id })
+        assertEquals(setOf("qwertz_letters_de"), pack.locale.layoutsOffByDefault)
+
+        val letters = Engine(pack.locale.withLetterLayout("qwertz_letters_de"))
+        val layout = letters.locale.letterLayout
+        val labels = layout.rows.flatMap { it.keys }.map { it.label }
+        assertTrue("no umlaut keys", labels.none { it in setOf("ü", "ö", "ä") })
+        assertEquals("ü", layout.rows.flatMap { it.keys }.first { it.label == "u" }.popupChars.first())
+        assertEquals("ö", layout.rows.flatMap { it.keys }.first { it.label == "o" }.popupChars.first())
+        assertEquals("ä", layout.rows.flatMap { it.keys }.first { it.label == "a" }.popupChars.first())
+
+        for ((name, engine) in listOf("QWERTZ" to pack, "QWERTZ (letters)" to letters)) {
+            val index = engine.index
+            assertEquals(name, "tür", index.correct("tur"))
+            assertEquals(name, "für", index.correct("fur"))
+            assertEquals(name, "über", index.correct("uber"))
+
+            val umlauts = measure(engine, sentences) { w -> stripAccents(w).takeIf { it != w && !index.isKnown(it) } }
+            val random = Random(66)
+            val noise = measure(engine, sentences.take(1500)) { w -> typeWithNoise(engine.geometry, w, 0.35f, random) }
+            val damage = damage(engine, sentences)
+            // Umlaut words whose plain spelling is a word too ("schon"/"schön"): autocorrect leaves
+            // those, so they need the long-press on either layout.
+            var ambiguous = 0; var umlautWords = 0
+            for (sentence in sentences) for (w in sentence) {
+                val plain = stripAccents(w)
+                if (plain == w || w.none { it in "üöäÜÖÄ" }) continue
+                umlautWords++
+                if (index.isKnown(plain)) ambiguous++
+            }
+            println("de_DE $name umlaut restoration: $umlauts")
+            println("de_DE $name umlaut words also a word without: %.1f %% of %d".format(100.0 * ambiguous / umlautWords, umlautWords))
+            println("de_DE $name touch noise 0.35: $noise")
+            println("de_DE $name correct words damaged: %.2f %%".format(damage))
+
+            assertTrue("$name umlaut restoration regressed: $umlauts", umlauts.fixedRate >= 84.0 && umlauts.wrongRate <= 2.0)
+            assertTrue("$name touch-noise correction regressed: $noise", noise.fixedRate >= 60.0 && noise.wrongRate <= 2.5)
+            assertTrue("$name damage to correct words regressed: $damage", damage <= 0.25)
+        }
+    }
+
+    /** [word] with every letter replaced by the plain letter of its [groups] ("żółw" → "zolw"). NFD
+     * alone can't do this for Polish: "ł" has no decomposition. */
+    private fun fold(word: String, groups: List<String>): String =
+        word.map { c -> groups.firstOrNull { c.lowercaseChar() in it }?.first() ?: c }.joinToString("")
+
+    /**
+     * Polish (issue #29): diacritics typed without their long-press. Most Polish words with them
+     * have several ("żółw", "źródło"), and short ones matter ("że", "są"), so measured three ways:
+     * restoration of non-words, restoration by number of diacritics, and whether the right word is
+     * at least offered in the strip, short words included.
+     */
+    @Test
+    fun polish() {
+        val engine = install("pl_PL")
+        val sentences = sentences("pl_PL")
+        assumeTrue("no held-out Polish sentences", sentences.isNotEmpty())
+        val index = engine.index
+        val groups = engine.locale.profile.equivalentLetters
+
+        val restoration = measure(engine, sentences) { w -> fold(w, groups).takeIf { it != w && !index.isKnown(it) } }
+        val byCount = (1..4).associateWith { n ->
+            measure(engine, sentences) { w ->
+                fold(w, groups).takeIf { f -> f != w && !index.isKnown(f) && w.indices.count { w[it] != f[it] } .let { if (n == 4) it >= 4 else it == n } }
+            }
+        }
+        var offeredTotal = 0; var offered = 0; var shortTotal = 0; var shortOffered = 0
+        for (sentence in sentences) for (i in sentence.indices) {
+            val word = sentence[i]
+            val typed = fold(word, groups)
+            if (typed == word) continue
+            val alts = index.alternatives(typed, 3, index.contextOf(sentence.getOrNull(i - 1), sentence.getOrNull(i - 2)))
+            val hit = alts.any { it.equals(word, ignoreCase = true) }
+            if (word.length < 3) { shortTotal++; if (hit) shortOffered++ } else { offeredTotal++; if (hit) offered++ }
+        }
+        val random = Random(66)
+        val noise = measure(engine, sentences.take(1500)) { w -> typeWithNoise(engine.geometry, w, 0.35f, random) }
+        val damage = damage(engine, sentences)
+        println("pl_PL diacritic restoration: $restoration")
+        byCount.forEach { (n, score) -> println("pl_PL   ${if (n == 4) "4+" else "$n "} diacritics: $score") }
+        println("pl_PL offered in top 3, 3+ letters: %.1f %% of %d".format(100.0 * offered / offeredTotal, offeredTotal))
+        println("pl_PL offered in top 3, 1-2 letters: %.1f %% of %d".format(100.0 * shortOffered / shortTotal, shortTotal))
+        println("pl_PL touch noise 0.35: $noise")
+        println("pl_PL correct words damaged: %.2f %%".format(damage))
+
+        // The words from the report, and others with three or four diacritics.
+        assertEquals("żółw", index.correct("zolw"))
+        assertEquals("żółty", index.correct("zolty"))
+        assertEquals("źródło", index.correct("zrodlo"))
+        assertEquals("łódź", index.correct("lodz"))
+        assertEquals(null, index.correct("ze")) // a word too: offered, never forced
+        assertTrue(index.alternatives("ze", 3).contains("że"))
+
+        assertTrue("restoration regressed: $restoration", restoration.fixedRate >= 88.5 && restoration.wrongRate <= 2.0)
+        assertTrue("3-diacritic restoration regressed: ${byCount[3]}", byCount.getValue(3).fixedRate >= 75.0)
+        assertTrue("short words stopped being offered", 100.0 * shortOffered / shortTotal >= 95.0)
+        assertTrue("touch-noise correction regressed: $noise", noise.fixedRate >= 55.0 && noise.wrongRate <= 2.0)
+        assertTrue("damage to correct words regressed: $damage", damage <= 0.25)
     }
 
     @Test

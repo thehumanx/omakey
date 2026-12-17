@@ -17,10 +17,13 @@ const val EMOJI_SLOT_LANGUAGE = "language"
  * suggestion bar ([emojiKeyInBar], read by [SuggestionBarButtons]). The language key needs a second
  * language; with one, the emoji key stays.
  */
-fun KeyboardLayout.withEmojiSlotKey(choice: String, languageCount: Int): KeyboardLayout = when {
+fun KeyboardLayout.withEmojiSlotKey(choice: String, languageCount: Int, voiceAvailable: Boolean = false): KeyboardLayout = when {
     choice == EMOJI_SLOT_DEFAULT -> this
     choice == EMOJI_SLOT_LANGUAGE -> if (languageCount >= 2) withLanguageKeyInsteadOfEmoji() else this
     keyForCode(SpecialKeyCode.EXTENSIONS) == null -> this
+    choice == VOICE_KEY -> if (!voiceAvailable) this else copy(
+        rows = rows.map { row -> row.copy(keys = row.keys.map { if (it.code == SpecialKeyCode.EXTENSIONS) micKey(it) else it }) },
+    )
     else -> copy(
         rows = rows.map { row ->
             row.copy(
@@ -45,15 +48,16 @@ fun KeyboardLayout.withEmojiSlotKey(choice: String, languageCount: Int): Keyboar
 }
 
 /** Whether the emoji button sits in the suggestion bar because its key was given to [choice]. */
-fun emojiKeyInBar(choice: String, languageCount: Int): Boolean = when (choice) {
+fun emojiKeyInBar(choice: String, languageCount: Int, voiceAvailable: Boolean = false): Boolean = when (choice) {
     EMOJI_SLOT_DEFAULT -> false
     EMOJI_SLOT_LANGUAGE -> languageCount >= 2
+    VOICE_KEY -> voiceAvailable
     else -> true
 }
 
-/** [value] if it is the language key or exactly one visible character, else the default. */
+/** [value] if it is the language key, the microphone or exactly one visible character, else the default. */
 fun sanitizeEmojiSlotKey(value: String?): String =
-    if (value == EMOJI_SLOT_LANGUAGE) value else sanitizeSpacebarSideKey(value).ifEmpty { EMOJI_SLOT_DEFAULT }
+    if (value == EMOJI_SLOT_LANGUAGE || value == VOICE_KEY) value else sanitizeSpacebarSideKey(value).ifEmpty { EMOJI_SLOT_DEFAULT }
 
 /** The stored choice; before it existed there was only "Swap emoji and language buttons". */
 fun emojiSlotKeyFromStored(value: String?, legacySwap: Boolean): String =

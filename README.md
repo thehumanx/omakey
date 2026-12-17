@@ -48,7 +48,7 @@ ever leaves your phone.
 
 ## App Updates / Plans and PSA
 - I've publicly shared this keyboard only on Reddit threads (besides my website) and few kind volunteers have tried and provided feedback on fixes/improvements and features. 
-- **6.3.1** adds Dvorak and Colemak with letters only (wider keys, the Fleksy way), a slider for how quickly to double-tap space for a period, a choice of what the spacebar says (the language, "omakey", or nothing), and Learned words in tabs that list only words the keyboard has actually learned. Earlier releases are in the [changelog](CHANGELOG.md).
+- **7.0.0** puts the choices for the word you're typing right above the keys, while the bar guesses the next word. It also adds voice typing (through your phone's voice keyboard), bold, italic and strikethrough for selected text, emoji by name (`:smil`), two-thumb swipes for Quick access, clipboard search, a German layout without umlaut keys, four new fonts, and a setup guide on first launch. Earlier releases are in the [changelog](CHANGELOG.md).
 - omakey is now live on the **[Google Play Store](https://play.google.com/store/apps/details?id=dev.omakey.app)**. Thanks to everyone who tested it before launch.
 - I am prioritizing more on optimizing the UX and autocorrection/prediction engine as its being written from the scratch.
 - The keyboard is optimized for battery usage as well. Fleksy used to take around 5-10%, while this takes just around 1%.
@@ -57,7 +57,7 @@ ever leaves your phone.
 
 ---
 - Upcoming: more work on the suggestion engine
-- Planned features: more languages, voice input
+- Planned features: more languages
 - Not planned: glide-typing
 
 
@@ -110,6 +110,11 @@ ever leaves your phone.
   already is. Hold a letter and the keys turn into that page while you hold: slide to any symbol
   and lift to type it, or lift without moving for the symbol in that letter's spot. Prefer
   omakey's original symbols page? Settings → Keyboard → Symbols.
+- Voice typing: the microphone on the symbols page, where Fleksy has it, hands over to your
+  phone's own voice typing (like Google voice typing) and comes back when you're done. omakey
+  doesn't listen itself. Want it closer? Put the microphone left or right of the spacebar, or in
+  the top-right corner of the suggestion bar (Settings → Keys → Beside the spacebar). No voice typing on the phone,
+  no microphone.
 - Optional secondary symbols on the keys — the digit or symbol each key types when held, shown
   small above its letter, so you can type `1` or `@` without leaving the letters. Off by default.
 - Your own long-press symbols: list up to 10 you use most (`@ # $ _ &`, say) and holding any letter
@@ -168,6 +173,7 @@ menus involved:
 | **Swipe left/right on the spacebar** | With two or more languages, switches to the next or previous one. Off by default; turn it on in Settings → Gestures. Holding and dragging the spacebar still moves the cursor. |
 | **Long-press a letter key** | The keys turn into the symbols page while you hold — slide onto any symbol and lift to type it. A letter with accent variants (à, á, â, ä...) shows those instead, in a row where your finger is; slide past the end for a few extra everyday symbols. Set your own long-press symbols and every letter offers exactly those instead. |
 | **Swipe left/right in the emoji panel** | Slides between emoji categories. |
+| **Two thumbs swiping up** from the bottom corner keys (?123 and Enter) | Opens Quick access, or emoji, symbols or the clipboard: your pick in Settings → Gestures. Two thumbs swiping down go back to the letters. Hiding the keyboard with a two-thumb swipe down from Q and P is there too, off by default. |
 | Adjustable swipe sensitivity | A Settings slider tunes how far a swipe has to travel before it registers. |
 | Adjustable hold time and Backspace speed | Settings → Gestures: how long a hold takes (accents, caps lock, the trackpad, repeat delete) and how fast a held Backspace deletes. |
 
@@ -327,6 +333,9 @@ Swipe to the Tools tab for:
   selection counts as one step, however much text it moved.
 - **Select all / Copy / Cut / Paste**, without leaving the keyboard. Every tool fits across the
   bar, nothing to scroll for.
+- **Bold, italic and strikethrough**, while text is selected. In WhatsApp, Telegram, Discord and
+  Slack it writes the app's own formatting (`*bold*` in WhatsApp); everywhere else it uses styled
+  letters that show in any app, like 𝗯𝗼𝗹𝗱 and 𝘪𝘵𝘢𝘭𝘪𝘤. Tap again to take the style off.
 - **Clipboard history** — every recent copy, text and images, one tap away — including something
   you copied with the keyboard closed, like "Select all" and Copy on a web page. Tap an image to
   paste it into apps that accept pictures, like most chat apps. Long-press an entry to
@@ -398,7 +407,7 @@ Swipe to the Tools tab for:
   from, and a live, full-size keyboard preview the whole time you're editing; leaving with unsaved
   changes asks first. Custom themes remember which layout they were built for, so you're only ever
   shown ones that actually fit.
-- Adjustable key font — System, Poppins, Figtree, Solway or Aleo.
+- Adjustable key font — System, Figtree, Inter, Manrope, Montserrat, Fira Sans or Solway.
 - A home-row highlight, so you can find your place by feel without looking down.
 - A consistent icon set for Shift, Backspace, and every Enter state.
 - Capital letters always shown, or lowercase-until-Shift — your call.
@@ -456,9 +465,9 @@ Neither sends anything you type, or any other data about you.
 
 ## Status
 
-omakey is on release 6.3.1: letters-only Dvorak and Colemak, an adjustable double-tap for a
-period, a choice of spacebar label, and Learned words in tabs, on top of 6.3.0's spacebar trackpad,
-back up and restore, number row, App rules and typing statistics.
+omakey is on release 7.0.0: word choices on the keys, voice typing, bold and italic, emoji by
+name, two-thumb swipes, clipboard search and a German letters-only layout, on top of 6.3's
+letters-only Dvorak and Colemak, spacebar trackpad, back up and restore, and typing statistics.
 
 Typing, gestures, autocorrect, prediction, both layout styles, the clipboard manager, and the emoji
 panel are all working today and getting updated regularly — see [CHANGELOG.md](CHANGELOG.md) for the
@@ -470,9 +479,9 @@ full history.
    Prefer to sideload? Grab the APK from the
    **[latest release](https://github.com/thehumanx/omakey/releases/latest)** instead, or build it
    yourself from source with Gradle.
-2. Open **Settings → System → Languages & input → On-screen keyboard**, and enable omakey.
-3. Switch to it from the keyboard-switcher icon on your current keyboard, or that same Settings
-   screen.
+2. Open omakey. It walks you through the two steps Android needs: turning omakey on in your
+   phone's keyboard list, then choosing it in the keyboard switcher. Each step ticks itself off
+   as you finish it, and there's a box to try it out at the end.
 
 Already using the GitHub APK? The Play version is signed differently, so it can't install over it.
 To switch, uninstall the GitHub version first. Before you do, save a backup in **Settings →

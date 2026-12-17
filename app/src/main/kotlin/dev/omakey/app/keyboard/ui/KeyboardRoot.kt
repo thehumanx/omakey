@@ -1,5 +1,6 @@
 package dev.omakey.app.keyboard.ui
 
+import dev.omakey.app.keyboard.showsCandidatesOnKeys
 import androidx.compose.animation.togetherWith
 import dev.omakey.app.keyboard.switchTargets
 import androidx.compose.foundation.background
@@ -47,6 +48,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
@@ -482,9 +486,13 @@ fun KeyboardRoot(
             )
         } else if (bottomContentMode != null) {
             val emojiSearch = uiState.emojiSearch
+            val clipboardSearch = uiState.clipboardSearch
             if (emojiSearch != null) {
                 // Emoji search: the keys below type into the search, shown in this bar.
                 EmojiSearchBar(viewModel = viewModel, search = emojiSearch, theme = theme, fontFamily = fontFamily, feedback = feedback)
+            } else if (clipboardSearch != null) {
+                // Clipboard search: the same, with a row of matching clips under the bar.
+                ClipboardSearchBar(viewModel = viewModel, search = clipboardSearch, theme = theme, fontFamily = fontFamily, feedback = feedback)
             } else when (bottomContentMode) {
                 // The emoji panel already has its own alphabet-switch (ABC) and category tabs at
                 // its bottom, so the extension switcher's own header row (clipboard/emoji/
@@ -535,7 +543,18 @@ fun KeyboardRoot(
             val noSizeAnimation = androidx.compose.animation.SizeTransform(clip = true) { _, _ ->
                 androidx.compose.animation.core.snap()
             }
-            Box(Modifier.fillMaxWidth().height(gridHeightDp.dp)) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(gridHeightDp.dp)
+                    // A panel (Quick settings, emoji, clipboard, languages): two thumbs anywhere
+                    // swiping down go back to the keys. The keys handle their own (KeyGrid).
+                    .twoThumbSwipeDown(
+                        enabled = bottomContentMode != "keys" && !accessibleMode &&
+                            dev.omakey.core.gesture.TwoThumbSwipe.Action.of(uiState.gestureSettings.twoThumbAction) != dev.omakey.core.gesture.TwoThumbSwipe.Action.OFF,
+                        distance = uiState.gestureSettings.twoThumbDistance,
+                    ) { if (viewModel.onTwoThumbSwipe(up = false)) feedback.play(dev.omakey.core.feedback.FeedbackEvent.PAGE_SWIPE) },
+            ) {
                 androidx.compose.animation.AnimatedContent(
                     targetState = bottomContentMode,
                     transitionSpec = {
@@ -614,6 +633,38 @@ fun KeyboardRoot(
             }
         }
         } // Column
+
+        // The word in focus's candidates (CandidatePlacement), in a thin line centred on the seam
+        // between the bar and the first row: over both, pushing neither, so no key moves when a
+        // word starts. A label only: no pointer input, so touches reach the bar and the keys.
+        // Hidden while a held letter peeks at the ?123 page, whose first row it would sit on, and
+        // while the bar shows another page (Tools during a selection): the line goes with the bar's
+        // words, and under tool icons it read as their labels.
+        if (bottomContentMode == "keys" && uiState.showsCandidatesOnKeys(accessibleMode) && !uiState.symbolPeekOpen &&
+            uiState.topStripTab == dev.omakey.app.keyboard.TopStripTab.SUGGESTIONS
+        ) {
+            val isGridMode = uiState.layoutMode == dev.omakey.core.theme.LayoutMode.GRID
+            CandidateLine(
+                candidates = uiState.suggestions,
+                activeIndex = uiState.activeSuggestionIndex.coerceIn(0, uiState.suggestions.lastIndex),
+                quoteActive = uiState.firstSuggestionKind != dev.omakey.app.keyboard.SuggestionKind.PLAIN,
+                // Grid mode: a band in the border colour, so the line reads as one of the grid's
+                // own seams rather than text loose across two bordered rows.
+                band = if (isGridMode) theme.gridBorderColor else null,
+                // What the words are read against: the band, or the keys' fill where keys draw one.
+                surface = when {
+                    isGridMode -> theme.gridBorderColor
+                    layoutSettings.showKeyBackgrounds -> theme.keyBackground
+                    else -> theme.keyboardBackground
+                },
+                theme = theme,
+                fontFamily = fontFamily,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .offset(y = (SUGGESTION_STRIP_HEIGHT_DP - CANDIDATE_LINE_HEIGHT_DP / 2f).dp)
+                    .let { m -> if (isGridMode) m else m.padding(horizontal = 4.dp) },
+            )
+        }
 
         // Learn/unlearn confirmation ("hello learned") — an overlay independent of whichever
         // extension bar content (suggestions/numbers/tools, emoji, clipboard, or a third-party
@@ -717,9 +768,9 @@ internal data class AccentDragState(
     val peekPage: dev.omakey.core.layout.KeyboardLayout? = null,
     /** In peek: the page's key-bounds entry under the finger, null before the finger moves. */
     val peekEntry: Int? = null,
-    /** In peek: what a lift types — the symbol under the finger, or at first the held letter's
-     * own long-press symbol (the key in the same place on the page). Null over a key that types
-     * nothing (ABC, backspace…): lifting there cancels. */
+    /** In peek: the symbol under the finger, or at first the held letter's own long-press symbol
+     * (the key in the same place on the page). Null over a special key: what lifting there does
+     * is [dev.omakey.core.layout.SymbolPeek.liftOn] for the key at [peekEntry]. */
     val peekText: String? = null,
 )
 
@@ -887,3 +938,36 @@ internal fun ExtensionPanelSlot(
 
 /** Clear space kept above a docked or one-handed keyboard for key popups to rise into. */
 internal const val POPUP_HEADROOM_DP = 72
+
+/**
+ * Two fingers down on this area, both travelling [distance] of its height downward: [onFire],
+ * once per touch. Watches in the Initial pass and consumes nothing until it fires, so a panel's
+ * own scrolling and taps work as before; after firing, the rest of that touch is taken.
+ */
+internal fun Modifier.twoThumbSwipeDown(enabled: Boolean, distance: Float, onFire: () -> Unit): Modifier {
+    if (!enabled) return this
+    return pointerInput(distance) {
+        awaitEachGesture {
+            val first = awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+            val starts = linkedMapOf(first.id to first.position.y)
+            var fired = false
+            while (true) {
+                val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                for (c in event.changes) {
+                    if (c.changedToDownIgnoreConsumed() && starts.size < 2) starts.putIfAbsent(c.id, c.position.y)
+                }
+                val thumbs = event.changes.filter { it.id in starts }
+                if (thumbs.none { it.pressed }) break
+                if (!fired && starts.size == 2 && thumbs.size == 2 && thumbs.all { it.pressed }) {
+                    val travelled = thumbs.map { it.position.y - starts.getValue(it.id) }
+                    if (dev.omakey.core.gesture.TwoThumbSwipe.reached(travelled[0], travelled[1], size.height.toFloat(), distance)) {
+                        fired = true
+                        onFire()
+                    }
+                }
+                if (fired) event.changes.forEach { it.consume() }
+            }
+        }
+    }
+}
+

@@ -64,6 +64,7 @@ import dev.omakey.core.layout.LayoutSettings
 import dev.omakey.core.layout.DEFAULT_SPACEBAR_SIDE_KEY
 import dev.omakey.core.layout.EMOJI_SLOT_DEFAULT
 import dev.omakey.core.layout.EMOJI_SLOT_LANGUAGE
+import dev.omakey.core.layout.VOICE_KEY
 import dev.omakey.core.layout.sanitizeEmojiSlotKey
 import dev.omakey.core.layout.MAX_POPUP_SYMBOLS
 import dev.omakey.core.layout.sanitizeSpacebarSideKey
@@ -157,7 +158,7 @@ internal fun isOmakeyDefaultIme(context: android.content.Context): Boolean {
 /** Whether omakey is enabled at all as an available input method — distinct from
  * [isOmakeyDefaultIme] (enabled but not necessarily the one currently selected). Same
  * best-effort-only caveat. */
-private fun isOmakeyEnabled(context: android.content.Context): Boolean {
+internal fun isOmakeyEnabled(context: android.content.Context): Boolean {
     val imm = context.getSystemService(android.content.Context.INPUT_METHOD_SERVICE)
         as android.view.inputmethod.InputMethodManager
     return imm.enabledInputMethodList.any { it.packageName == context.packageName }
@@ -312,6 +313,28 @@ internal fun SentenceEmojiToggle(predictionPreferences: PredictionPreferences) {
         description = "After a space, suggest emoji for what you've written so far, not only the last word.",
         checked = settings.sentenceEmojiEnabled,
         onCheckedChange = predictionPreferences::setSentenceEmojiEnabled,
+    )
+}
+
+@Composable
+internal fun ColonEmojiToggle(predictionPreferences: PredictionPreferences) {
+    val settings by predictionPreferences.settings.collectAsState()
+    SettingToggle(
+        key = SettingKey.COLON_EMOJI,
+        description = "Type a colon and a few letters, like :smil, to pick an emoji from the bar.",
+        checked = settings.colonEmojiSearch,
+        onCheckedChange = predictionPreferences::setColonEmojiSearch,
+    )
+}
+
+@Composable
+internal fun CandidatesOnKeysToggle(predictionPreferences: PredictionPreferences) {
+    val settings by predictionPreferences.settings.collectAsState()
+    SettingToggle(
+        key = SettingKey.CANDIDATES_ON_KEYS,
+        description = "Show choices for the word you're typing above the top row of letters; swipe up or down to pick one. The bar then suggests the next word.",
+        checked = settings.candidatesOnKeys,
+        onCheckedChange = predictionPreferences::setCandidatesOnKeys,
     )
 }
 
@@ -805,7 +828,7 @@ internal fun GestureSettingsSection(gesturePreferences: GesturePreferences) {
     )
     SliderSetting(
         title = SettingKey.HOLD_TIME.title,
-        description = "How long to hold a key for accents, caps lock, the spacebar trackpad and repeat delete.",
+        description = "How long to hold a key for accents, caps lock, the spacebar trackpad, repeat delete and emoji on Enter.",
         value = settings.longPressDelayMs.toFloat(),
         onValueChange = { gesturePreferences.setLongPressDelayMs(it.roundToInt()) },
         range = GestureSettings.MIN_LONG_PRESS_MS.toFloat()..GestureSettings.MAX_LONG_PRESS_MS.toFloat(),
@@ -832,6 +855,12 @@ internal fun GestureSettingsSection(gesturePreferences: GesturePreferences) {
         onCheckedChange = gesturePreferences::setShowKeyPopup,
     )
     SettingToggle(
+        key = SettingKey.HOLD_ENTER_FOR_EMOJI,
+        description = "Hold Enter to open emoji.",
+        checked = settings.holdEnterForEmoji,
+        onCheckedChange = gesturePreferences::setHoldEnterForEmoji,
+    )
+    SettingToggle(
         key = SettingKey.SWIPE_RIGHT_FOR_SPACE,
         description = "Swipe right across the keys to type a space.",
         checked = settings.swipeRightForSpace,
@@ -848,6 +877,58 @@ internal fun GestureSettingsSection(gesturePreferences: GesturePreferences) {
         description = "Swipe the spacebar sideways to switch language.",
         checked = settings.swipeSpacebarForLanguage,
         onCheckedChange = gesturePreferences::setSwipeSpacebarForLanguage,
+    )
+    TwoThumbSwipeSettings(settings, gesturePreferences)
+}
+
+/** Two thumbs from the bottom corners swiping up ([dev.omakey.core.gesture.TwoThumbSwipe]): what it
+ * opens, how far to swipe, and whether swiping down from the top corners hides the keyboard. The
+ * last two only while the gesture is on. */
+@Composable
+private fun TwoThumbSwipeSettings(settings: GestureSettings, gesturePreferences: GesturePreferences) {
+    val action = dev.omakey.core.gesture.TwoThumbSwipe.Action.of(settings.twoThumbAction)
+    SettingBlock(rememberSettingHighlight(SettingKey.TWO_THUMB_SWIPE)) {
+        SettingText(
+            SettingKey.TWO_THUMB_SWIPE.title,
+            if (action == dev.omakey.core.gesture.TwoThumbSwipe.Action.OFF) {
+                "Off."
+            } else {
+                "Put a thumb on each bottom corner key (?123 and Enter) and swipe up together. Swipe down with two thumbs to go back."
+            },
+        )
+        for (rowChoices in dev.omakey.core.gesture.TwoThumbSwipe.Action.entries.chunked(3)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (choice in rowChoices) {
+                    ChoiceTile(
+                        selected = choice == action,
+                        onClick = { gesturePreferences.setTwoThumbAction(choice.id) },
+                        label = choice.label,
+                        modifier = Modifier.weight(1f).height(44.dp),
+                    ) {
+                        Text(choice.label, style = Omakey.type.body.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium), color = Omakey.colors.ink)
+                    }
+                }
+                // Keeps the last row's tiles the same width as the rows above.
+                repeat(3 - rowChoices.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+    if (action == dev.omakey.core.gesture.TwoThumbSwipe.Action.OFF) return
+    SliderSetting(
+        title = SettingKey.TWO_THUMB_DISTANCE.title,
+        description = "How far both thumbs travel: half the keyboard's height at least.",
+        value = settings.twoThumbDistance,
+        onValueChange = gesturePreferences::setTwoThumbDistance,
+        range = dev.omakey.core.gesture.TwoThumbSwipe.MIN_DISTANCE..dev.omakey.core.gesture.TwoThumbSwipe.MAX_DISTANCE,
+        low = "Half",
+        high = "Almost all",
+        modifier = rememberSettingHighlight(SettingKey.TWO_THUMB_DISTANCE),
+    )
+    SettingToggle(
+        key = SettingKey.TWO_THUMB_DOWN_HIDES,
+        description = "On the letters, thumbs on the top corner keys (Q and P) swiping down hide the keyboard.",
+        checked = settings.twoThumbDownHides,
+        onCheckedChange = gesturePreferences::setTwoThumbDownHides,
     )
 }
 
@@ -1052,13 +1133,20 @@ private val SPACEBAR_SIDE_CHOICES: List<Pair<String, KeyChoiceLabel>> =
 /** The key right of the spacebar (closed-beta request): the language's own by default, or any one
  * character. */
 @Composable
-internal fun SpacebarSideKeyRow(settings: LayoutSettings, layoutPreferences: LayoutPreferences) = KeyChoiceRow(
+internal fun SpacebarSideKeyRow(settings: LayoutSettings, layoutPreferences: LayoutPreferences, voiceAvailable: Boolean) = KeyChoiceRow(
     key = SettingKey.SPACEBAR_SIDE_KEY,
     description = "Hold it for the one it replaced.",
-    choices = SPACEBAR_SIDE_CHOICES,
+    choices = SPACEBAR_SIDE_CHOICES.withVoice(voiceAvailable),
     defaultValue = DEFAULT_SPACEBAR_SIDE_KEY,
     current = settings.spacebarSideKey,
-    describe = { if (it == DEFAULT_SPACEBAR_SIDE_KEY) "Language default" else "Type $it" },
+    describe = {
+        when {
+            it == DEFAULT_SPACEBAR_SIDE_KEY -> "Language default"
+            it == VOICE_KEY && settings.emojiSlotKey == VOICE_KEY -> "Voice typing is left of the spacebar already: this key stays as it was"
+            it == VOICE_KEY -> voiceDescription(voiceAvailable)
+            else -> "Type $it"
+        }
+    },
     isValidCustom = { sanitizeSpacebarSideKey(it) == it },
     onChoose = layoutPreferences::setSpacebarSideKey,
 )
@@ -1078,7 +1166,7 @@ internal fun SpacebarLabelRow(settings: LayoutSettings, layoutPreferences: Layou
             when (settings.spacebarLabel) {
                 dev.omakey.core.layout.SpacebarLabel.OMAKEY -> "Always shows omakey."
                 dev.omakey.core.layout.SpacebarLabel.BLANK -> "Nothing on the spacebar."
-                else -> "Shows the language and layout once you have more than one to switch between."
+                else -> "Shows the language and layout once you have more than one to switch between; omakey until then."
             },
         )
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1103,22 +1191,48 @@ private val EMOJI_SLOT_CHOICES: List<Pair<String, KeyChoiceLabel>> =
 /** The key left of the spacebar (user request): emoji by default, the language key, or any one
  * character. The emoji button moves up to the bar whenever its key is taken. */
 @Composable
-internal fun EmojiSlotKeyRow(settings: LayoutSettings, layoutPreferences: LayoutPreferences) = KeyChoiceRow(
+internal fun EmojiSlotKeyRow(settings: LayoutSettings, layoutPreferences: LayoutPreferences, voiceAvailable: Boolean) = KeyChoiceRow(
     key = SettingKey.EMOJI_SLOT_KEY,
-    description = "Emoji, switch language (with two or more), or a character. Emoji moves to the bar when it isn't.",
-    choices = EMOJI_SLOT_CHOICES,
+    description = "Emoji, switch language (with two or more), voice typing, or a character. Emoji moves to the bar when it isn't.",
+    choices = EMOJI_SLOT_CHOICES.withVoice(voiceAvailable),
     defaultValue = EMOJI_SLOT_DEFAULT,
     current = settings.emojiSlotKey,
     describe = {
         when (it) {
             EMOJI_SLOT_DEFAULT -> "Emoji"
             EMOJI_SLOT_LANGUAGE -> "Switch language"
+            VOICE_KEY -> voiceDescription(voiceAvailable)
             else -> "Type $it"
         }
     },
-    isValidCustom = { sanitizeEmojiSlotKey(it) == it && it != EMOJI_SLOT_LANGUAGE },
+    isValidCustom = { sanitizeEmojiSlotKey(it) == it && it != EMOJI_SLOT_LANGUAGE && it != VOICE_KEY },
     onChoose = layoutPreferences::setEmojiSlotKey,
 )
+
+/** [this] with the microphone after the first choice, when the phone has voice typing to hand to:
+ * a microphone that does nothing is never offered. */
+private fun List<Pair<String, KeyChoiceLabel>>.withVoice(available: Boolean): List<Pair<String, KeyChoiceLabel>> =
+    if (!available) this else take(1) + (VOICE_KEY to KeyChoiceLabel.Glyph(OmakeyIcons.Mic)) + drop(1)
+
+/** Chosen on a phone that has since lost its voice keyboard: say why the key shows its default. */
+private fun voiceDescription(available: Boolean): String =
+    if (available) "Voice typing: hands over to your phone's voice keyboard" else "Voice typing, but this phone has no voice keyboard: the key shows its default"
+
+/** The microphone at the bar's right end, the top-right corner; only offered with voice typing. */
+@Composable
+internal fun VoiceInBarToggle(settings: LayoutSettings, layoutPreferences: LayoutPreferences, voiceAvailable: Boolean) {
+    if (!voiceAvailable && !settings.voiceInBar) return
+    SettingToggle(
+        key = SettingKey.VOICE_IN_BAR,
+        description = if (voiceAvailable) {
+            "A microphone in the top-right corner, at the end of the suggestion bar. It hands over to your phone's voice typing."
+        } else {
+            "This phone has no voice keyboard, so the button isn't shown."
+        },
+        checked = settings.voiceInBar,
+        onCheckedChange = layoutPreferences::setVoiceInBar,
+    )
+}
 
 /** A key that can be one of a few one-tap [choices] or any one character typed in the field below. */
 @Composable

@@ -27,7 +27,9 @@ import kotlinx.coroutines.withContext
 class SuggestionComposer(
     private val autocorrectIndex: AutocorrectIndex,
     private val predictionEngine: PredictionEngine,
-    private val limit: Int = DEFAULT_LIMIT,
+    /** How many words to offer. Settable: candidates on the keys cycle through more of them than
+     * fit in the bar ([CandidatePlacement]). */
+    var limit: Int = DEFAULT_LIMIT,
     /** The active language, read per call — for words it always capitalises ("i'm" → "I'm"),
      * which the model stores lowercase like every other word. */
     private val profile: () -> LanguageProfile = { LanguageProfile.English },
@@ -146,12 +148,15 @@ class SuggestionComposer(
     /** Nothing to correct: what word tends to come next. Never a correction, so accepting one of
      * these types a fresh word instead of replacing anything. */
     suspend fun nextWord(previousWord: String?, beforePreviousWord: String?): Suggestions {
+        // Asked for a few more than shown: guesses with no letter or digit are dropped. A model
+        // trained on chat text predicts ".." and "..." after "okay", and as the next *word* in the
+        // bar they read as cut-off words, not punctuation (developer report, 2026-12-17).
         val predicted = predictionEngine.suggestNext(
             beforePreviousWord = beforePreviousWord,
             previousWord = previousWord,
             currentPrefix = "",
-            limit = limit,
-        )
+            limit = limit + NON_WORD_HEADROOM,
+        ).filter { guess -> guess.any { it.isLetterOrDigit() } }.take(limit)
         return Suggestions(cased(predicted), fromCorrection = false)
     }
 
@@ -177,5 +182,8 @@ class SuggestionComposer(
 
     companion object {
         const val DEFAULT_LIMIT = 6
+
+        /** Extra next-word guesses asked for, to make up for the ones without a letter. */
+        private const val NON_WORD_HEADROOM = 3
     }
 }

@@ -61,4 +61,9 @@ class WordCasingTest {
         assertEquals("Москва", WordCasing.forSuggestion("москва", russian, moscow))
         assertEquals("город", WordCasing.forSuggestion("город", russian, moscow))
     }
+
+    @Test
+    fun `a correction to an always-capitalised word is capitalised`() {
+        assertEquals("I", WordCasing.forTyped("o", "i", dev.omakey.core.locale.LanguageProfile.English) { null })
+    }
 }

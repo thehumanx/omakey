@@ -250,10 +250,26 @@ private fun SettingsScreen(
     val previewFontFamily = remember(currentFontId) { dev.omakey.app.keyboard.ui.FontCatalog.resolve(currentFontId) }
     val layoutSettings by layoutPreferences.settings.collectAsState()
     val gestureSettings by gesturePreferences.settings.collectAsState()
+    // Whether a microphone can be offered at all (a voice keyboard to hand over to).
+    val settingsContext = androidx.compose.ui.platform.LocalContext.current
+    val voiceAvailable = remember { dev.omakey.app.keyboard.VoiceTyping.find(settingsContext) != null }
     // Collected once here and passed down. Each of these used to be collected again inside every
     // toggle that read it — five separate collectors on layoutPreferences.settings and three on
     // autocorrectPreferences.settings, so touching any one field recomposed all of them.
     val autocorrectSettings by autocorrectPreferences.settings.collectAsState()
+    // First run: the setup steps before anything else (SetupOnboarding).
+    var onboarding by remember { mutableStateOf(SetupOnboarding.shouldShow(settingsContext)) }
+    if (onboarding) {
+        SetupOnboardingScreen(
+            onOpenSystemSettings = onOpenSystemSettings,
+            onSwitchKeyboard = onSwitchKeyboard,
+            onFinish = {
+                SetupOnboarding.markDone(settingsContext)
+                onboarding = false
+            },
+        )
+        return
+    }
     var showTestOverlay by remember { mutableStateOf(false) }
     var showLearnedWordsOverlay by remember { mutableStateOf(false) }
     var showAppRules by remember { mutableStateOf(false) }
@@ -388,6 +404,12 @@ private fun SettingsScreen(
                                     tapPreviewStyle = layoutSettings.tapPreviewStyle,
                                     feedback = feedback,
                                     swipeSensitivity = gestureSettings.swipeSensitivity,
+                                    layoutSettings = layoutSettings,
+                                    // Languages on, as a stand-in for language-and-layout pairs:
+                                    // Settings has no pack registry's layout lists at hand.
+                                    switchTargets = localeSettings.enabledIds.size,
+                                    languageLabel = localeSettings.activeId.substringBefore('_').uppercase(),
+            voiceAvailable = voiceAvailable,
                                 )
                             }
                         }
@@ -434,8 +456,9 @@ private fun SettingsScreen(
                         SettingsSectionKey.SUGGESTION_BAR -> BarPagesPage(topStripPreferences, layoutSettings.numberRow)
                         SettingsSectionKey.QUICK_ACCESS -> QuickAccessTilesPage()
                         SettingsSectionKey.BUTTONS -> {
-                            EmojiSlotKeyRow(layoutSettings, layoutPreferences)
-                            SpacebarSideKeyRow(layoutSettings, layoutPreferences)
+                            EmojiSlotKeyRow(layoutSettings, layoutPreferences, voiceAvailable)
+                            SpacebarSideKeyRow(layoutSettings, layoutPreferences, voiceAvailable)
+                            VoiceInBarToggle(layoutSettings, layoutPreferences, voiceAvailable)
                             SpacebarLabelRow(layoutSettings, layoutPreferences)
                         }
                         SettingsSectionKey.SYMBOLS -> {
@@ -448,7 +471,9 @@ private fun SettingsScreen(
                         SettingsSectionKey.CORRECTIONS -> {
                             AutocorrectToggle(autocorrectSettings, autocorrectPreferences)
                             NextWordPredictionToggle(predictionPreferences)
+                            CandidatesOnKeysToggle(predictionPreferences)
                             SentenceEmojiToggle(predictionPreferences)
+                            ColonEmojiToggle(predictionPreferences)
                         }
                         SettingsSectionKey.PUNCTUATION -> {
                             AutoCapitalizeToggle(autocorrectSettings, autocorrectPreferences)
@@ -471,7 +496,7 @@ private fun SettingsScreen(
                             ClipboardHistoryToggle(clipboardPreferences)
                             ClickableSettingRow(
                                 key = SettingKey.CLIPBOARD_HISTORY,
-                                description = "Pin, remove or clear what you copied.",
+                                description = "Search, pin, remove or clear what you copied.",
                                 onClick = { showClipboardHistoryOverlay = true },
                             )
                         }
@@ -564,6 +589,9 @@ private fun SettingsScreen(
             layoutMode = layoutMode,
             fontId = currentFontId,
             onClose = { showSizePositionOverlay = false },
+            switchTargets = localeSettings.enabledIds.size,
+            languageLabel = localeSettings.activeId.substringBefore('_').uppercase(),
+            voiceAvailable = voiceAvailable,
         )
     }
     dev.omakey.app.design.PushedPage(showThemeEditor) {

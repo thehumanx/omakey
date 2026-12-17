@@ -32,7 +32,9 @@ object WordCasing {
         if (typed.length >= 2 && typed.all { !it.isLetter() || it.isUpperCase() } && typed.any { it.isLetter() }) {
             return chosen.uppercase()
         }
-        return userFixed(chosen, profile, userSpelling) ?: matchCase(typed, chosen)
+        // A word the language always capitalises keeps that, whatever the typo looked like: "o"
+        // corrected to "i" is "I" (2026-12-17).
+        return userFixed(chosen, profile, userSpelling) ?: profile.alwaysCapitalized[chosen.lowercase()] ?: matchCase(typed, chosen)
     }
 
     /** [word] as the suggestion strip shows it: the saved spelling, else the language's own

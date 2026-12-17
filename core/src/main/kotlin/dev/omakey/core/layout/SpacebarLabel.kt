@@ -5,7 +5,7 @@ package dev.omakey.core.layout
  *
  * [LANGUAGE] names the language and layout ("EN - Colemak") whenever the globe key has somewhere to
  * go: two languages, or one language with two or more layouts on. With nothing to switch to it
- * stays blank, as it always was, so a single-language keyboard doesn't change on update.
+ * says "omakey" (developer's request, 2026-12-17), since there is no language to tell apart.
  * [OMAKEY] always says "omakey"; [BLANK] never says anything.
  */
 object SpacebarLabel {
@@ -23,6 +23,6 @@ object SpacebarLabel {
     fun text(mode: String, switchTargets: Int, languageLabel: String): String? = when (mode) {
         OMAKEY -> "omakey"
         BLANK -> null
-        else -> languageLabel.takeIf { switchTargets > 1 }
+        else -> if (switchTargets > 1) languageLabel else "omakey"
     }
 }

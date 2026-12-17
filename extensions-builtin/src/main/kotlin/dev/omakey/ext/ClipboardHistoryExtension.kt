@@ -1,5 +1,6 @@
 package dev.omakey.ext
 
+import dev.omakey.core.theme.searchBox
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
@@ -139,6 +142,38 @@ class ClipboardHistoryExtension : OmakeyExtension {
 
         Box(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxWidth().padding(if (isGridMode) 0.dp else 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                // Looks like a search box, but is a button, as in the emoji panel: the letter keys
+                // come back and type the search (KeyboardViewModel.openClipboardSearch). Only when
+                // there's text to search; images have none.
+                if (items.any { it.contentType == ClipboardContentType.TEXT }) {
+                    val searchSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                    val searchPressed by searchSource.collectIsPressedAsState()
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(CLIP_SEARCH_BOX_HEIGHT_DP.dp)
+                            .let { m -> if (isGridMode) m else m.padding(horizontal = 8.dp, vertical = 4.dp) }
+                            .searchBox(
+                                gridMode = isGridMode,
+                                fill = if (searchPressed) theme.keyBackgroundPressed.toComposeColor() else textColor.copy(alpha = 0.10f),
+                                gridFill = if (searchPressed) theme.keyBackgroundPressed.toComposeColor() else theme.keyboardBackground.toComposeColor(),
+                                borderColor = gridBorderColor,
+                                borderWidth = gridBorderWidth,
+                            )
+                            .clickable(interactionSource = searchSource, indication = null) {
+                                host.keyFeedback()
+                                host.openClipboardSearch(items)
+                            }
+                            .semantics { role = androidx.compose.ui.semantics.Role.Button },
+                        contentAlignment = Alignment.CenterStart,
+                    ) {
+                        Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            val hint = if (searchPressed) pressedTextColor else mutedTextColor
+                            androidx.compose.material3.Icon(dev.omakey.core.icons.OmakeyIcons.Search, contentDescription = null, tint = hint, modifier = Modifier.size(16.dp))
+                            Text(text = "Search clipboard", color = hint, fontSize = 14.sp, modifier = Modifier.padding(start = 8.dp))
+                        }
+                    }
+                }
                 if (items.isEmpty()) {
                     // Empty state: an icon tile, what this is for, and how to fill it.
                     Column(
@@ -417,3 +452,7 @@ internal fun clipSampleSize(width: Int, height: Int, targetW: Int, targetH: Int)
 
 /** How long the "doesn't take images" note stays up. */
 private const val NOTICE_MS = 2_500L
+
+/** The clipboard panel's search box, as tall as the emoji panel's. */
+private const val CLIP_SEARCH_BOX_HEIGHT_DP = 40
+

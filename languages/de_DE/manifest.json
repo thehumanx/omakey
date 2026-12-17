@@ -2,12 +2,20 @@
  "id": "de_DE",
  "displayName": "German",
  "nativeName": "Deutsch",
- "packVersion": "1.0.0",
+ "packVersion": "1.1.0",
  "packFormat": 1,
- "minAppVersionCode": 0,
+ "minAppVersionCode": 72,
  "letterLayout": "qwertz_de",
+ "letterLayoutChoices": [
+  "qwertz_de",
+  "qwertz_letters_de"
+ ],
+ "layoutsOffByDefault": [
+  "qwertz_letters_de"
+ ],
  "layouts": [
-  "layouts/qwertz_de.json"
+  "layouts/qwertz_de.json",
+  "layouts/qwertz_letters_de.json"
  ],
  "model": "lm.bin",
  "profile": "profile.json",

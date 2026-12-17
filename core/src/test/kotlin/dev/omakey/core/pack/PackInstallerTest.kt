@@ -87,6 +87,34 @@ class PackInstallerTest {
         assertTrue(installer.installed().isEmpty())
     }
 
+    /** Two letter layouts, the second one off until the user turns it on (German's "QWERTZ (letters)"). */
+    private fun twoLayouts(offByDefault: String): Map<String, ByteArray> {
+        val manifest = """
+            {"id":"es_ES","displayName":"Test","nativeName":"Prueba","packVersion":"1.0.0","packFormat":1,
+             "letterLayout":"qwerty_test","letterLayoutChoices":["qwerty_test","letters_test"],
+             "layoutsOffByDefault":[$offByDefault],
+             "layouts":["layouts/qwerty_test.json","layouts/letters_test.json"]}
+        """.trimIndent()
+        return TestPacks.validEntries() + mapOf(
+            "manifest.json" to manifest.toByteArray(),
+            "layouts/letters_test.json" to TestPacks.layout("letters_test").toByteArray(),
+        )
+    }
+
+    @Test
+    fun `a layout can arrive switched off`() {
+        val locale = PackInstaller(root).install(TestPacks.zip(temp.newFile("two.zip"), twoLayouts("\"letters_test\"")))
+        assertEquals(listOf("qwerty_test", "letters_test"), locale.letterLayoutChoices.map { it.id })
+        assertEquals(setOf("letters_test"), locale.layoutsOffByDefault)
+    }
+
+    @Test
+    fun `only another choice can be off by default`() {
+        val installer = PackInstaller(root)
+        expectInvalid { installer.install(TestPacks.zip(temp.newFile("unknown.zip"), twoLayouts("\"nope\""))) }
+        expectInvalid { installer.install(TestPacks.zip(temp.newFile("default.zip"), twoLayouts("\"qwerty_test\""))) }
+    }
+
     @Test
     fun `a pack needing a newer app is refused`() {
         val entries = TestPacks.validEntries() + ("manifest.json" to TestPacks.manifest().replace("\"packFormat\":1", "\"packFormat\":1,\"minAppVersionCode\":999").toByteArray())

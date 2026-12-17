@@ -1,5 +1,6 @@
 package dev.omakey.ext
 
+import dev.omakey.core.theme.searchBox
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -135,10 +136,13 @@ class EmojiPanelExtension : OmakeyExtension {
                     Modifier
                         .fillMaxWidth()
                         .height(SEARCH_BOX_HEIGHT_DP.dp)
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                        .background(
-                            if (searchPressed) theme.keyBackgroundPressed.toComposeColor() else textColor.copy(alpha = SEARCH_BOX_ALPHA),
-                            androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                        .let { m -> if (isGridMode) m else m.padding(horizontal = 8.dp, vertical = 4.dp) }
+                        .searchBox(
+                            gridMode = isGridMode,
+                            fill = if (searchPressed) theme.keyBackgroundPressed.toComposeColor() else textColor.copy(alpha = SEARCH_BOX_ALPHA),
+                            gridFill = if (searchPressed) theme.keyBackgroundPressed.toComposeColor() else theme.keyboardBackground.toComposeColor(),
+                            borderColor = gridBorderColor,
+                            borderWidth = theme.gridBorderWidth.toDp(),
                         )
                         .clickable(interactionSource = searchSource, indication = null) {
                             host.keyFeedback()
