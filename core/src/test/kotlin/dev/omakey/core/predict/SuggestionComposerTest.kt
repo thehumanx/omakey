@@ -171,4 +171,29 @@ class SuggestionComposerTest {
         assertEquals(3, result.words.size)
         assertTrue(result.fromCorrection)
     }
+
+    @Test
+    fun `a never-produce word is not a next-word guess`() {
+        val english = dev.omakey.core.locale.LanguageProfile.English
+        val profile = dev.omakey.core.pack.ProfileSpec(script = english.script, hasCase = true, neverProduce = listOf("they")).toProfile()
+        val guardedIndex = AutocorrectIndex().apply { load(TestLanguageModel.load(), PersonalLanguageModel(), profile) }
+        predictions.predictions = listOf("they", "the", "it")
+        val result = runBlocking { SuggestionComposer(guardedIndex, predictions).nextWord("and", null) }
+        assertFalse("they" in result.words)
+        assertTrue("the" in result.words)
+    }
+
+    // Review, 2026-12-21: a case-blind "is it the typed word?" check treats ı and i as one letter,
+    // so the restored word was dropped as a duplicate of what was typed. "thıs" stands in for
+    // Turkish "kirmizi" → "kırmızı" with the English test model.
+    @Test
+    fun `a Turkish dotted or dotless i restoration is not taken for the typed word`() {
+        val english = dev.omakey.core.locale.LanguageProfile.English
+        val profile = dev.omakey.core.pack.ProfileSpec(script = english.script, hasCase = true, equivalentLetters = listOf("iı"))
+            .toProfile(dev.omakey.core.locale.Casing.TURKIC)
+        val turkicIndex = AutocorrectIndex().apply { load(TestLanguageModel.load(), PersonalLanguageModel(), profile) }
+        val result = runBlocking { SuggestionComposer(turkicIndex, predictions, profile = { profile }).forWordInProgress("thıs", null, null) }
+        assertTrue("expected 'this' in ${result.words}", "this" in result.words)
+        assertTrue("expected the typed 'thıs' in ${result.words}", "thıs" in result.words)
+    }
 }

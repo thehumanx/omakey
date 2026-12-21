@@ -9,6 +9,9 @@ Thank you to @mikolajpietka, who reported four of these for Polish (#33), and on
 u/Mega__Maniac, who asked for removing dictionary words, UK English and the Backspace slide.
 
 ### Added
+- **Turkish**, a language to download in Settings, with the Turkish Q keyboard or a plain QWERTY
+  with ç ğ ı ö ş ü on long-press. Shift gives İ on the i key and I on the ı key, and words typed
+  without the Turkish letters are put right ("gunaydin" → "günaydın").
 - **English (UK)**, a language to download in Settings: the same English with British spellings
   (colour, organise, travelled). American spellings are put right as you type, and words that are
   British too in another sense (a gas meter, a computer program) are left alone.

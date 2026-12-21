@@ -61,7 +61,8 @@ object PackLoader {
 
         val profile = try {
             dev.omakey.core.locale.OrthographicConfusions.applyDefaults(
-                parse(inside(dir, manifest.profile), ProfileSpec.serializer()).toProfile(),
+                parse(inside(dir, manifest.profile), ProfileSpec.serializer())
+                    .toProfile(dev.omakey.core.locale.Casing.forLocale(manifest.id)),
                 manifest.id,
             )
         } catch (e: IllegalArgumentException) {
@@ -109,7 +110,7 @@ object PackLoader {
         val respellings = manifest.respellings?.let { path ->
             inside(dir, path).readLines()
                 .mapNotNull { line -> line.split('\t').takeIf { it.size == 2 && it[0].isNotBlank() && it[1].isNotBlank() } }
-                .associate { (typed, replacement) -> typed.toLookupForm() to replacement }
+                .associate { (typed, replacement) -> typed.toLookupForm(dev.omakey.core.locale.Casing.forLocale(manifest.id)) to replacement }
         }.orEmpty()
         return base.copy(
             profile = if (respellings.isEmpty()) base.profile else base.profile.withRespellings(respellings),

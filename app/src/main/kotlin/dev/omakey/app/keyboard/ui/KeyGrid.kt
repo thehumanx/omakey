@@ -1264,7 +1264,7 @@ private fun SymbolModeOverlay(
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = if (uppercase) buildString(option.length) { option.forEach { append(it.uppercaseChar()) } } else option,
+                            text = if (uppercase) LocalCasing.current.upper(option) else option,
                             color = (if (isHighlighted) theme.onAccent else theme.labelOn(theme.keyBackground)).toComposeColor(),
                             fontFamily = fontFamily,
                             fontSize = 20.sp,
@@ -1663,9 +1663,10 @@ private fun KeyCell(
     liftWhenPressed: Boolean,
     modifier: Modifier,
 ) {
+    val casing = LocalCasing.current
     val label = key.label.let {
         if (it.length != 1) return@let it
-        if (alwaysShowUppercaseLetters || shiftOn || capsLockOn) it.uppercase() else it.lowercase()
+        if (alwaysShowUppercaseLetters || shiftOn || capsLockOn) casing.upper(it) else casing.lower(it)
     }
     // Scaled by the user's key text size (Settings → Keys); the space bar's label stays small.
     val textScale = LocalKeyTextScale.current
@@ -1822,7 +1823,7 @@ private fun KeyCell(
         if (hint != null) {
             Text(
                 // A letter hint (ъ on х) follows the keycaps' case, like the label does.
-                text = if (hint.length == 1 && (alwaysShowUppercaseLetters || shiftOn || capsLockOn)) hint.uppercase() else hint,
+                text = if (hint.length == 1 && (alwaysShowUppercaseLetters || shiftOn || capsLockOn)) LocalCasing.current.upper(hint) else hint,
                 // Faded from the key's label, but never below 4.5:1 (hints only
                 // appear on keys without an icon, so labelSpec is what it sits beside).
                 color = theme.fadedLabelOn(labelSurface, SECONDARY_SYMBOL_ALPHA).toComposeColor(),
@@ -1897,6 +1898,10 @@ private fun Modifier.craftedKeyFace(
  * keyboard and by Settings' previews. A local rather than a parameter: it reaches every key label
  * without threading through each row and grid call. */
 internal val LocalKeyTextScale = androidx.compose.runtime.staticCompositionLocalOf { 1f }
+
+/** The active language's casing, so key labels drawn in capitals use its rules (Turkish i → İ,
+ * ı → I). Provided by the keyboard; root rules elsewhere (Settings' previews). */
+internal val LocalCasing = androidx.compose.runtime.staticCompositionLocalOf { dev.omakey.core.locale.Casing.ROOT }
 
 
 /**

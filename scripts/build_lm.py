@@ -172,7 +172,7 @@ def read_norvig_bigrams(path: Path, verbose: bool) -> Counter:
     return counts
 
 
-def read_hunspell(dic_path: Path, aff_path: Path, verbose: bool, accept=None) -> set[str]:
+def read_hunspell(dic_path: Path, aff_path: Path, verbose: bool, accept=None, lower=str.lower) -> set[str]:
     """The Hunspell dictionary with its affix rules applied, giving inflected forms too.
 
     The `.dic` file lists only stems, each tagged with the affix flags it accepts — "cat/SM" rather
@@ -184,7 +184,8 @@ def read_hunspell(dic_path: Path, aff_path: Path, verbose: bool, accept=None) ->
     back to gate 2 or is simply absent, whereas over-generating would start inventing words.
 
     [accept] decides what counts as a word; English's WORD_RE by default. Other languages
-    (`build_lang_lm.py`) pass their own alphabet.
+    (`build_lang_lm.py`) pass their own alphabet, and [lower] their own lowercasing (Turkish
+    keeps I → ı and İ → i, which `str.lower` gets wrong).
     """
     if accept is None:
         accept = WORD_RE.match
@@ -230,7 +231,7 @@ def read_hunspell(dic_path: Path, aff_path: Path, verbose: bool, accept=None) ->
         # Some dictionaries follow the entry with morphological fields ("chat/S. po:nom").
         entry = line.strip().split()[0] if line.strip() else ""
         stem, _, flags = entry.partition("/")
-        stem = stem.strip().lower().replace("’", "'")
+        stem = lower(stem.strip()).replace("’", "'")
         if not stem:
             continue
         if accept(stem):

@@ -31,13 +31,13 @@ data class BlockedWords(
         val blocked = byLocale[localeId].orEmpty()
         val removed = removedByLocale[localeId].orEmpty()
         if (blocked.isEmpty() && removed.isEmpty()) return false
-        val lower = word.toLookupForm()
+        val lower = word.toLookupForm(dev.omakey.core.locale.Casing.forLocale(localeId))
         return lower in blocked || lower in removed
     }
 
     fun isRemoved(localeId: String, word: String): Boolean {
         val removed = removedByLocale[localeId] ?: return false
-        return removed.isNotEmpty() && word.toLookupForm() in removed
+        return removed.isNotEmpty() && word.toLookupForm(dev.omakey.core.locale.Casing.forLocale(localeId)) in removed
     }
 
     /** Words blocked with Never suggest (not the removed ones). */
@@ -50,15 +50,15 @@ class BlockedWordsPreferences(context: Context) {
     private val store = PreferenceStore(context, PREFS_NAME, ::load)
     val settings: StateFlow<BlockedWords> = store.settings
 
-    fun block(localeId: String, word: String) = change(localeId) { it + word.toLookupForm() }
+    fun block(localeId: String, word: String) = change(localeId) { it + word.toLookupForm(dev.omakey.core.locale.Casing.forLocale(localeId)) }
 
-    fun unblock(localeId: String, word: String) = change(localeId) { it - word.toLookupForm() }
+    fun unblock(localeId: String, word: String) = change(localeId) { it - word.toLookupForm(dev.omakey.core.locale.Casing.forLocale(localeId)) }
 
     /** Takes a dictionary word out of the dictionary; see [BlockedWords]. */
-    fun remove(localeId: String, word: String) = change(localeId, REMOVED_PREFIX) { it + word.toLookupForm() }
+    fun remove(localeId: String, word: String) = change(localeId, REMOVED_PREFIX) { it + word.toLookupForm(dev.omakey.core.locale.Casing.forLocale(localeId)) }
 
     /** Puts a removed word back. */
-    fun restore(localeId: String, word: String) = change(localeId, REMOVED_PREFIX) { it - word.toLookupForm() }
+    fun restore(localeId: String, word: String) = change(localeId, REMOVED_PREFIX) { it - word.toLookupForm(dev.omakey.core.locale.Casing.forLocale(localeId)) }
 
     private fun change(localeId: String, prefix: String = KEY_PREFIX, transform: (Set<String>) -> Set<String>) {
         val current = if (prefix == REMOVED_PREFIX) store.settings.value.removedOf(localeId) else store.settings.value.of(localeId)

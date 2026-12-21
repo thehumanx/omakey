@@ -63,6 +63,9 @@ import kotlin.math.pow
  * only after [load] has populated it.
  */
 class PersonalLanguageModel(private val clock: () -> Long = { System.currentTimeMillis() }) {
+    /** The language's casing, for the lookup form words are kept under (Turkish i/ı). */
+    @Volatile var casing: dev.omakey.core.locale.Casing = dev.omakey.core.locale.Casing.ROOT
+
 
     /** One learned word. [count] is decayed to [lastUsed]; compare two entries only after bringing
      * both to the same instant with [decayedCount]. */
@@ -123,7 +126,7 @@ class PersonalLanguageModel(private val clock: () -> Long = { System.currentTime
         /** How many ordinary uses this one counts for. See [KEPT_OVER_CORRECTION_WEIGHT]. */
         weight: Float = if (explicit) EXPLICIT_SAVE_WEIGHT else 1f,
     ): Entry? {
-        val lower = word.toLookupForm()
+        val lower = word.toLookupForm(casing)
         if (lower.isEmpty()) return null
         val existing = byWord[lower]
         if (!explicit && existing == null && !isWorthLearning(lower)) return null
@@ -151,7 +154,7 @@ class PersonalLanguageModel(private val clock: () -> Long = { System.currentTime
     }
 
     fun forget(word: String) {
-        val lower = word.toLookupForm()
+        val lower = word.toLookupForm(casing)
         val removed = byWord.remove(lower) ?: return
         vocabulary?.indexOf(lower)?.takeIf { it != LanguageModel.NO_WORD }?.let { byVocabularyId.remove(it) }
         totalCount -= removed.count
@@ -159,14 +162,14 @@ class PersonalLanguageModel(private val clock: () -> Long = { System.currentTime
     }
 
     /** The spelling the user saved for [word] ("iPhone"), or null when it has none. */
-    fun spellingOf(word: String): String? = byWord[word.toLookupForm()]?.display
+    fun spellingOf(word: String): String? = byWord[word.toLookupForm(casing)]?.display
 
-    fun contains(word: String): Boolean = word.toLookupForm() in byWord
+    fun contains(word: String): Boolean = word.toLookupForm(casing) in byWord
 
     /** Whether this word may be treated as real, and so left alone by autocorrect. See the class
      * doc — this is deliberately much harder to earn than mere presence. */
     fun isTrusted(word: String): Boolean {
-        val entry = byWord[word.toLookupForm()] ?: return false
+        val entry = byWord[word.toLookupForm(casing)] ?: return false
         return entry.isAdmitted(clock())
     }
 
@@ -177,7 +180,7 @@ class PersonalLanguageModel(private val clock: () -> Long = { System.currentTime
 
     /** Whether the user saved this deliberately — exactly what decides if a second swipe-up can
      * un-learn it, so a casually-typed word is never removable that way. */
-    fun isExplicit(word: String): Boolean = byWord[word.toLookupForm()]?.explicit == true
+    fun isExplicit(word: String): Boolean = byWord[word.toLookupForm(casing)]?.explicit == true
 
     /** Interpolates the personal estimate over the corpus one for a word already resolved to a
      * vocabulary id — the form the correction hot loop uses. */
@@ -189,7 +192,7 @@ class PersonalLanguageModel(private val clock: () -> Long = { System.currentTime
 
     fun adjust(word: String, staticLogProbability: Float): Float {
         if (byWord.isEmpty()) return staticLogProbability
-        val entry = byWord[word.toLookupForm()] ?: return staticLogProbability
+        val entry = byWord[word.toLookupForm(casing)] ?: return staticLogProbability
         return interpolate(entry, staticLogProbability)
     }
 

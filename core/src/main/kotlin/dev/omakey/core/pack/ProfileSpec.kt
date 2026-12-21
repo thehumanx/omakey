@@ -1,5 +1,7 @@
 package dev.omakey.core.pack
 
+import dev.omakey.core.locale.toLookupForm
+
 import dev.omakey.core.locale.LanguageProfile
 import dev.omakey.core.locale.Script
 import kotlinx.serialization.Serializable
@@ -33,12 +35,15 @@ data class ProfileSpec(
     val confusableLetters: List<String> = emptyList(),
     /** See [LanguageProfile.omittableLetters]; same fallback. */
     val omittableLetters: String = "",
+    /** Words never offered or produced by correction, though left in the dictionary; see
+     * [LanguageProfile.neverProduce]. Absent in older packs. */
+    val neverProduce: List<String> = emptyList(),
 ) {
-    fun toProfile(): LanguageProfile {
+    fun toProfile(casing: dev.omakey.core.locale.Casing = dev.omakey.core.locale.Casing.ROOT): LanguageProfile {
         require(doubleSpaceInserts.length == 1) { "doubleSpaceInserts must be one character" }
         require(punctuationCycle.isNotEmpty()) { "punctuationCycle must not be empty" }
         require(digits == null || digits.length == 10) { "digits must be ten characters" }
-        val emoji = emojiWords.mapKeys { it.key.lowercase() }
+        val emoji = emojiWords.mapKeys { casing.lower(it.key) }
         return LanguageProfile(
             script = script,
             hasCase = hasCase,
@@ -47,15 +52,17 @@ data class ProfileSpec(
             openingPunctuation = openingPunctuation.toSet(),
             doubleSpaceInserts = doubleSpaceInserts.single(),
             punctuationCycle = punctuationCycle.toList(),
-            contractions = contractions.mapKeys { it.key.lowercase() },
-            emojiFor = { word -> emoji[word.lowercase()].orEmpty().take(MAX_EMOJI) },
+            contractions = contractions.mapKeys { casing.lower(it.key) },
+            emojiFor = { word -> emoji[casing.lower(word)].orEmpty().take(MAX_EMOJI) },
             equivalentLetters = equivalentLetters,
             clitics = clitics,
             autoApplyCorrections = autoApplyCorrections,
             digits = digits ?: LanguageProfile.defaultDigits(script),
-            keepAsTyped = keepAsTyped.map { it.lowercase() }.toSet(),
+            keepAsTyped = keepAsTyped.map { casing.lower(it) }.toSet(),
             confusableLetters = confusableLetters,
             omittableLetters = omittableLetters.toSet(),
+            casing = casing,
+            neverProduce = neverProduce.map { it.toLookupForm(casing) }.toSet(),
         )
     }
 }

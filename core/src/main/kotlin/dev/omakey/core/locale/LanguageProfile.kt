@@ -83,6 +83,12 @@ class LanguageProfile(
      * "color" → "colour" in English (UK). Exact and certain, like [contractions], so applied
      * without the gates a guessed correction needs. From a variant pack (`PackManifest.base`). */
     val respellings: Map<String, String> = emptyMap(),
+    /** How this language capitalises: [Casing.TURKIC] for Turkish's two i's, [Casing.ROOT]
+     * otherwise. From the locale id ([Casing.forLocale]), not the pack's profile. */
+    val casing: Casing = Casing.ROOT,
+    /** Words autocorrect, accent restoration and the bar never offer, in lookup form: vulgar
+     * forms one letter from a clean word (Turkish i/ı). See `AutocorrectIndex.neverProduces`. */
+    val neverProduce: Set<String> = emptySet(),
 ) {
     /** This profile with other spelling-confusion tables; everything else unchanged. */
     fun withOrthography(confusable: List<String>, omittable: Set<Char>): LanguageProfile =
@@ -115,13 +121,15 @@ class LanguageProfile(
         omittableLetters = omittable,
         strayLetters = strayLetters,
         respellings = respellings,
+        casing = casing,
+        neverProduce = neverProduce,
     )
 
     init {
         require(digits.length == 10) { "digits must be exactly ten characters, got ${digits.length}" }
     }
 
-    private val cliticsLongestFirst = clitics.map { it.toLookupForm() }.sortedByDescending { it.length }
+    private val cliticsLongestFirst = clitics.map { it.toLookupForm(casing) }.sortedByDescending { it.length }
 
     /**
      * [word] split into its leading clitic and the rest ("L'homme" → "L'", "homme"), each part in
@@ -130,7 +138,7 @@ class LanguageProfile(
      */
     fun splitClitic(word: String): Pair<String, String>? {
         if (cliticsLongestFirst.isEmpty()) return null
-        val lookup = word.toLookupForm()
+        val lookup = word.toLookupForm(casing)
         val clitic = cliticsLongestFirst.firstOrNull { lookup.startsWith(it) && lookup.length > it.length } ?: return null
         return word.substring(0, clitic.length) to word.substring(clitic.length)
     }

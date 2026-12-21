@@ -80,4 +80,20 @@ class KeyboardGeometryDerivationTest {
         assertEquals(4f, geometry.squaredDistance('क', 'ग'), 0f)
         assertEquals(KeyboardGeometry.UNRELATED, geometry.squaredDistance('क', 'a'), 0f)
     }
+
+    // Turkish Q: "I" is the capital of ı, "İ" the capital of i. Root rules sent "I" to the i key.
+    @Test
+    fun `turkish capitals find their own i keys`() {
+        fun key(c: String) = KeyDefinition(c, c.first().code)
+        val turkish = KeyboardLayout(
+            id = "test_tr",
+            rows = listOf(
+                KeyRow("qwertyuıopğü".map { key(it.toString()) }),
+                KeyRow("asdfghjklşi".map { key(it.toString()) }),
+            ),
+        )
+        val geometry = KeyboardGeometry.from(turkish, casing = dev.omakey.core.locale.Casing.TURKIC)
+        assertEquals(geometry.centerOf('ı'), geometry.centerOf('I'))
+        assertEquals(geometry.centerOf('i'), geometry.centerOf('İ'))
+    }
 }

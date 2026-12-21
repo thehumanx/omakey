@@ -211,4 +211,11 @@ class WordTrackerTest {
         assertEquals("package", words.commitBufferedWord()?.word)
         assertEquals("my", words.previousToLastCommitted)
     }
+
+    @Test
+    fun `turkish words are remembered in turkish lower case`() {
+        val words = WordTracker().apply { casing = dev.omakey.core.locale.Casing.TURKIC }
+        words.commitWord("ILIK")
+        assertEquals("ılık", words.lastCommitted)
+    }
 }

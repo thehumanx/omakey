@@ -235,8 +235,13 @@ only carry the ones you use. Settings → Languages → "Get more languages" lis
   ż and ź on z, and so on.
 - **Ukrainian** — the standard ЙЦУКЕН keyboard with ї and є, ґ a long-press on г, and the
   apostrophe in words like "м'ясо" kept as part of the word.
+- **Turkish** — the Turkish Q keyboard, or plain QWERTY with ç, ğ, ı, ö, ş and ü a long-press on
+  their base letter. Shift gives İ on the i key and I on the ı key, and words typed without the
+  Turkish letters are put right: "gunaydin" becomes "günaydın". Rude words never come up as a
+  suggestion or a correction.
 
 German, Polish and Ukrainian need omakey 6.3.0 or newer.
+Turkish needs a newer omakey than 7.0.0.
 
 **Installing a language from a file.** Settings → Languages → "Install from file" installs a
 language pack you already have as a `.zip`, without going through the list. It's there for packs

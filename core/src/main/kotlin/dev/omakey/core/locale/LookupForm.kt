@@ -15,9 +15,10 @@ import java.text.Normalizer
  * Cheap for the common case: already-NFC text (all ASCII, and everything the keyboard itself types)
  * returns from the quick check without being copied.
  */
-fun CharSequence.toLookupForm(): String {
+fun CharSequence.toLookupForm(casing: Casing = Casing.ROOT): String {
     // The typographic apostrophe folds onto the ASCII one, as it does in the builder: "l’homme" and
     // "l'homme" are the same word. Same length, so positions still line up with the typed text.
-    val lower = toString().lowercase().replace('\u2019', '\'')
+    // [Casing.ROOT] is String.lowercase(), as before; Turkish keeps its two i's apart.
+    val lower = (if (casing == Casing.ROOT) toString().lowercase() else casing.lower(this)).replace('\u2019', '\'')
     return if (Normalizer.isNormalized(lower, Normalizer.Form.NFC)) lower else Normalizer.normalize(lower, Normalizer.Form.NFC)
 }
