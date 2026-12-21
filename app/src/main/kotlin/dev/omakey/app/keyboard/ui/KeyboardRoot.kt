@@ -647,7 +647,11 @@ fun KeyboardRoot(
             CandidateLine(
                 candidates = uiState.suggestions,
                 activeIndex = uiState.activeSuggestionIndex.coerceIn(0, uiState.suggestions.lastIndex),
-                quoteActive = uiState.firstSuggestionKind != dev.omakey.app.keyboard.SuggestionKind.PLAIN,
+                blankActive = dev.omakey.core.predict.CandidatePlacement.blankActive(
+                    cycleIndex = uiState.activeSuggestionIndex,
+                    active = uiState.suggestions.firstOrNull(),
+                    onScreen = uiState.wordOnScreen,
+                ),
                 // Grid mode: a band in the border colour, so the line reads as one of the grid's
                 // own seams rather than text loose across two bordered rows.
                 band = if (isGridMode) theme.gridBorderColor else null,

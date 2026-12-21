@@ -485,6 +485,8 @@ class OmakeyInputMethodService :
             clipboardText = ::currentClipboardText,
             blockedWords = { blockedWordsPreferences.settings.value },
             blockWord = { localeId, word -> blockedWordsPreferences.block(localeId, word) },
+            removeWord = { localeId, word -> blockedWordsPreferences.remove(localeId, word) },
+            restoreWord = { localeId, word -> blockedWordsPreferences.restore(localeId, word) },
             emojiSkinTone = { emojiSkinTonePreferences.tones },
             typingStats = typingStats,
             appRule = { pkg -> perAppPreferences.settings.value.rule(pkg) },

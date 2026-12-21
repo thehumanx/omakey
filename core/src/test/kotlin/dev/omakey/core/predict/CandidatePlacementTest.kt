@@ -3,6 +3,7 @@ package dev.omakey.core.predict
 import dev.omakey.core.layout.NumberPads
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -36,4 +37,33 @@ class CandidatePlacementTest {
 
     @Test fun `a split candidate is followed after its second word`() =
         assertEquals("is" to "this", CandidatePlacement.followingContext("this is", "thanks"))
+
+    // "you" typed: the list is [you, your, …] and "you" is already on screen. The first swipe down
+    // used to land on "you" and change nothing (developer report, 2026-12-21).
+    @Test
+    fun `swipe down skips a choice that is already on screen`() {
+        assertEquals(1, CandidatePlacement.nextDifferent(listOf("you", "your", "yours"), -1, "you"))
+        assertEquals(2, CandidatePlacement.nextDifferent(listOf("you", "your", "yours"), 1, "your"))
+    }
+
+    @Test
+    fun `swipe down moves to the first choice when it changes the word`() {
+        assertEquals(0, CandidatePlacement.nextDifferent(listOf("happy", "hapt"), -1, "happt"))
+    }
+
+    @Test
+    fun `swipe down at the end, or with nothing else to offer, changes nothing`() {
+        assertNull(CandidatePlacement.nextDifferent(listOf("you", "your"), 1, "your"))
+        assertNull(CandidatePlacement.nextDifferent(listOf("you"), -1, "you"))
+        assertNull(CandidatePlacement.nextDifferent(emptyList(), -1, "you"))
+    }
+
+    @Test
+    fun `the middle is blank only while space keeps the word as it stands`() {
+        assertTrue(CandidatePlacement.blankActive(cycleIndex = -1, active = "you", onScreen = "you"))
+        assertFalse(CandidatePlacement.blankActive(cycleIndex = -1, active = "happy", onScreen = "happt"))
+        // Swiped back to it: it is a choice the user picked, so it shows.
+        assertFalse(CandidatePlacement.blankActive(cycleIndex = 0, active = "you", onScreen = "you"))
+        assertFalse(CandidatePlacement.blankActive(cycleIndex = -1, active = null, onScreen = "you"))
+    }
 }

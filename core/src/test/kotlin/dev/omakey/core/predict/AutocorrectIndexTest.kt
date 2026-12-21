@@ -200,6 +200,20 @@ class AutocorrectIndexTest {
         assertNotNull(index.correct("keynaord"))
     }
 
+    // "plotholes" is two words in the dictionary ("plot holes"), and "plotholws" adds a slip on
+    // top of the missing space (developer report, 2026-12-20): both used to get no choices at all.
+    @Test
+    fun `a missing space with one slipped key still finds the two words`() {
+        assertEquals("plot holes", topCandidate("plotholes"))
+        assertEquals("plot holes", topCandidate("plotholws"))
+        assertTrue("plot holes" in index.alternatives("plotholws", limit = 3))
+    }
+
+    @Test
+    fun `a slip in a split is offered, never applied by itself`() {
+        assertNull(index.correct("plotholws"))
+    }
+
     @Test
     fun `does not split when one half is not a real word`() {
         assertNull(index.correct("helloqwzxjv"))
@@ -329,5 +343,31 @@ class AutocorrectIndexTest {
         assertEquals("it", index.correct("jt"))
         assertEquals(null, index.correct("ot"))
         assertEquals(null, index.correct("JS"))
+    }
+
+    // Reddit, 2026-12-20: "amd" is a dictionary word, so typing it for "and" was never fixed.
+    // Swiping up on it removes it; removed, it is a typo like any other.
+    @Test
+    fun `a word removed from the dictionary is corrected like a typo`() {
+        assertTrue(index.isKnown("amd"))
+        assertNull(index.correct("amd"))
+        index.removedWords = { setOf("amd") }
+        assertFalse(index.isKnown("amd"))
+        assertEquals("and", index.correct("amd"))
+    }
+
+    @Test
+    fun `a removed word is never a correction`() {
+        index.removedWords = { setOf("and") }
+        assertNotEquals("and", index.correct("anf"))
+        assertFalse(index.alternatives("anf", 5).contains("and"))
+    }
+
+    @Test
+    fun `the most common words are marked as such and rare ones are not`() {
+        assertTrue(index.isCommon("the"))
+        assertTrue(index.isCommon("and"))
+        assertFalse(index.isCommon("amd"))
+        assertFalse(index.isCommon("zzqx"))
     }
 }

@@ -1,0 +1,16 @@
+{
+ "id": "en_GB",
+ "displayName": "English (UK)",
+ "nativeName": "English (UK)",
+ "shortLabel": "EN GB",
+ "packVersion": "1.0.0",
+ "packFormat": 1,
+ "minAppVersionCode": 78,
+ "base": "en_US",
+ "model": "lm.bin",
+ "respellings": "respellings.tsv",
+ "notices": [
+  "LICENSE-varcon.txt"
+ ],
+ "license": "English model as in the app; British spellings from VarCon (permission notice in LICENSE-varcon.txt); see sources"
+}

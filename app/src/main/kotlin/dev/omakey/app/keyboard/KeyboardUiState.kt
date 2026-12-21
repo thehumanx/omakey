@@ -103,6 +103,10 @@ data class KeyboardUiState(
      * [suggestions] currently applied via swipe up/down cycling. The suggestion strip highlights
      * this index (falling back to 0 when -1), not always index 0. */
     val activeSuggestionIndex: Int = -1,
+    /** The word in focus as it stands in the text right now (what space keeps), or null. The
+     * line on the keys leaves its middle blank when that is all the active choice would say;
+     * see [dev.omakey.core.predict.CandidatePlacement.blankActive]. */
+    val wordOnScreen: String? = null,
     /** Resolved from the focused field's [EditorInfo.imeOptions] each time a new field is
      * focused — drives both the Enter key's label (e.g. "Go", "Send") and what it actually does
      * on tap. [EditorInfo.IME_ACTION_NONE] (the default) means "just insert a newline." */

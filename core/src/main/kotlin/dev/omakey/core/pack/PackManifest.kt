@@ -22,8 +22,20 @@ data class PackManifest(
     val packFormat: Int,
     /** Oldest app `versionCode` that can use this pack. */
     val minAppVersionCode: Int = 0,
-    /** Id of the layout in [layouts] that is the language's letter layout. */
-    val letterLayout: String,
+    /**
+     * A language built into the app (`en_US`) this pack is a variant of: its layouts, layout
+     * choices and text rules are the built-in language's, and only the model (with the names) come
+     * from the pack. English (UK) is English (US) re-spelled (`scripts/build_en_gb.py`), and
+     * English's rules (contractions, shorthand, "i" → "I") live in code, not in a profile.json. A
+     * pack with a base has no layouts or profile, so it also raises [minAppVersionCode]: an older
+     * app's index filter never offers it.
+     */
+    val base: String? = null,
+    /** With [base]: a TSV of `typed<TAB>replacement` spellings applied on space as certain fixes
+     * ([dev.omakey.core.locale.LanguageProfile.respellings]): US "color" → "colour". */
+    val respellings: String? = null,
+    /** Id of the layout in [layouts] that is the language's letter layout. Unused with [base]. */
+    val letterLayout: String = "",
     /** Letter layouts the user can choose between (AZERTY or QWERTY for French), first the
      * default; empty when there's only [letterLayout]. */
     val letterLayoutChoices: List<String> = emptyList(),
@@ -33,7 +45,7 @@ data class PackManifest(
      * on, which is why a pack using it also raises [minAppVersionCode]. */
     val layoutsOffByDefault: List<String> = emptyList(),
     /** Paths inside the pack of every layout JSON, the letter layout included. */
-    val layouts: List<String>,
+    val layouts: List<String> = emptyList(),
     val model: String = "lm.bin",
     val profile: String = "profile.json",
     /** Optional: emoji names and keywords in this language (research 5.3), same TSV as the app's

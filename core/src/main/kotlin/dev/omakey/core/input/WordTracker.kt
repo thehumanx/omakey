@@ -138,6 +138,21 @@ class WordTracker {
         lastCommittedCased = word
     }
 
+    /**
+     * Makes [word], already finished, the word in progress again: its space was backspaced away
+     * or the cursor was put right after it, and typing continues it. It stops being the last
+     * finished word; the one before takes its place as context (what came before that is not
+     * known any more).
+     */
+    fun resumeWord(word: String) {
+        if (lastCommitted == word.lowercase()) {
+            lastCommitted = previousToLastCommitted
+            lastCommittedCased = previousToLastCommitted
+            previousToLastCommitted = null
+        }
+        replaceBuffer(word)
+    }
+
     /** Forgets everything, for a new field or any edit that lands the cursor somewhere the
      * typing-order bookkeeping can no longer describe. [boundarySeparator] returns to a space
      * rather than persisting, since there is no longer a boundary it refers to. */

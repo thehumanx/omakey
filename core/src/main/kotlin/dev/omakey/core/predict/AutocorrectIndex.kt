@@ -60,6 +60,14 @@ class AutocorrectIndex(
     @Volatile private var personal: PersonalLanguageModel = PersonalLanguageModel()
     @Volatile private var profile: LanguageProfile = LanguageProfile.English
     @Volatile private var correctionFloor: Float = Float.NEGATIVE_INFINITY
+    @Volatile private var commonFloor: Float = Float.POSITIVE_INFINITY
+
+    /**
+     * Dictionary words the user removed (lookup forms), read on each use so a change in Settings
+     * applies at once. Removed, a word is not known — so typing it is corrected like a typo — and
+     * is never a correction. See [BlockedWords].
+     */
+    @Volatile var removedWords: () -> Set<String> = { emptySet() }
     @Volatile private var strictFloor: Float = Float.NEGATIVE_INFINITY
 
     /** Which letter each digit is the long-press of on the keyboard in use; see [DigitSlips]. Set
@@ -205,6 +213,7 @@ class AutocorrectIndex(
             sorted.getOrElse(sorted.size - 1 - rank) { sorted.firstOrNull() ?: Float.NEGATIVE_INFINITY }
         correctionFloor = floorAtRank(correctionRank)
         strictFloor = floorAtRank(strictRank)
+        commonFloor = floorAtRank(COMMON_RANK)
         model = languageModel
     }
 
@@ -232,11 +241,20 @@ class AutocorrectIndex(
     fun isKnown(word: String): Boolean {
         profile.splitClitic(word)?.let { return isKnown(it.second) }
         val lower = word.toLookupForm()
+        if (lower in removedWords()) return false
         // isTrusted, not contains: a word picked up from casual typing must not gain immunity from
         // correction just by having been typed once. See PersonalLanguageModel's class doc.
         if (personal.isTrusted(lower)) return true
         val languageModel = model ?: return false
         return languageModel.indexOf(lower) != LanguageModel.NO_WORD
+    }
+
+    /** Whether [word] is one of the language's [COMMON_RANK] most common words: too central to
+     * take out of the dictionary with a swipe that may have been a slip. */
+    fun isCommon(word: String): Boolean {
+        val languageModel = model ?: return false
+        val id = languageModel.indexOf((profile.splitClitic(word)?.second ?: word).toLookupForm())
+        return id != LanguageModel.NO_WORD && languageModel.unigramLogProbability(id) >= commonFloor
     }
 
     /**
@@ -328,6 +346,7 @@ class AutocorrectIndex(
         // Checked before the length gate below — several contraction keys ("im", "id") are shorter
         // than MIN_LENGTH and would otherwise never reach contractionFor() at all.
         contractionFor(lower)?.let { results += it }
+        if (!isKnown(lower)) profile.respellings[lower]?.let { results += it }
         if (lower.length < MIN_LENGTH) {
             // Too short to correct on its own, but not to offer: an accent put back ("ze" → "że",
             // #29), and, for letters that aren't a word ("wt"), one-letter fixes ("we", "wet").
@@ -345,7 +364,7 @@ class AutocorrectIndex(
         val editBound = if (lower.length >= thirdEditMinLength) maxBrowsableEdits else minOf(maxEdits, maxBrowsableEdits)
         collectCandidates(lower, correctionFloor, context, editBound, taps, scored)
         if (!isKnown(lower)) {
-            correctSplitCandidate(lower, context)?.let { scored += it }
+            correctSplitCandidate(lower, context, allowSlip = scored.isEmpty())?.let { scored += it }
         }
         scored.sortByDescending { it.score }
         // Only candidates in the same league as the best one. Without this, a strip with one good
@@ -419,7 +438,9 @@ class AutocorrectIndex(
             if (isCorrection) fromCorrection += key else fromCorrection -= key
         }
         val typedId = languageModel.indexOf(lower)
-        if (typedId != LanguageModel.NO_WORD && !languageModel.isFragment(typedId)) offer(lower, language(typedId), isCorrection = false)
+        if (typedId != LanguageModel.NO_WORD && !languageModel.isFragment(typedId) && lower !in removedWords()) {
+            offer(lower, language(typedId), isCorrection = false)
+        }
         for ((rank, word) in completions.withIndex()) {
             val id = languageModel.indexOf(word.toLookupForm())
             if (id == LanguageModel.NO_WORD) {
@@ -495,6 +516,8 @@ class AutocorrectIndex(
         if (lower.length < MIN_LENGTH || lower.length > MAX_LENGTH) return null
         if (!profile.isWord(lower)) return null
         if (isKnown(lower)) return null // never "correct" an already-real word
+        // Another variety's spelling ("color" in English (UK)): the same word, so certain.
+        profile.respellings[lower]?.let { return it }
 
         val scored = rankedCorrections(lower, context, taps)
         if (scored.isEmpty()) return null
@@ -558,7 +581,7 @@ class AutocorrectIndex(
         val languageModel = model ?: return null
         if (personal.isTrusted(lower)) return null
         val typedId = languageModel.indexOf(lower)
-        val typedScore = if (typedId == LanguageModel.NO_WORD || languageModel.isFragment(typedId)) {
+        val typedScore = if (typedId == LanguageModel.NO_WORD || languageModel.isFragment(typedId) || lower in removedWords()) {
             Float.NEGATIVE_INFINITY
         } else {
             channel.languageModelWeight *
@@ -686,7 +709,7 @@ class AutocorrectIndex(
     internal fun rankedCorrections(lower: String, context: Context = Context.NONE, taps: TouchTrace.Taps? = null): List<Scored> {
         val scored = ArrayList<Scored>(SCORED_CAPACITY)
         collectCandidates(lower, correctionFloor, context, maxEdits, taps, scored)
-        correctSplitCandidate(lower, context)?.let { scored += it }
+        correctSplitCandidate(lower, context, allowSlip = scored.isEmpty())?.let { scored += it }
         scored.sortByDescending { it.score }
         return scored
     }
@@ -715,19 +738,28 @@ class AutocorrectIndex(
         // certain route into the vocabulary needs a more certain destination.
         val offFirstLetterFloor = maxOf(floor, strictFloor)
         val typedId = languageModel.indexOf(typed)
+        val removed = removedWords()
         forEachCandidate(languageModel, typed) { id, offFirstLetter ->
             if (id == typedId) return@forEachCandidate
-            val prior = languageModel.unigramLogProbability(id)
-            if (prior < (if (offFirstLetter) offFirstLetterFloor else floor)) return@forEachCandidate
             if (languageModel.isFragment(id)) return@forEachCandidate
             // The typed word with only accents put back is always in reach, however many: Polish
             // "zolw" is three edits from "żółw", over any bound, and was corrected to "dole"
             // instead (issue #29). Counted as edits only alongside a real typo, so a slip plus a
             // missing accent is still held to [editBound] (freeing those too measured 0.2–0.5 %
             // more wrong corrections of mistyped words). The channel prices each accent either way.
-            if (!differsOnlyByAccents(languageModel, typed, id)) {
+            //
+            // Nor is it held to the frequency floor: that cut is a rank (the 25,000 most common
+            // words), and a language with many forms per word has most of them below it. Polish
+            // "oczekujących" is in the pack, yet "oczekujacych" got no fix and an empty strip
+            // (issue #33). The letters as typed are a non-word and only accents change, so a rare
+            // target is still the word meant.
+            val accentsOnly = differsOnlyByAccents(languageModel, typed, id)
+            if (!accentsOnly) {
+                val prior = languageModel.unigramLogProbability(id)
+                if (prior < (if (offFirstLetter) offFirstLetterFloor else floor)) return@forEachCandidate
                 editDistance(languageModel, typed, id, editBound) ?: return@forEachCandidate
             }
+            if (removed.isNotEmpty() && languageModel.wordAt(id) in removed) return@forEachCandidate
             val cost = channelCost(languageModel, typed, id, taps)
             val languageScore = personal.adjustById(
                 id,
@@ -756,38 +788,68 @@ class AutocorrectIndex(
      * beaten by some pair of short ones. Real damage, caught by the evaluation harness — "seperate"
      * was being "corrected" to "see rate" and "wierd" to "ie rd".
      */
-    private fun correctSplitCandidate(lower: String, context: Context): Scored? {
+    private fun correctSplitCandidate(lower: String, context: Context, allowSlip: Boolean): Scored? {
         val languageModel = model ?: return null
         if (lower.length < MIN_SPLIT_LENGTH) return null
         var best: String? = null
         var bestScore = Float.NEGATIVE_INFINITY
-        // The string as typed, plus every single-character-deleted variant of it.
-        for (removed in -1 until lower.length) {
-            val candidate = if (removed < 0) lower else lower.removeRange(removed, removed + 1)
-            if (candidate.length < MIN_SPLIT_LENGTH) continue
-            // Missing space is always a deletion; a stray character is an extra insertion.
-            val channelCost = channel.deletion() + if (removed < 0) 0f else channel.insertion()
-            for (split in MIN_SPLIT_WORD_LENGTH..(candidate.length - MIN_SPLIT_WORD_LENGTH)) {
-                val leftId = languageModel.indexOf(candidate.substring(0, split))
-                if (leftId == LanguageModel.NO_WORD) continue
-                if (languageModel.unigramLogProbability(leftId) < strictFloor) continue
-                val rightId = languageModel.indexOf(candidate.substring(split))
-                if (rightId == LanguageModel.NO_WORD) continue
-                if (languageModel.unigramLogProbability(rightId) < strictFloor) continue
-                // The right half is scored *in context of the left*, so a pair that genuinely
-                // occurs together ("this is") is rewarded over one that merely consists of two
-                // common words ("see rate").
-                val languageScore =
-                    languageModel.logProbability(leftId, context.previousId, context.beforePreviousId) +
-                        languageModel.logProbability(rightId, leftId, context.previousId)
-                val score = -channelCost + channel.languageModelWeight * languageScore
-                if (score > bestScore) {
-                    bestScore = score
-                    best = "${candidate.substring(0, split)} ${candidate.substring(split)}"
-                }
+        // The string as typed, and every single-character-deleted variant of it (a stray
+        // character where the space should have been).
+        val plain = ArrayList<Pair<String, Float>>()
+        plain += lower to 0f
+        for (removed in lower.indices) plain += lower.removeRange(removed, removed + 1) to channel.insertion()
+        for ((candidate, slipCost) in plain) scoreSplits(languageModel, candidate, slipCost, context)?.let { if (it.score > bestScore) { bestScore = it.score; best = it.text } }
+        best?.let { return Scored(it, bestScore) }
+        // A last resort, when nothing else fits ([allowSlip]: no single word, no plain split):
+        // one key slipped onto its neighbour as well ("plotholws" = "plot" + "holes", "w" for
+        // "e"; developer report, 2026-12-20), with both words at least [MIN_SLIP_SPLIT_WORD_LENGTH]
+        // long. Unrestricted, it padded real lists with junk pairs ("am bible", "jeff et",
+        // "inter raining" beside "interacting"). Priced as both mistakes, so offered, rarely applied.
+        if (!allowSlip) return null
+        val alphabet = firstLetters
+        for (at in lower.indices) {
+            val letter = alphabet.letters.indexOf(lower[at])
+            if (letter < 0) continue
+            for (neighbour in alphabet.neighbours[letter]) {
+                val intended = alphabet.letters[neighbour]
+                val candidate = lower.substring(0, at) + intended + lower.substring(at + 1)
+                scoreSplits(languageModel, candidate, channel.substitution(lower[at], intended), context, MIN_SLIP_SPLIT_WORD_LENGTH)
+                    ?.let { if (it.score > bestScore) { bestScore = it.score; best = it.text } }
             }
         }
         return best?.let { Scored(it, bestScore) }
+    }
+
+    /** The best way to read [candidate] as two words with the space missing, its channel cost
+     * [slipCost] plus the missing space; see [correctSplitCandidate]. */
+    private fun scoreSplits(
+        languageModel: LanguageModel,
+        candidate: String,
+        slipCost: Float,
+        context: Context,
+        minWordLength: Int = MIN_SPLIT_WORD_LENGTH,
+    ): Scored? {
+        if (candidate.length < minWordLength * 2) return null
+        // Missing space is always a deletion, plus whatever slip the variant assumes.
+        val channelCost = channel.deletion() + slipCost
+        var best: Scored? = null
+        for (split in minWordLength..(candidate.length - minWordLength)) {
+            val leftId = languageModel.indexOf(candidate.substring(0, split))
+            if (leftId == LanguageModel.NO_WORD) continue
+            if (languageModel.unigramLogProbability(leftId) < strictFloor) continue
+            val rightId = languageModel.indexOf(candidate.substring(split))
+            if (rightId == LanguageModel.NO_WORD) continue
+            if (languageModel.unigramLogProbability(rightId) < strictFloor) continue
+            // The right half is scored *in context of the left*, so a pair that genuinely
+            // occurs together ("this is") is rewarded over one that merely consists of two
+            // common words ("see rate").
+            val languageScore =
+                languageModel.logProbability(leftId, context.previousId, context.beforePreviousId) +
+                    languageModel.logProbability(rightId, leftId, context.previousId)
+            val score = -channelCost + channel.languageModelWeight * languageScore
+            if (best == null || score > best.score) best = Scored("${candidate.substring(0, split)} ${candidate.substring(split)}", score)
+        }
+        return best
     }
 
     /**
@@ -980,6 +1042,8 @@ class AutocorrectIndex(
         const val MAX_LENGTH = 24
         const val MIN_SPLIT_WORD_LENGTH = 2
         const val MIN_SPLIT_LENGTH = MIN_SPLIT_WORD_LENGTH * 2
+        /** Each word of a split that also assumes a slipped key; see correctSplitCandidate. */
+        const val MIN_SLIP_SPLIT_WORD_LENGTH = 4
 
         /**
          * Structural bound on the candidate set for the **silent auto-apply** path. Ranking within
@@ -1030,6 +1094,9 @@ class AutocorrectIndex(
         /** Correction targets must be at least this common — a rank in the frequency ordering, so
          * the bar doesn't move when the vocabulary size changes. */
         const val CORRECTION_RANK = 25_000
+
+        /** See [isCommon]. */
+        const val COMMON_RANK = 1_000
         const val STRICT_RANK = 8_000
 
         /**

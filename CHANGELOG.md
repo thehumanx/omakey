@@ -5,6 +5,56 @@ All notable changes to omakey are documented here. Format loosely follows
 
 ## [Unreleased]
 
+Thank you to @mikolajpietka, who reported four of these for Polish (#33), and on Reddit to
+u/Mega__Maniac, who asked for removing dictionary words, UK English and the Backspace slide.
+
+### Added
+- **English (UK)**, a language to download in Settings: the same English with British spellings
+  (colour, organise, travelled). American spellings are put right as you type, and words that are
+  British too in another sense (a gas meter, a computer program) are left alone.
+- **Slide from Backspace to delete several words.** Press Backspace and slide left: each step
+  highlights one more word, sliding back right gives them back, and lifting deletes what's
+  highlighted. A quick flick from Backspace still deletes one word.
+
+### Changed
+- **The word choices show on every page of the bar.** Start typing a word while the bar shows
+  Snippets, Numbers or Tools and it turns to the word choices; when the word is done it goes back
+  to the page you had open. Tapping numbers on the Numbers page doesn't turn it.
+- **Holding a letter opens its accents next to it,** not in the middle of the keyboard. The plain
+  letter has a place in the row too, over the key, so a letter held by mistake can slide back to
+  it. Keys on the right open toward the left.
+
+### Fixed
+- **Accents put back on less common words.** "oczekujacych" now becomes "oczekujących", and such
+  words are offered above the keys and by swiping down. Only the most common words were reached
+  before, which left out most forms of Polish words. Spanish, French, German, Portuguese and
+  Italian gain too.
+- **Saving a word after fixing a letter inside it** saves the whole word, not just the letter
+  typed.
+- **Swipe down finishes the word with its space,** as tapping a choice does: swipe to "your"
+  and keep typing the next word. More swipes still change it, swipe up still goes back, and a
+  space you type out of habit right after a picked word doesn't make two.
+- **One swipe down goes to the next word.** Type "you" and the choices began with "you" itself,
+  so the first swipe down changed nothing and "your" took two. Swipe down now always moves to a
+  word different from the one in the text.
+- **No repeat of the word you typed.** With word choices on the keys, the middle stays empty while
+  space would keep your word as typed, so the next choice sits beside it. No quote marks on the
+  keys any more, and in the bar only a real fix is quoted, not the word as you typed it.
+- **Two words with the space missing and a slip, like "plotholws".** Its choices now offer
+  "plot holes". Only when no other word fits, so ordinary typos don't get odd pairs in their list.
+- **Swipe down never glues a word into another one.** With the cursor inside or right after a
+  word, the bar used to show next-word guesses, and a swipe down typed one into the word
+  ("plo|tholws" became "plothetholws"). The bar now stays empty there. And after a word the
+  dictionary doesn't know, swipe down says there are no other spellings instead of typing "the"
+  after it.
+- **Adding letters to a finished word.** Type "pack", a space, backspace the space and type "age":
+  that's now "package", with suggestions for it. The new letters used to start a word of their
+  own ("age"). The same when you put the cursor right after a word and keep typing.
+- **Swipe up removes a dictionary word.** On a word that came with the keyboard, swipe up used to
+  only say "already in the dictionary". Now it takes the word out, so typing it is corrected like
+  a typo: remove "amd" and it becomes "and". Swipe up again, or Settings → Learned words → Blocked,
+  puts it back. The most common words (like "the") are kept, since a swipe there is usually a slip.
+
 ## [7.0.0] — 2026-12-17
 
 The biggest change to typing yet: the choices for the word you're typing sit right above the

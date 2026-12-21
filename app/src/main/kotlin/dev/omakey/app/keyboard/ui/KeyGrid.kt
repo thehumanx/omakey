@@ -112,6 +112,9 @@ internal val EXTENDED_POPUP_SYMBOLS = listOf(
 /** The long-press popup's cell sizes and side padding. One set of numbers for the overlay that
  * draws the cells and the gesture loop that picks one — see [dev.omakey.core.layout.PopupStripGeometry]. */
 private val POPUP_PADDING = 8.dp
+
+/** How far a Backspace slide moves for each further word it highlights: about a key's width. */
+private val BACKSPACE_SLIDE_STEP = 30.dp
 private val POPUP_MIN_CELL = 36.dp
 private val POPUP_MAX_CELL = 56.dp
 private val POPUP_STRIP_HEIGHT = 56.dp
@@ -350,6 +353,14 @@ internal fun KeyGrid(
                             // when hints are shown — instead of whatever cell happens to be drawn
                             // under the spot the finger is already resting on.
                             var accentMoved = false
+                            // Backspace slide (Reddit, 2026-12-20, as on Gboard): a touch that
+                            // starts on Backspace and slides left highlights a word per step, back
+                            // right gives them back, and lifting deletes what is highlighted.
+                            val downOnBackspace = keyEntryAt(down.position.x, down.position.y)
+                                ?.let { keyBoundsState.value[it]?.first?.code } == SpecialKeyCode.BACKSPACE
+                            var backspaceSlide = false
+                            var backspaceSlideAnchorX = 0f
+                            val backspaceSlideStepPx = BACKSPACE_SLIDE_STEP.toPx()
 
                             val longPressJob: Job = scope.launch(touchJobsParent) {
                                 delay(gestureSettings.longPressDelayMs.toLong())
@@ -614,6 +625,16 @@ internal fun KeyGrid(
                                         trackpadSelecting = false
                                         touchPlan.up(down.id.value, cancelled = true, tapResolved = false)
                                         settled = true
+                                    } else if (backspaceSlide) {
+                                        // A consumed lift is Compose cancelling the touch: give the
+                                        // highlighted words back rather than delete them.
+                                        if (viewModel.endBackspaceSelect(delete = !change.isConsumed)) {
+                                            feedback.play(FeedbackEvent.SWIPE_DELETE)
+                                            onSwipeDeleteTriggeredStable()
+                                        }
+                                        machine.onTouch(TouchSample(change.position.x, change.position.y, now, TouchAction.UP))
+                                        touchPlan.up(down.id.value, cancelled = true, tapResolved = false)
+                                        settled = true
                                     } else if (dragState != null) {
                                         // Commits whichever option is selected: the one the finger
                                         // slid onto, or — if it never moved — the plain letter, or
@@ -737,6 +758,11 @@ internal fun KeyGrid(
                                             cursorDragAnchorY += lines * cursorLineStepPx
                                         }
                                     }
+                                } else if (backspaceSlide) {
+                                    // One word per step left of where the slide began; the first
+                                    // as soon as it begins, so a short flick still takes a word.
+                                    val words = 1 + kotlin.math.floor((backspaceSlideAnchorX - change.position.x) / backspaceSlideStepPx).toInt()
+                                    if (viewModel.backspaceSelectWords(words.coerceAtLeast(0))) feedback.play(FeedbackEvent.CURSOR_STEP)
                                 } else if (dragState != null) {
                                     // The option drawn under the finger is the one selected — the
                                     // cells' positions come from the same PopupStripGeometry the
@@ -773,24 +799,37 @@ internal fun KeyGrid(
                                         val maxCellPx = POPUP_MAX_CELL.toPx()
                                         val maxCells = dev.omakey.core.layout.PopupStripGeometry.maxCells(widthPx, paddingPx, minCellPx)
                                         var options = dragState.options
-                                        // options[0] is the plain letter, which has no cell.
-                                        var geometry = dev.omakey.core.layout.PopupStripGeometry.of(widthPx, paddingPx, options.size - 1, minCellPx, maxCellPx)
+                                        // options[0] is the plain letter, in the cell over the
+                                        // held key, so a hold by mistake can slide back to it.
+                                        var geometry = popupStripGeometry(widthPx, paddingPx, options.size, minCellPx, maxCellPx, dragState.heldRect)
                                         // Sliding on past the last cell reveals more symbols beyond
                                         // the key's own set, one per half-cell, while there is room —
                                         // unless the user set their own symbols, which are the whole
                                         // popup ("exact", see LayoutSettings.popupSymbols).
                                         val overflow = layoutSettings.popupSymbols.isEmpty()
-                                        while (overflow && change.position.x > geometry.endPx + geometry.cellPx / 2 && options.size - 1 < maxCells) {
+                                        while (overflow && geometry.isPastFarEnd(change.position.x) && options.size < maxCells) {
                                             val next = EXTENDED_POPUP_SYMBOLS.firstOrNull { it !in options } ?: break
                                             options = options + next
-                                            geometry = dev.omakey.core.layout.PopupStripGeometry.of(widthPx, paddingPx, options.size - 1, minCellPx, maxCellPx)
+                                            geometry = popupStripGeometry(widthPx, paddingPx, options.size, minCellPx, maxCellPx, dragState.heldRect)
                                         }
-                                        val index = geometry.indexAt(change.position.x) + 1
+                                        val index = geometry.indexAt(change.position.x)
                                         if (index != dragState.highlightedIndex) feedback.play(FeedbackEvent.VARIANT_PICK)
                                         if (options !== dragState.options || index != dragState.highlightedIndex) {
                                             accentDragState = dragState.copy(options = options, highlightedIndex = index)
                                         }
                                     }
+                                } else if (downOnBackspace && change.position.x - down.position.x < -touchSlopPx &&
+                                    kotlin.math.abs(change.position.x - down.position.x) > kotlin.math.abs(change.position.y - down.position.y) &&
+                                    viewModel.beginBackspaceSelect()
+                                ) {
+                                    // Leftwards from Backspace: the slide takes over this touch,
+                                    // instead of the swipe-left word delete and its hold-repeat.
+                                    longPressJob.cancel()
+                                    touchPlan.suppressRelease(down.id.value)
+                                    tapPreview.hide()
+                                    backspaceSlide = true
+                                    backspaceSlideAnchorX = change.position.x
+                                    if (viewModel.backspaceSelectWords(1)) feedback.play(FeedbackEvent.CURSOR_STEP)
                                 } else {
                                     val gestureEvent = machine.onTouch(
                                         TouchSample(change.position.x, change.position.y, now, TouchAction.MOVE),
@@ -1108,6 +1147,23 @@ private fun SymbolPeekOverlay(
     }
 }
 
+/** The long-press strip's cells for [count] options: option 0 (the held letter) over the held
+ * key, the rest toward the keyboard's middle; centred when the key's bounds aren't known. One
+ * function for the overlay that draws and the gesture loop that picks, so they can't disagree. */
+internal fun popupStripGeometry(
+    widthPx: Float,
+    paddingPx: Float,
+    count: Int,
+    minCellPx: Float,
+    maxCellPx: Float,
+    heldRect: androidx.compose.ui.geometry.Rect?,
+): dev.omakey.core.layout.PopupStripGeometry =
+    if (heldRect != null) {
+        dev.omakey.core.layout.PopupStripGeometry.anchored(widthPx, paddingPx, count, minCellPx, maxCellPx, heldRect.center.x)
+    } else {
+        dev.omakey.core.layout.PopupStripGeometry.of(widthPx, paddingPx, count, minCellPx, maxCellPx)
+    }
+
 /** Full-width symbol-mode overlay for [AccentDragState] — supersedes the old small floating
  * popup/tooltip (real user feedback: "instead of a popup or tooltip, fade into symbol mode").
  * Rendered over the *entire* key grid (not anchored above the held key) and cross-fades against
@@ -1148,25 +1204,19 @@ private fun SymbolModeOverlay(
             Modifier.fillMaxWidth().let { m -> if (stripTopPx == null) m else m.offset { androidx.compose.ui.unit.IntOffset(0, stripTopPx.toInt()) } },
         ) {
             val widthPx = with(density) { maxWidth.toPx() }
-            // state.options[0] is always the held key's own base label (see AccentDragState's
-            // doc) — kept in the underlying list so the drag-distance math and "release without
-            // dragging types the base char" behavior in KeyGrid's gesture loop stay unchanged, but
-            // not worth a cell here: the user is already looking at that exact key, so redundantly
-            // re-showing it in its own popup is just visual noise. Only the special characters
-            // past it get a cell.
-            val displayOptions = state.options.drop(1)
+            // state.options[0] is the held key's own letter, and has a cell too, over the key: a
+            // letter held by mistake can slide back to it (issue #33). It used to have none, so any
+            // movement after the popup opened made the plain letter unreachable.
+            val displayOptions = state.options
             // The same geometry the gesture loop selects with, so each cell is drawn exactly where
             // a finger picks it. Cells shrink as the overflow tier adds options, within limits.
             val geometry = with(density) {
-                dev.omakey.core.layout.PopupStripGeometry.of(widthPx, POPUP_PADDING.toPx(), displayOptions.size, POPUP_MIN_CELL.toPx(), POPUP_MAX_CELL.toPx())
+                popupStripGeometry(widthPx, POPUP_PADDING.toPx(), displayOptions.size, POPUP_MIN_CELL.toPx(), POPUP_MAX_CELL.toPx(), state.heldRect)
             }
             val cellWidthDp = with(density) { geometry.cellPx.toDp() }
-            Row(
-                modifier = Modifier.offset { androidx.compose.ui.unit.IntOffset(geometry.startPx.toInt(), 0) },
-            ) {
+            Box {
                 val isGridModeOverlay = dev.omakey.core.theme.LocalKeyboardLayoutMode.current == dev.omakey.core.theme.LayoutMode.GRID
-                displayOptions.forEachIndexed { rawIndex, option ->
-                    val index = rawIndex + 1
+                displayOptions.forEachIndexed { index, option ->
                     val isHighlighted = index == state.highlightedIndex
                     // Cells beyond the key's own curated popupChars (the EXTENDED_POPUP_SYMBOLS
                     // overflow tier, reached only by dragging past the curated set) fade in the
@@ -1190,6 +1240,7 @@ private fun SymbolModeOverlay(
                     }
                     Box(
                         modifier = Modifier
+                            .offset { androidx.compose.ui.unit.IntOffset(geometry.cellStartPx(index).toInt(), 0) }
                             .width(cellWidthDp)
                             .height(POPUP_STRIP_HEIGHT)
                             .let { m -> if (isGridModeOverlay) m else m.padding(3.dp) }
@@ -1862,8 +1913,9 @@ internal val LocalKeyTextScale = androidx.compose.runtime.staticCompositionLocal
 internal fun CandidateLine(
     candidates: List<String>,
     activeIndex: Int,
-    /** The active candidate fixes a word (it is quoted, as in the bar). */
-    quoteActive: Boolean,
+    /** The active candidate is only the word as it stands, which space keeps: its slot is left
+     * blank. No quote marks on the keys: the bold already says which one is active. */
+    blankActive: Boolean,
     /** A fill behind the whole line (Grid mode's border colour), or none. */
     band: dev.omakey.core.theme.ColorSpec? = null,
     surface: dev.omakey.core.theme.ColorSpec,
@@ -1899,7 +1951,7 @@ internal fun CandidateLine(
                 val isActive = index == activeIndex
                 val weight = if (isActive) androidx.compose.ui.text.font.FontWeight.SemiBold else androidx.compose.ui.text.font.FontWeight.Normal
                 val style = androidx.compose.ui.text.TextStyle(fontFamily = fontFamily, fontSize = fontSize, fontWeight = weight)
-                val label = if (isActive && quoteActive) "“$word”" else word
+                val label = if (isActive && blankActive) "" else word
                 val shown = remember(label, fontSize, slotPx, weight) {
                     dev.omakey.core.layout.WholeWordFit.cutMiddle(label) { measurer.measure(it, style, maxLines = 1).size.width <= slotPx }
                 }

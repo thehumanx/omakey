@@ -271,4 +271,23 @@ class TextEditorTest {
         assertEquals(true, editorOver(connection).replaceBefore("", "d"))
         assertEquals("abcd", connection.content)
     }
+
+    // Backspace slide (Reddit, 2026-12-20): each step highlights what one more swipe left deletes.
+    @Test
+    fun `word steps back cover what that many swipes left would delete`() {
+        val editor = editorOver(FakeInputConnection("hello my name is "))
+        assertEquals(listOf(3, 8, 11, 17), editor.wordStepsBackward(10).toList())
+        assertEquals(listOf(3, 8), editor.wordStepsBackward(2).toList())
+    }
+
+    @Test
+    fun `punctuation and emoji glued to a word are steps of their own`() {
+        val editor = editorOver(FakeInputConnection("so what?"))
+        assertEquals(listOf(1, 5, 8), editor.wordStepsBackward(5).toList())
+    }
+
+    @Test
+    fun `no text before the cursor is no steps`() {
+        assertEquals(emptyList<Int>(), editorOver(FakeInputConnection("")).wordStepsBackward(3).toList())
+    }
 }

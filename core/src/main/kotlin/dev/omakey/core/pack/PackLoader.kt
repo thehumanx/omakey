@@ -2,6 +2,7 @@ package dev.omakey.core.pack
 
 import dev.omakey.core.layout.LayoutRepository
 import dev.omakey.core.locale.KeyboardLocale
+import dev.omakey.core.locale.toLookupForm
 import dev.omakey.core.locale.ModelSource
 import dev.omakey.core.predict.lm.LanguageModel
 import kotlinx.serialization.SerializationException
@@ -32,6 +33,7 @@ object PackLoader {
             "needs app version ${manifest.minAppVersionCode} or newer"
         }
         check(manifest.id.matches(ID_PATTERN)) { "bad id '${manifest.id}'" }
+        manifest.base?.let { return loadVariant(dir, manifest, it) }
 
         val layouts = manifest.layouts.map { path ->
             try {
@@ -88,6 +90,35 @@ object PackLoader {
             layoutsOffByDefault = offByDefault,
             languageModel = ModelSource.File(modelFile.absolutePath),
             profile = profile,
+        )
+    }
+
+    /** A pack that is a variant of a built-in language ([PackManifest.base]): that language with
+     * this pack's names and model. */
+    private fun loadVariant(dir: File, manifest: PackManifest, baseId: String): KeyboardLocale {
+        val base = KeyboardLocale.bundled.firstOrNull { it.id == baseId }
+            ?: throw InvalidPackException("unknown base language '$baseId'")
+        if (manifest.id == baseId) throw InvalidPackException("a pack can't replace the built-in '$baseId'")
+        val modelFile = inside(dir, manifest.model)
+        try {
+            LanguageModel.load(modelFile)
+        } catch (e: Exception) {
+            throw InvalidPackException("model: ${e.message}", e)
+        }
+        val emojiKeywords = manifest.emojiKeywords?.let { runCatching { inside(dir, it) }.getOrNull() }
+        val respellings = manifest.respellings?.let { path ->
+            inside(dir, path).readLines()
+                .mapNotNull { line -> line.split('\t').takeIf { it.size == 2 && it[0].isNotBlank() && it[1].isNotBlank() } }
+                .associate { (typed, replacement) -> typed.toLookupForm() to replacement }
+        }.orEmpty()
+        return base.copy(
+            profile = if (respellings.isEmpty()) base.profile else base.profile.withRespellings(respellings),
+            id = manifest.id,
+            displayName = manifest.displayName,
+            nativeName = manifest.nativeName,
+            shortLabel = manifest.shortLabel?.take(MAX_SHORT_LABEL),
+            languageModel = ModelSource.File(modelFile.absolutePath),
+            emojiKeywordsFile = emojiKeywords?.absolutePath ?: base.emojiKeywordsFile,
         )
     }
 

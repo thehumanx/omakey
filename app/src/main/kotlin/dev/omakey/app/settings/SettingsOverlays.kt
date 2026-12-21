@@ -513,6 +513,13 @@ internal fun LearnedWordsOverlay(
         .flatMap { (localeId, set) -> set.map { localeId to it } }
         .filter { (_, word) -> query.isBlank() || word.startsWith(query.trim().lowercase()) }
         .sortedBy { it.second }
+    // Dictionary words taken out with a swipe up; shown under the blocked ones, same tab.
+    val removedShown = blocked.removedByLocale
+        .flatMap { (localeId, set) -> set.map { localeId to it } }
+        .filter { (_, word) -> query.isBlank() || word.startsWith(query.trim().lowercase()) }
+        .sortedBy { it.second }
+    val hiddenCount = blockedShown.size + removedShown.size
+    val severalLanguages = (blocked.byLocale.keys + blocked.removedByLocale.keys).size > 1
 
     val c = Omakey.colors
     OverlayPage(title = "Learned words", onBack = onClose) {
@@ -527,16 +534,16 @@ internal fun LearnedWordsOverlay(
         // Tabs by where each word came from (developer, 2026-12-12; mock:
         // docs/internal/mocks/learned-words-tabs-mock.html). Only learned words are listed; the
         // typed words still on their way to 3 uses are one line of text under the list.
-        val tabs = Groups.tabs(words, blockedShown.size)
+        val tabs = Groups.tabs(words, hiddenCount)
         val learnedAny = words.any(Groups::isLearned)
         val tab = tabs.firstOrNull { it.first == selectedTab }?.first
             ?: tabs.firstOrNull()?.first
-            ?: if (!learnedAny && blockedShown.isNotEmpty()) Groups.Tab.BLOCKED else Groups.Tab.ALL
+            ?: if (!learnedAny && hiddenCount > 0) Groups.Tab.BLOCKED else Groups.Tab.ALL
         val stillLearning = Groups.stillLearningCount(words)
         if (tabs.isNotEmpty()) {
             item(key = "tabs") { LearnedWordTabRow(tabs, tab, onSelect = { selectedTab = it }) }
         }
-        if (!learnedAny && blockedShown.isEmpty()) {
+        if (!learnedAny && hiddenCount == 0) {
             item {
                 EmptyState(
                     OmakeyIcons.Book,
@@ -551,7 +558,7 @@ internal fun LearnedWordsOverlay(
             }
             if (stillLearning > 0) item(key = "still-learning") { StillLearningLine(stillLearning) }
         } else if (tab == Groups.Tab.BLOCKED) {
-            item(key = "note/blocked") {
+            if (blockedShown.isNotEmpty()) item(key = "note/blocked") {
                 Text(
                     "Long-pressed away in the suggestion bar. Never suggested until you bring them back.",
                     style = Omakey.type.caption, color = c.muted,
@@ -560,24 +567,22 @@ internal fun LearnedWordsOverlay(
             }
             // Bringing one back is the only undo for "Never suggest", so they live here.
             items(blockedShown, key = { "blocked/${it.first}/${it.second}" }) { (localeId, word) ->
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .background(c.surface, RoundedCornerShape(dev.omakey.app.design.Radius.control))
-                        .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(word, style = Omakey.type.row, color = c.muted, modifier = Modifier.weight(1f))
-                    if (blocked.byLocale.size > 1) {
-                        Text(
-                            languageNames[localeId] ?: localeId.substringBefore('_').uppercase(),
-                            style = Omakey.type.caption, color = c.muted,
-                            modifier = Modifier.padding(end = 4.dp),
-                        )
+                HiddenWordRow(word, if (severalLanguages) languageNames[localeId] ?: localeId.substringBefore('_').uppercase() else null, "Suggest $word again") {
+                    blockedWordsPreferences.unblock(localeId, word)
+                }
+            }
+            if (removedShown.isNotEmpty()) {
+                item(key = "note/removed") {
+                    Text(
+                        "Removed from the dictionary with a swipe up, so they're corrected like typos. Swipe up on one again, or bring it back here.",
+                        style = Omakey.type.caption, color = c.muted,
+                        modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = if (blockedShown.isEmpty()) 0.dp else 12.dp),
+                    )
+                }
+                items(removedShown, key = { "removed/${it.first}/${it.second}" }) { (localeId, word) ->
+                    HiddenWordRow(word, if (severalLanguages) languageNames[localeId] ?: localeId.substringBefore('_').uppercase() else null, "Put $word back in the dictionary") {
+                        blockedWordsPreferences.restore(localeId, word)
                     }
-                    IconAction(OmakeyIcons.Undo, "Suggest $word again", {
-                        blockedWordsPreferences.unblock(localeId, word)
-                    }, tint = c.muted)
                 }
             }
         } else {
@@ -807,5 +812,24 @@ internal fun OverlayPage(title: String, onBack: () -> Unit, content: androidx.co
             item { PageHeader(title = title, onBack = onBack, modifier = Modifier.padding(start = 4.dp)) }
             content()
         }
+    }
+}
+
+/** A word kept off the bar or out of the dictionary, with the one action that brings it back. */
+@Composable
+private fun HiddenWordRow(word: String, language: String?, undoLabel: String, onUndo: () -> Unit) {
+    val c = Omakey.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(c.surface, RoundedCornerShape(dev.omakey.app.design.Radius.control))
+            .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(word, style = Omakey.type.row, color = c.muted, modifier = Modifier.weight(1f))
+        if (language != null) {
+            Text(language, style = Omakey.type.caption, color = c.muted, modifier = Modifier.padding(end = 4.dp))
+        }
+        IconAction(OmakeyIcons.Undo, undoLabel, onUndo, tint = c.muted)
     }
 }

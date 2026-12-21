@@ -132,4 +132,33 @@ class PackInstallerTest {
         installer.uninstall("es_ES")
         assertTrue(installer.installed().isEmpty())
     }
+
+    // English (UK): a pack that is the built-in English with its own model (Reddit, 2026-12-20).
+    private fun variant(base: String) = mapOf(
+        "manifest.json" to """
+            {"id":"en_GB","displayName":"English (UK)","nativeName":"English (UK)","shortLabel":"EN GB",
+             "packVersion":"1.0.0","packFormat":1,"base":"$base"}
+        """.trimIndent().toByteArray(),
+        "lm.bin" to TestPacks.model.readBytes(),
+    )
+
+    @Test
+    fun `a variant pack is the built-in language with its own names and model`() {
+        val locale = PackInstaller(root).install(TestPacks.zip(temp.newFile("gb.zip"), variant("en_US")))
+        val english = dev.omakey.core.locale.KeyboardLocale.EnUs
+        assertEquals("en_GB", locale.id)
+        assertEquals("English (UK)", locale.displayName)
+        assertEquals("EN GB", locale.spacebarName)
+        assertEquals(english.letterLayout, locale.letterLayout)
+        assertEquals(english.letterLayoutChoices, locale.letterLayoutChoices)
+        assertEquals(english.profile, locale.profile)
+        assertTrue((locale.languageModel as dev.omakey.core.locale.ModelSource.File).path.startsWith(File(root, "en_GB").canonicalPath))
+    }
+
+    @Test
+    fun `a variant of an unknown language, or of itself, is refused`() {
+        expectInvalid { PackInstaller(root).install(TestPacks.zip(temp.newFile("x.zip"), variant("xx_XX"))) }
+        val itself = variant("en_US") + ("manifest.json" to String(variant("en_US").getValue("manifest.json")).replace("\"id\":\"en_GB\"", "\"id\":\"en_US\"").toByteArray())
+        expectInvalid { PackInstaller(root).install(TestPacks.zip(temp.newFile("y.zip"), itself)) }
+    }
 }

@@ -165,11 +165,46 @@ class TextEditor(
         connection.endBatchEdit()
     }
 
+    /**
+     * Where each of the next [maxSteps] swipe-left word steps back from the cursor would start, as
+     * a count of characters before the cursor: element `i` covers `i + 1` steps. The same unit as
+     * [deleteWordBackward] (whitespace, then one run), so the backspace slide highlights exactly
+     * what that many swipes would delete. Shorter than [maxSteps] when the text runs out.
+     */
+    fun wordStepsBackward(maxSteps: Int): IntArray {
+        val textBefore = ic?.getTextBeforeCursor(MAX_CURSOR_CONTEXT_CHARS, 0)?.toString().orEmpty()
+        val steps = ArrayList<Int>()
+        var end = textBefore.length
+        while (steps.size < maxSteps && end > 0) {
+            end = runStartBefore(textBefore, end).first
+            steps += textBefore.length - end
+        }
+        return steps.toIntArray()
+    }
+
+    /** One word step back from [end] in [textBefore]: whitespace, then one run of one kind. The
+     * start of that step, and whether its run is a word (null when it was all whitespace). */
+    private fun runStartBefore(textBefore: String, end: Int): Pair<Int, Boolean?> {
+        var index = end
+        while (index > 0 && textBefore[index - 1].isWhitespace()) index--
+        var runIsWord: Boolean? = null
+        while (index > 0) {
+            val cp = Character.codePointBefore(textBefore, index)
+            if (Character.isWhitespace(cp)) break
+            if (!isAttached(cp)) {
+                val isWord = isWordOrDigit(cp)
+                if (runIsWord == null) runIsWord = isWord else if (isWord != runIsWord) break
+            }
+            index -= Character.charCount(cp)
+        }
+        return index to runIsWord
+    }
+
     private fun wordBackwardDeletionParts(): Pair<String, String>? {
         val textBefore = ic?.getTextBeforeCursor(MAX_CURSOR_CONTEXT_CHARS, 0)?.toString() ?: return null
         if (textBefore.isEmpty()) return null
 
-        var end = textBefore.length
+        val end = textBefore.length
         var index = end
         // Skip trailing whitespace.
         while (index > 0 && textBefore[index - 1].isWhitespace()) index--
@@ -188,16 +223,9 @@ class TextEditor(
         // stay in their word — so the scan saw "❤️" as a one-letter word, removed only the
         // invisible selector, and the heart stayed on screen. A ZWJ, a word character in
         // Devanagari, split 👩‍💻 the same way.
-        var runIsWord: Boolean? = null
-        while (index > 0) {
-            val cp = Character.codePointBefore(textBefore, index)
-            if (Character.isWhitespace(cp)) break
-            if (!isAttached(cp)) {
-                val isWord = isWordOrDigit(cp)
-                if (runIsWord == null) runIsWord = isWord else if (isWord != runIsWord) break
-            }
-            index -= Character.charCount(cp)
-        }
+        val (runStart, scannedIsWord) = runStartBefore(textBefore, end)
+        index = runStart
+        var runIsWord = scannedIsWord
         val before = textBefore.substring(index, end)
 
         // Real bug, fixed: this scan only ever looked backward, so a swipe-left with the cursor

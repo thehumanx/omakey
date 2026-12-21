@@ -40,4 +40,22 @@ object CandidatePlacement {
         val split = splitCorrection(candidate) ?: return candidate to lastCommitted
         return split.second to split.first
     }
+
+    /**
+     * Where a swipe down goes from [cycleIndex] (-1: no swipe yet): the next of [candidates] that
+     * differs from [onScreen], the word as it stands in the text. Null when none does, and the
+     * swipe changes nothing. A swipe down always changes the word: with "you" typed, the list
+     * starts with "you" itself, and the first swipe used to land there, so "your" took two
+     * (developer report, 2026-12-21).
+     */
+    fun nextDifferent(candidates: List<String>, cycleIndex: Int, onScreen: String?): Int? =
+        (cycleIndex + 1 until candidates.size).firstOrNull { candidates[it] != onScreen }
+
+    /**
+     * Whether the middle of the line on the keys is left blank: no swipe yet ([cycleIndex] -1)
+     * and the [active] candidate is just [onScreen], the word as typed, which space keeps. Showing
+     * it again said nothing ("you" over "you"); blank, the next choice sits beside it for a swipe.
+     */
+    fun blankActive(cycleIndex: Int, active: String?, onScreen: String?): Boolean =
+        cycleIndex < 0 && active != null && active == onScreen
 }

@@ -24,6 +24,15 @@ class PackSourcesTest {
         for (pack in packs) {
             val manifest = json.decodeFromString(PackManifest.serializer(), File(pack, "manifest.json").readText())
             assertEquals(pack.name, manifest.id)
+            if (manifest.base != null) {
+                // A variant of a built-in language (English (UK)): its layouts and rules are the
+                // built-in one's, so it has none of its own; its notices ship in the zip.
+                assertTrue("${pack.name}: base", dev.omakey.core.locale.KeyboardLocale.bundled.any { it.id == manifest.base })
+                assertTrue("${pack.name}: no layouts of its own", manifest.layouts.isEmpty())
+                assertTrue("${pack.name}: needs an app that reads base", manifest.minAppVersionCode > 77)
+                File(pack, "LICENSE-varcon.txt").takeIf { pack.name == "en_GB" }?.let { assertTrue(it.isFile) }
+                continue
+            }
             val ids = manifest.layouts.map { LayoutRepository.parse(File(pack, it).readText()).id }
             assertTrue("${pack.name}: letter layout", manifest.letterLayout in ids)
             val profile = json.decodeFromString(ProfileSpec.serializer(), File(pack, manifest.profile).readText()).toProfile()
