@@ -171,4 +171,15 @@ class SuggestionComposerTest {
         assertEquals(3, result.words.size)
         assertTrue(result.fromCorrection)
     }
+
+    @Test
+    fun `a never-produce word is not a next-word guess`() {
+        val english = dev.omakey.core.locale.LanguageProfile.English
+        val profile = dev.omakey.core.pack.ProfileSpec(script = english.script, hasCase = true, neverProduce = listOf("they")).toProfile()
+        val guardedIndex = AutocorrectIndex().apply { load(TestLanguageModel.load(), PersonalLanguageModel(), profile) }
+        predictions.predictions = listOf("they", "the", "it")
+        val result = runBlocking { SuggestionComposer(guardedIndex, predictions).nextWord("and", null) }
+        assertFalse("they" in result.words)
+        assertTrue("the" in result.words)
+    }
 }

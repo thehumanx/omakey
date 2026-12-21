@@ -44,7 +44,9 @@ class SuggestionComposer(
      * always-capitalised words: a Russian user's "Москва" needs it too. */
     private fun cased(words: List<String>): List<String> {
         val language = profile()
-        val allowed = words.filterNot(isBlocked)
+        // The user's "Never suggest" list, and the language's never-produce words (vulgar forms
+        // one letter from a clean one): neither is ever offered.
+        val allowed = words.filterNot { isBlocked(it) || autocorrectIndex.neverProduces(it) }
         if (language.alwaysCapitalized.isEmpty() && allowed.none { spellingOf(it) != null }) return allowed
         return allowed.map { WordCasing.forSuggestion(it, language, spellingOf) }.distinctBy { language.casing.lower(it) }
     }

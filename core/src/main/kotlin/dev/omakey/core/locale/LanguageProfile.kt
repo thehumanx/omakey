@@ -82,6 +82,9 @@ class LanguageProfile(
     /** How this language capitalises: [Casing.TURKIC] for Turkish's two i's, [Casing.ROOT]
      * otherwise. From the locale id ([Casing.forLocale]), not the pack's profile. */
     val casing: Casing = Casing.ROOT,
+    /** Words autocorrect, accent restoration and the bar never offer, in lookup form: vulgar
+     * forms one letter from a clean word (Turkish i/ı). See `AutocorrectIndex.neverProduces`. */
+    val neverProduce: Set<String> = emptySet(),
 ) {
     /** This profile with other spelling-confusion tables; everything else unchanged. */
     fun withOrthography(confusable: List<String>, omittable: Set<Char>): LanguageProfile = LanguageProfile(
@@ -104,6 +107,7 @@ class LanguageProfile(
         omittableLetters = omittable,
         strayLetters = strayLetters,
         casing = casing,
+        neverProduce = neverProduce,
     )
 
     init {

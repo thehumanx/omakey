@@ -1,5 +1,7 @@
 package dev.omakey.core.pack
 
+import dev.omakey.core.locale.toLookupForm
+
 import dev.omakey.core.locale.LanguageProfile
 import dev.omakey.core.locale.Script
 import kotlinx.serialization.Serializable
@@ -33,6 +35,9 @@ data class ProfileSpec(
     val confusableLetters: List<String> = emptyList(),
     /** See [LanguageProfile.omittableLetters]; same fallback. */
     val omittableLetters: String = "",
+    /** Words never offered or produced by correction, though left in the dictionary; see
+     * [LanguageProfile.neverProduce]. Absent in older packs. */
+    val neverProduce: List<String> = emptyList(),
 ) {
     fun toProfile(casing: dev.omakey.core.locale.Casing = dev.omakey.core.locale.Casing.ROOT): LanguageProfile {
         require(doubleSpaceInserts.length == 1) { "doubleSpaceInserts must be one character" }
@@ -57,6 +62,7 @@ data class ProfileSpec(
             confusableLetters = confusableLetters,
             omittableLetters = omittableLetters.toSet(),
             casing = casing,
+            neverProduce = neverProduce.map { it.toLookupForm(casing) }.toSet(),
         )
     }
 }

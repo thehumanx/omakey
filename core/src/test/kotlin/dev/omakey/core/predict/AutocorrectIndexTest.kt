@@ -330,4 +330,27 @@ class AutocorrectIndexTest {
         assertEquals(null, index.correct("ot"))
         assertEquals(null, index.correct("JS"))
     }
+
+    // A pack's neverProduce list (Turkish: vulgar i-forms of clean ı-words). "the" stands in for
+    // such a word because the English test model knows it.
+    private fun guarded(): AutocorrectIndex {
+        val english = dev.omakey.core.locale.LanguageProfile.English
+        val profile = dev.omakey.core.pack.ProfileSpec(
+            script = english.script, hasCase = true, neverProduce = listOf("The"),
+        ).toProfile()
+        return AutocorrectIndex().apply { load(TestLanguageModel.load(), PersonalLanguageModel(), profile) }
+    }
+
+    @Test
+    fun `a never-produce word is never a correction`() {
+        val index = guarded()
+        assertNotEquals("the", index.correct("teh"))
+        assertFalse("the" in index.alternatives("teh", limit = 6))
+    }
+
+    @Test
+    fun `a never-produce word is never offered while typing`() {
+        val index = guarded()
+        assertFalse("the" in index.rankInProgress("th", listOf("the", "they"), 6).words)
+    }
 }

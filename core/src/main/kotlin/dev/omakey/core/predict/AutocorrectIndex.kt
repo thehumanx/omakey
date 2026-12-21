@@ -231,6 +231,22 @@ class AutocorrectIndex(
         personal.forget(lower)
     }
 
+    /**
+     * Whether [word] (or either word of a split) is on the language's never-produce list: a
+     * vulgar form one letter from a clean word. Never offered or applied; and typed, it counts as
+     * not a word for correction, so accent-free "sikildim" still becomes "sıkıldım". Undoing that
+     * correction keeps what was typed, as for any word.
+     */
+    fun neverProduces(word: String): Boolean {
+        val guarded = profile.neverProduce
+        if (guarded.isEmpty()) return false
+        val lower = word.toLookupForm(profile.casing)
+        return lower in guarded || (' ' in lower && lower.split(' ').any { it in guarded })
+    }
+
+    /** [isKnown], except a never-produce word, which correction treats as a typo. */
+    private fun isKnownForCorrection(lower: String): Boolean = isKnown(lower) && !neverProduces(lower)
+
     /** Whether [word] is a real/known word — bundled vocabulary or the user's own. */
     fun isKnown(word: String): Boolean {
         profile.splitClitic(word)?.let { return isKnown(it.second) }
@@ -310,10 +326,21 @@ class AutocorrectIndex(
         context: Context = Context.NONE,
         taps: TouchTrace.Taps? = null,
     ): List<String> {
+        if (profile.neverProduce.isEmpty()) return alternativesOf(word, limit, context, taps)
+        // One spare per guarded word dropped would be exact; a few spare is enough in practice.
+        return alternativesOf(word, limit + NEVER_PRODUCE_SPARE, context, taps).filterNot(::neverProduces).take(limit)
+    }
+
+    private fun alternativesOf(
+        word: String,
+        limit: Int,
+        context: Context,
+        taps: TouchTrace.Taps?,
+    ): List<String> {
         val languageModel = model ?: return emptyList()
         profile.splitClitic(word)?.let { (clitic, rest) ->
             // Taps are dropped: they index the whole typed word, not the part after the clitic.
-            return alternatives(rest, limit, cliticContext(clitic, context), null).map { clitic + it }
+            return alternativesOf(rest, limit, cliticContext(clitic, context), null).map { clitic + it }
         }
         val lower = word.toLookupForm(profile.casing)
         if (limit <= 0 || lower.isEmpty()) return emptyList()
@@ -322,7 +349,7 @@ class AutocorrectIndex(
             // own fixes.
             val readings = LinkedHashSet<String>()
             forms.filterTo(readings, ::isKnown)
-            readings += alternatives(forms.first(), limit, context, null)
+            readings += alternativesOf(forms.first(), limit, context, null)
             return readings.take(limit)
         }
         if (!profile.isWord(lower)) return emptyList()
@@ -347,7 +374,7 @@ class AutocorrectIndex(
         val scored = ArrayList<Scored>(SCORED_CAPACITY)
         val editBound = if (lower.length >= thirdEditMinLength) maxBrowsableEdits else minOf(maxEdits, maxBrowsableEdits)
         collectCandidates(lower, correctionFloor, context, editBound, taps, scored)
-        if (!isKnown(lower)) {
+        if (!isKnownForCorrection(lower)) {
             correctSplitCandidate(lower, context)?.let { scored += it }
         }
         scored.sortByDescending { it.score }
@@ -395,7 +422,8 @@ class AutocorrectIndex(
         taps: TouchTrace.Taps? = null,
     ): InProgress {
         val corrections = alternatives(typed, limit, context, taps)
-        return InProgress(rank(typed, corrections, completions, limit, context, taps), corrections)
+        val ranked = rank(typed, corrections, completions.filterNot(::neverProduces), limit, context, taps)
+        return InProgress(ranked.filterNot(::neverProduces), corrections)
     }
 
     private fun rank(
@@ -497,7 +525,7 @@ class AutocorrectIndex(
         // "já") and made 0.2–0.5 % more mistyped words into wrong ones (Spanish, French).
         if (lower.length < MIN_LENGTH || lower.length > MAX_LENGTH) return null
         if (!profile.isWord(lower)) return null
-        if (isKnown(lower)) return null // never "correct" an already-real word
+        if (isKnownForCorrection(lower)) return null // never "correct" an already-real word
 
         val scored = rankedCorrections(lower, context, taps)
         if (scored.isEmpty()) return null
@@ -516,8 +544,8 @@ class AutocorrectIndex(
      * two-letter word that *is* a word ("ot", "um") is left alone; its fixes are only offered.
      */
     private fun correctShortNonWord(lower: String, context: Context, taps: TouchTrace.Taps?): String? {
-        if (!profile.isWord(lower) || isKnown(lower)) return null
-        val (_, scored) = shortWordScores(lower, context, taps) ?: return null
+        if (!profile.isWord(lower) || isKnownForCorrection(lower)) return null
+        val scored = (shortWordScores(lower, context, taps) ?: return null).second.filterNot { neverProduces(it.text) }
         val best = scored.firstOrNull() ?: return null
         if (best.score < confidenceThreshold) return null
         val runnerUp = scored.getOrNull(1)
@@ -691,6 +719,7 @@ class AutocorrectIndex(
         collectCandidates(lower, correctionFloor, context, maxEdits, taps, scored)
         correctSplitCandidate(lower, context)?.let { scored += it }
         scored.sortByDescending { it.score }
+        if (profile.neverProduce.isNotEmpty()) scored.removeAll { neverProduces(it.text) }
         return scored
     }
 
@@ -981,6 +1010,8 @@ class AutocorrectIndex(
         /** See [correctDigitSlip]. */
         const val DIGIT_SLIP_FIX_MIN_LENGTH = 7
         const val MAX_LENGTH = 24
+        /** Extra alternatives asked for when some may be never-produce words and get dropped. */
+        const val NEVER_PRODUCE_SPARE = 3
         const val MIN_SPLIT_WORD_LENGTH = 2
         const val MIN_SPLIT_LENGTH = MIN_SPLIT_WORD_LENGTH * 2
 
