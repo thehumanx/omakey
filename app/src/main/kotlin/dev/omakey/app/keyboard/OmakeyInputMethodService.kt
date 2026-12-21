@@ -509,6 +509,7 @@ class OmakeyInputMethodService :
         viewModel.hideKeyboard = { requestHideSelf(0) }
         viewModel.voiceInputAvailable = { VoiceTyping.find(this) != null }
         viewModel.startVoiceInput = { VoiceTyping.switchTo(this) }
+        viewModel.openSettings = ::openSettings
         viewModel.setDeviceLocked(isDeviceLocked())
 
         val composeView = ComposeView(this).apply {

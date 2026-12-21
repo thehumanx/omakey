@@ -43,4 +43,11 @@ class TwoThumbSwipeTest {
         assertEquals(TwoThumbSwipe.Action.QUICK_SETTINGS, TwoThumbSwipe.Action.of("gone"))
         assertEquals(TwoThumbSwipe.Action.OFF, TwoThumbSwipe.Action.of("off"))
     }
+
+    @Test
+    fun `voice, settings, and undo and redo are stored and read back`() {
+        assertEquals(TwoThumbSwipe.Action.VOICE, TwoThumbSwipe.Action.of("voice"))
+        assertEquals(TwoThumbSwipe.Action.SETTINGS, TwoThumbSwipe.Action.of("settings"))
+        assertEquals(TwoThumbSwipe.Action.UNDO_REDO, TwoThumbSwipe.Action.of("undo_redo"))
+    }
 }

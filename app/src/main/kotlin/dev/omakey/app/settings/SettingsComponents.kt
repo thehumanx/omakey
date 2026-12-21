@@ -595,12 +595,18 @@ private fun quickTileName(t: dev.omakey.core.layout.QuickTileId) = when (t) {
     dev.omakey.core.layout.QuickTileId.AUTOCORRECT -> "Autocorrect"
     dev.omakey.core.layout.QuickTileId.CLIPBOARD -> "Clipboard"
     dev.omakey.core.layout.QuickTileId.EMOJI -> "Emoji"
+    dev.omakey.core.layout.QuickTileId.VOICE -> "Voice typing"
+    dev.omakey.core.layout.QuickTileId.WORD_CHOICES -> "Word choices"
+    dev.omakey.core.layout.QuickTileId.NUMBER_ROW -> "Number row"
 }
 
 private fun quickTileNote(t: dev.omakey.core.layout.QuickTileId, lastOne: Boolean): String? = when {
     lastOne -> "One tile stays on."
     t == dev.omakey.core.layout.QuickTileId.LANGUAGE -> "Shown with two or more languages"
     t == dev.omakey.core.layout.QuickTileId.AUTOCORRECT -> "Turn autocorrect on or off"
+    t == dev.omakey.core.layout.QuickTileId.VOICE -> "Shown when the phone has voice typing"
+    t == dev.omakey.core.layout.QuickTileId.WORD_CHOICES -> "Turn the word choices on the keys on or off"
+    t == dev.omakey.core.layout.QuickTileId.NUMBER_ROW -> "Turn the number row on or off"
     else -> null
 }
 
@@ -619,6 +625,9 @@ private fun quickTileIcon(t: dev.omakey.core.layout.QuickTileId) = when (t) {
     dev.omakey.core.layout.QuickTileId.AUTOCORRECT -> OmakeyIcons.Check
     dev.omakey.core.layout.QuickTileId.CLIPBOARD -> OmakeyIcons.Clipboard
     dev.omakey.core.layout.QuickTileId.EMOJI -> OmakeyIcons.Emoji
+    dev.omakey.core.layout.QuickTileId.VOICE -> OmakeyIcons.Mic
+    dev.omakey.core.layout.QuickTileId.WORD_CHOICES -> OmakeyIcons.Type
+    dev.omakey.core.layout.QuickTileId.NUMBER_ROW -> OmakeyIcons.Hash
 }
 
 private fun barPageKey(page: dev.omakey.app.keyboard.TopStripTab): SettingKey = when (page) {
@@ -899,7 +908,11 @@ private fun TwoThumbSwipeSettings(settings: GestureSettings, gesturePreferences:
             if (action == dev.omakey.core.gesture.TwoThumbSwipe.Action.OFF) {
                 "Off."
             } else {
-                "Put a thumb on each bottom corner key (?123 and Enter) and swipe up together. Swipe down with two thumbs to go back."
+                when (action) {
+                    dev.omakey.core.gesture.TwoThumbSwipe.Action.UNDO_REDO ->
+                        "Thumbs on ?123 and Enter, swipe up together to undo. Thumbs on the top corner keys (Q and P), swipe down together to redo."
+                    else -> "Put a thumb on each bottom corner key (?123 and Enter) and swipe up together. Swipe down with two thumbs to go back."
+                }
             },
         )
         for (rowChoices in dev.omakey.core.gesture.TwoThumbSwipe.Action.entries.chunked(3)) {
@@ -930,6 +943,8 @@ private fun TwoThumbSwipeSettings(settings: GestureSettings, gesturePreferences:
         high = "Almost all",
         modifier = rememberSettingHighlight(SettingKey.TWO_THUMB_DISTANCE),
     )
+    // Undo and redo takes the swipe down on the letters for redo.
+    if (action == dev.omakey.core.gesture.TwoThumbSwipe.Action.UNDO_REDO) return
     SettingToggle(
         key = SettingKey.TWO_THUMB_DOWN_HIDES,
         description = "On the letters, thumbs on the top corner keys (Q and P) swiping down hide the keyboard.",

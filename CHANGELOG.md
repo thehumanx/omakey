@@ -15,6 +15,10 @@ u/Mega__Maniac, who asked for removing dictionary words, UK English and the Back
 - **English (UK)**, a language to download in Settings: the same English with British spellings
   (colour, organise, travelled). American spellings are put right as you type, and words that are
   British too in another sense (a gas meter, a computer program) are left alone.
+- **More for the two-thumb swipe up:** voice typing, Settings, or Undo and redo. With Undo and
+  redo, two thumbs up from ?123 and Enter undo, and two thumbs down from Q and P redo.
+- **Three more Quick access tiles,** off until you add them in Settings → Quick access: Voice
+  typing, Word choices (on the keys, on or off) and Number row (on or off).
 - **Relaxed swipe angle** (Settings → Gestures, off by default). Swipes left and right still
   count at a slant, up to about 45°, for a thumb that swipes at an angle. Up and down swipes keep
   their own angle, so a slanted delete can't save a word by mistake.

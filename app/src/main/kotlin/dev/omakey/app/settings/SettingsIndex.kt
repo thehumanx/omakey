@@ -138,7 +138,7 @@ internal enum class SettingKey(
     RELAXED_SWIPE_ANGLE("Relaxed swipe angle", SettingsSectionKey.GESTURES, listOf("swipe angle", "slanted swipe", "diagonal", "thumb", "swipe left", "delete word")),
     SWIPE_LEFT_SPACE_STEP("Delete the space separately", SettingsSectionKey.GESTURES, listOf("count space as its own swipe-left delete", "swipe left", "delete word", "backspace")),
     SWIPE_SPACEBAR_LANGUAGE("Swipe the spacebar to change language", SettingsSectionKey.GESTURES, listOf("switch")),
-    TWO_THUMB_SWIPE("Two-thumb swipe up", SettingsSectionKey.GESTURES, listOf("two finger", "both thumbs", "quick settings", "gesture", "corner")),
+    TWO_THUMB_SWIPE("Two-thumb swipe up", SettingsSectionKey.GESTURES, listOf("two finger", "both thumbs", "quick settings", "gesture", "corner", "undo", "redo", "voice", "settings")),
     TWO_THUMB_DISTANCE("Two-thumb swipe distance", SettingsSectionKey.GESTURES, listOf("two finger", "height")),
     TWO_THUMB_DOWN_HIDES("Two-thumb swipe down hides the keyboard", SettingsSectionKey.GESTURES, listOf("two finger", "close", "dismiss", "hide")),
     LEARN_FROM_TYPING("Learn from my typing", SettingsSectionKey.LEARNING, listOf("incognito", "dictionary", "learning")),

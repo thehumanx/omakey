@@ -18,5 +18,7 @@ internal fun quickTileSetting(id: QuickTileId): String? = when (id) {
     QuickTileId.AUTOCORRECT -> "key:AUTOCORRECT"
     QuickTileId.CLIPBOARD -> "page:CLIPBOARD"
     QuickTileId.EMOJI -> "key:EMOJI_SKIN_TONE"
-    QuickTileId.SETTINGS, QuickTileId.COMPACT -> null
+    QuickTileId.WORD_CHOICES -> "key:CANDIDATES_ON_KEYS"
+    QuickTileId.NUMBER_ROW -> "key:NUMBER_ROW"
+    QuickTileId.SETTINGS, QuickTileId.COMPACT, QuickTileId.VOICE -> null
 }

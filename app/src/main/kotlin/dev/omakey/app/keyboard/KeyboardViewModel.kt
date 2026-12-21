@@ -1000,12 +1000,16 @@ class KeyboardViewModel(
     /** Set by the service: switches to that voice keyboard, which returns here when done. */
     var startVoiceInput: () -> Unit = {}
 
+    /** Set by the service: opens omakey's Settings (two thumbs up, when that is the choice). */
+    var openSettings: () -> Unit = {}
+
     /** Whether two thumbs on the top row's corners start a swipe down right now: off the letters
      * it brings them back, so always; on the letters only to hide, which is opt-in. */
     fun twoThumbDownAvailable(): Boolean {
         val state = _uiState.value
         if (dev.omakey.core.gesture.TwoThumbSwipe.Action.of(state.gestureSettings.twoThumbAction) == dev.omakey.core.gesture.TwoThumbSwipe.Action.OFF) return false
-        return !onLetters() || state.gestureSettings.twoThumbDownHides
+        return !onLetters() || state.gestureSettings.twoThumbDownHides ||
+            dev.omakey.core.gesture.TwoThumbSwipe.Action.of(state.gestureSettings.twoThumbAction) == dev.omakey.core.gesture.TwoThumbSwipe.Action.UNDO_REDO
     }
 
     private fun onLetters(): Boolean = _uiState.value.layout.id in setOfNotNull(locale().letterLayout.id, locale().letterLayout.shiftLayoutId)
@@ -1025,6 +1029,16 @@ class KeyboardViewModel(
                 dev.omakey.core.gesture.TwoThumbSwipe.Action.EMOJI -> selectExtension(PREFERRED_EXTENSION_ID)
                 dev.omakey.core.gesture.TwoThumbSwipe.Action.CLIPBOARD -> selectExtension(CLIPBOARD_EXTENSION_ID)
                 dev.omakey.core.gesture.TwoThumbSwipe.Action.SYMBOLS -> if (state.layout.id !in SYMBOLS_LAYOUT_IDS) onKeyTap(SpecialKeyCode.SYMBOLS)
+                dev.omakey.core.gesture.TwoThumbSwipe.Action.VOICE -> {
+                    if (!voiceInputAvailable()) { showBanner("No voice typing on this phone", 1200); return false }
+                    resetTypingState()
+                    startVoiceInput()
+                }
+                dev.omakey.core.gesture.TwoThumbSwipe.Action.SETTINGS -> openSettings()
+                dev.omakey.core.gesture.TwoThumbSwipe.Action.UNDO_REDO -> {
+                    if (!undoHistory.canUndo && words.bufferLength == 0 && !translit.isComposing) return false
+                    undo()
+                }
                 dev.omakey.core.gesture.TwoThumbSwipe.Action.OFF -> return false
             }
             return true
@@ -1035,6 +1049,11 @@ class KeyboardViewModel(
             state.emojiSearch != null || state.clipboardSearch != null -> closeEmojiSearch(backToPanel = false)
             state.activeExtensionId != null -> _uiState.update { it.copy(activeExtensionId = null) }
             !onLetters() -> onKeyTap(SpecialKeyCode.LETTERS)
+            // On the letters, Undo and redo takes the swipe down for redo, over hiding.
+            action == dev.omakey.core.gesture.TwoThumbSwipe.Action.UNDO_REDO -> {
+                if (!undoHistory.canRedo) return false
+                redo()
+            }
             state.gestureSettings.twoThumbDownHides -> hideKeyboard()
             else -> return false
         }
@@ -1049,6 +1068,24 @@ class KeyboardViewModel(
 
     fun toggleAutocorrect() =
         autocorrectPreferences.setAutocorrectEnabled(!autocorrectPreferences.settings.value.autocorrectEnabled)
+
+    /** For the Quick access Number row tile. */
+    val numberRowOn: StateFlow<Boolean> by lazy {
+        layoutPreferences.settings.map { it.numberRow }
+            .stateIn(scope, kotlinx.coroutines.flow.SharingStarted.Eagerly, layoutPreferences.settings.value.numberRow)
+    }
+
+    fun toggleNumberRow() = layoutPreferences.setNumberRow(!layoutPreferences.settings.value.numberRow)
+
+    /** For the Quick access Word choices tile: the "Word choices on the keys" setting. */
+    fun toggleCandidatesOnKeys() =
+        predictionPreferences.setCandidatesOnKeys(!predictionPreferences.settings.value.candidatesOnKeys)
+
+    /** For the Quick access Voice typing tile. */
+    fun startVoiceTyping() {
+        resetTypingState()
+        startVoiceInput()
+    }
 
     /**
      * Switches placement, closing the panel so the result is immediately visible — the whole point
