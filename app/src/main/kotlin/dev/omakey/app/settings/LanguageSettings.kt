@@ -6,7 +6,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,8 +14,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -43,7 +40,6 @@ import dev.omakey.app.design.OmakeyButton
 import dev.omakey.app.design.OmakeyProgress
 import dev.omakey.app.design.RowTrailing
 import dev.omakey.app.design.SettingsRowLayout
-import dev.omakey.app.design.ToggleChip
 import dev.omakey.core.icons.OmakeyIcons
 import dev.omakey.app.BuildConfig
 import dev.omakey.app.languages.LanguagePacks
@@ -115,6 +111,9 @@ internal fun LanguagesSection(localePreferences: LocalePreferences, languagePack
         if (uri != null) pendingFile = uri
     }
 
+    // Which language's keyboards drawer is open, if any.
+    var choosingLayoutsFor by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+
     // --- Enabled / installed languages ---------------------------------------------------------
     available.forEach { locale ->
         val enabled = locale.id in settings.enabledIds
@@ -141,17 +140,37 @@ internal fun LanguagesSection(localePreferences: LocalePreferences, languagePack
             if ((enabled && locale.letterLayoutChoices.size > 1) || installed != null) {
                 Column(Modifier.padding(start = 54.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (enabled && locale.letterLayoutChoices.size > 1) {
-                        // One chip per layout, each on or off: the globe key, the language picker
-                        // and the spacebar only go through the ones left on. One must stay.
+                        // One row naming the keyboards that are on; the choices themselves are a
+                        // checklist in a drawer (English has nine, which crowded the page as
+                        // chips: developer's request, 2026-12-21). The globe key, the language
+                        // picker and the spacebar only go through the ones on. One must stay.
                         val disabled = settings.layoutsOffFor(locale)
-                        val onCount = locale.letterLayoutChoices.count { it.id !in disabled }
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            locale.letterLayoutChoices.forEach { layout ->
-                                val on = layout.id !in disabled
-                                ToggleChip(dev.omakey.core.layout.shortName(layout), on, onClick = {
-                                    if (on && onCount == 1) return@ToggleChip
-                                    localePreferences.setLayoutEnabled(locale.id, layout.id, !on, offByDefault = layout.id in locale.layoutsOffByDefault)
-                                })
+                        val onLayouts = locale.letterLayoutChoices.filter { it.id !in disabled }
+                        SettingsRowLayout(
+                            title = "Keyboards",
+                            description = onLayouts.joinToString(", ") { dev.omakey.core.layout.shortName(it) },
+                            trailing = RowTrailing.Chevron,
+                            horizontalPadding = 0.dp,
+                            modifier = Modifier.clickable(role = Role.Button) { choosingLayoutsFor = locale.id },
+                        )
+                        if (choosingLayoutsFor == locale.id) {
+                            OptionSheet(
+                                title = "${locale.nativeName} keyboards",
+                                hint = "The globe key goes through the ones that are on. One stays on.",
+                                onDismiss = { choosingLayoutsFor = null },
+                            ) {
+                                locale.letterLayoutChoices.forEach { layout ->
+                                    val on = layout.id !in disabled
+                                    OptionRow(
+                                        title = dev.omakey.core.layout.shortName(layout),
+                                        selected = on,
+                                        multi = true,
+                                        onClick = {
+                                            if (on && onLayouts.size == 1) return@OptionRow
+                                            localePreferences.setLayoutEnabled(locale.id, layout.id, !on, offByDefault = layout.id in locale.layoutsOffByDefault)
+                                        },
+                                    )
+                                }
                             }
                         }
                     }

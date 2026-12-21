@@ -902,33 +902,33 @@ internal fun GestureSettingsSection(gesturePreferences: GesturePreferences) {
 @Composable
 private fun TwoThumbSwipeSettings(settings: GestureSettings, gesturePreferences: GesturePreferences) {
     val action = dev.omakey.core.gesture.TwoThumbSwipe.Action.of(settings.twoThumbAction)
-    SettingBlock(rememberSettingHighlight(SettingKey.TWO_THUMB_SWIPE)) {
-        SettingText(
-            SettingKey.TWO_THUMB_SWIPE.title,
-            if (action == dev.omakey.core.gesture.TwoThumbSwipe.Action.OFF) {
-                "Off."
-            } else {
-                when (action) {
-                    dev.omakey.core.gesture.TwoThumbSwipe.Action.UNDO_REDO ->
-                        "Thumbs on ?123 and Enter, swipe up together to undo. Thumbs on the top corner keys (Q and P), swipe down together to redo."
-                    else -> "Put a thumb on each bottom corner key (?123 and Enter) and swipe up together. Swipe down with two thumbs to go back."
-                }
-            },
-        )
-        for (rowChoices in dev.omakey.core.gesture.TwoThumbSwipe.Action.entries.chunked(3)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (choice in rowChoices) {
-                    ChoiceTile(
-                        selected = choice == action,
-                        onClick = { gesturePreferences.setTwoThumbAction(choice.id) },
-                        label = choice.label,
-                        modifier = Modifier.weight(1f).height(44.dp),
-                    ) {
-                        Text(choice.label, style = Omakey.type.body.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium), color = Omakey.colors.ink)
-                    }
-                }
-                // Keeps the last row's tiles the same width as the rows above.
-                repeat(3 - rowChoices.size) { Spacer(Modifier.weight(1f)) }
+    // One row with the current choice; the eight choices are in a drawer (they crowded the page
+    // as tiles: developer's request, 2026-12-21).
+    var choosing by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    SettingsRowLayout(
+        title = SettingKey.TWO_THUMB_SWIPE.title,
+        description = action.label,
+        trailing = RowTrailing.Chevron,
+        horizontalPadding = 0.dp,
+        modifier = rememberSettingHighlight(SettingKey.TWO_THUMB_SWIPE).clickable(role = Role.Button) { choosing = true },
+    )
+    if (choosing) {
+        OptionSheet(
+            title = SettingKey.TWO_THUMB_SWIPE.title,
+            hint = "Put a thumb on each bottom corner key (?123 and Enter) and swipe up together. Two thumbs down go back.",
+            onDismiss = { choosing = false },
+        ) {
+            dev.omakey.core.gesture.TwoThumbSwipe.Action.entries.forEach { choice ->
+                OptionRow(
+                    title = choice.label,
+                    description = when (choice) {
+                        dev.omakey.core.gesture.TwoThumbSwipe.Action.UNDO_REDO -> "Swipe up to undo. Thumbs on Q and P, swipe down to redo."
+                        dev.omakey.core.gesture.TwoThumbSwipe.Action.VOICE -> "Hands over to your phone's voice typing"
+                        else -> null
+                    },
+                    selected = choice == action,
+                    onClick = { gesturePreferences.setTwoThumbAction(choice.id); choosing = false },
+                )
             }
         }
     }

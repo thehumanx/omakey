@@ -27,6 +27,8 @@ u/Mega__Maniac, who asked for removing dictionary words, UK English and the Back
   highlighted. A quick flick from Backspace still deletes one word.
 
 ### Changed
+- **Tidier Settings for long lists of choices.** The two-thumb swipe and each language's
+  keyboards are one row now, showing what's picked; tap it for the full list in a drawer.
 - **The word choices on the keys show on every page of the bar.** Type while the bar shows
   Snippets, Numbers or Tools and the page stays put, with the choices for your word on the keys.
 - **Holding a letter opens its accents next to it,** not in the middle of the keyboard. The plain
