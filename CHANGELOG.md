@@ -5,6 +5,11 @@ All notable changes to omakey are documented here. Format loosely follows
 
 ## [Unreleased]
 
+### Added
+- **Turkish**, a language to download in Settings, with the Turkish Q keyboard or a plain QWERTY
+  with ç ğ ı ö ş ü on long-press. Shift gives İ on the i key and I on the ı key, and words typed
+  without the Turkish letters are put right ("gunaydin" → "günaydın").
+
 ## [7.0.0] — 2026-12-17
 
 The biggest change to typing yet: the choices for the word you're typing sit right above the
