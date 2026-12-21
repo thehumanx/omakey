@@ -256,7 +256,7 @@ internal fun KeyGrid(
                     // sensitivity/showKeyPopup are keys here (not just captured) so a change made
                     // in Settings while the keyboard is open takes effect on the very next gesture,
                     // not only after the layout itself changes.
-                    base.pointerInput(uiState.layout.id, gestureSettings.twoThumbAction, gestureSettings.twoThumbDistance, gestureSettings.twoThumbDownHides, touchSlopPx, gestureSettings.swipeSensitivity, gestureSettings.showKeyPopup, gestureSettings.longPressDelayMs, gestureSettings.backspaceRepeatMs, layoutSettings.secondarySymbolsShown, layoutSettings.popupSymbols, swipeRightSpace, effectiveRows.size, uiState.baseRowCount) {
+                    base.pointerInput(uiState.layout.id, gestureSettings.twoThumbAction, gestureSettings.twoThumbDistance, gestureSettings.twoThumbDownHides, touchSlopPx, gestureSettings.swipeSensitivity, gestureSettings.relaxedSwipeAngle, gestureSettings.showKeyPopup, gestureSettings.longPressDelayMs, gestureSettings.backspaceRepeatMs, layoutSettings.secondarySymbolsShown, layoutSettings.popupSymbols, swipeRightSpace, effectiveRows.size, uiState.baseRowCount) {
                         val thresholds = GestureThresholds(
                             // Was previously hardcoded to 12f — smaller than the system's real
                             // touch slop, which meant ordinary finger movement during normal
@@ -272,6 +272,7 @@ internal fun KeyGrid(
                             minSwipeDistancePxVertical = dev.omakey.core.layout.SwipeDistance.verticalPx(
                                 size.height.toFloat(), effectiveRows.size, uiState.baseRowCount, gestureSettings.swipeSensitivity,
                             ),
+                            relaxedHorizontal = gestureSettings.relaxedSwipeAngle,
                         )
                         val machine = GestureStateMachine(thresholds, hitTester)
                         // When each finger's keystroke sounds: on its down, as a real key does,

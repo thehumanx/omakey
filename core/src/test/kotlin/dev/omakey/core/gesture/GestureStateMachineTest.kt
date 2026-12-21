@@ -199,4 +199,28 @@ class GestureStateMachineTest {
         val event = up(50f, 50f, 450)
         assertNull(event) // already resolved via long-press path
     }
+
+    // Reddit, 2026-12-21: a lazy right thumb swipes left at about 45°, which fell between "left"
+    // and "up" and did nothing. Relaxed lets left and right reach 50° off horizontal; up and down
+    // keep their own strict zone, so the two never overlap.
+    private fun swipeAt(relaxed: Boolean, dx: Float, dy: Float): GestureEvent? {
+        val m = GestureStateMachine(thresholds.copy(relaxedHorizontal = relaxed)) { _, _ -> 42 }
+        m.onTouch(TouchSample(300f, 300f, 0, TouchAction.DOWN))
+        return m.onTouch(TouchSample(300f + dx, 300f + dy, 40, TouchAction.MOVE))
+    }
+
+    @Test
+    fun `a 45 degree swipe up and left is a swipe left only when relaxed`() {
+        assertNull(swipeAt(relaxed = false, dx = -110f, dy = -110f))
+        assertEquals(SwipeDirection.LEFT, (swipeAt(relaxed = true, dx = -110f, dy = -110f) as GestureEvent.Swipe).direction)
+        assertEquals(SwipeDirection.RIGHT, (swipeAt(relaxed = true, dx = 110f, dy = 110f) as GestureEvent.Swipe).direction)
+    }
+
+    @Test
+    fun `relaxed stops short of the up and down zones`() {
+        // 55° off horizontal: past relaxed left, short of up (within ~27° of vertical). Nothing.
+        assertNull(swipeAt(relaxed = true, dx = -80f, dy = -114f))
+        // Nearly vertical is still up.
+        assertEquals(SwipeDirection.UP, (swipeAt(relaxed = true, dx = -20f, dy = -120f) as GestureEvent.Swipe).direction)
+    }
 }

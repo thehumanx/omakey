@@ -26,6 +26,10 @@ data class GestureThresholds(
     val minSwipeDistancePxHorizontal: Float,
     val minSwipeDistancePxVertical: Float,
     val axisLockRatio: Float = 2.0f,
+    /** "Relaxed swipe angle" (Settings → Gestures): left and right count up to
+     * [RELAXED_HORIZONTAL_RATIO]'s 50° off horizontal, not [axisLockRatio]'s ~27°. Up and down
+     * keep [axisLockRatio], so the zones never overlap and a slanted delete can't save a word. */
+    val relaxedHorizontal: Boolean = false,
     val longPressThresholdMs: Long = 400L,
     val maxTapDurationMs: Long = 500L,
 )
@@ -120,7 +124,8 @@ class GestureStateMachine(
         // Past slop: long-press candidacy is over.
         state = State.TAP_CANDIDATE
 
-        val horizontalDominant = abs(dx) > thresholds.axisLockRatio * abs(dy)
+        val horizontalRatio = if (thresholds.relaxedHorizontal) RELAXED_HORIZONTAL_RATIO else thresholds.axisLockRatio
+        val horizontalDominant = abs(dx) > horizontalRatio * abs(dy)
         val verticalDominant = abs(dy) > thresholds.axisLockRatio * abs(dx)
         val minDist = if (horizontalDominant) {
             thresholds.minSwipeDistancePxHorizontal
@@ -173,3 +178,6 @@ class GestureStateMachine(
         return GestureEvent.GestureCancelled
     }
 }
+
+/** |dx| over |dy| at 50° off horizontal (1 / tan 50°). */
+private const val RELAXED_HORIZONTAL_RATIO = 0.84f

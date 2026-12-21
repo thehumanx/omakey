@@ -867,6 +867,12 @@ internal fun GestureSettingsSection(gesturePreferences: GesturePreferences) {
         onCheckedChange = gesturePreferences::setSwipeRightForSpace,
     )
     SettingToggle(
+        key = SettingKey.RELAXED_SWIPE_ANGLE,
+        description = "Swipes left and right still count at a slant, up to about 45°. Handy for a thumb that swipes at an angle.",
+        checked = settings.relaxedSwipeAngle,
+        onCheckedChange = gesturePreferences::setRelaxedSwipeAngle,
+    )
+    SettingToggle(
         key = SettingKey.SWIPE_LEFT_SPACE_STEP,
         description = "Swipe left takes the space first, then the word.",
         checked = settings.swipeLeftSpaceIsOwnStep,

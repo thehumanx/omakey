@@ -15,6 +15,9 @@ u/Mega__Maniac, who asked for removing dictionary words, UK English and the Back
 - **English (UK)**, a language to download in Settings: the same English with British spellings
   (colour, organise, travelled). American spellings are put right as you type, and words that are
   British too in another sense (a gas meter, a computer program) are left alone.
+- **Relaxed swipe angle** (Settings → Gestures, off by default). Swipes left and right still
+  count at a slant, up to about 45°, for a thumb that swipes at an angle. Up and down swipes keep
+  their own angle, so a slanted delete can't save a word by mistake.
 - **Slide from Backspace to delete several words.** Press Backspace and slide left: each step
   highlights one more word, sliding back right gives them back, and lifting deletes what's
   highlighted. A quick flick from Backspace still deletes one word.

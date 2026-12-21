@@ -175,6 +175,7 @@ menus involved:
 | **Swipe left/right in the emoji panel** | Slides between emoji categories. |
 | **Two thumbs swiping up** from the bottom corner keys (?123 and Enter) | Opens Quick access, or emoji, symbols or the clipboard: your pick in Settings → Gestures. Two thumbs swiping down go back to the letters. Hiding the keyboard with a two-thumb swipe down from Q and P is there too, off by default. |
 | Adjustable swipe sensitivity | A Settings slider tunes how far a swipe has to travel before it registers. |
+| Relaxed swipe angle | Settings → Gestures, off by default: swipes left and right still count at a slant, up to about 45°, for a thumb that swipes at an angle. Up and down swipes keep their own angle. |
 | Adjustable hold time and Backspace speed | Settings → Gestures: how long a hold takes (accents, caps lock, the trackpad, repeat delete) and how fast a held Backspace deletes. |
 
 ### Put the keyboard where you want it
