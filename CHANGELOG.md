@@ -5,8 +5,14 @@ All notable changes to omakey are documented here. Format loosely follows
 
 ## [Unreleased]
 
+## [7.1.0] — 2026-12-21
+
+Turkish and English (UK), your own currency sign, sliding from Backspace to delete several words,
+and a long list of fixes to word choices and swipe down.
+
 Thank you to @mikolajpietka, who reported four of these for Polish (#33), and on Reddit to
-u/Mega__Maniac, who asked for removing dictionary words, UK English and the Backspace slide.
+u/Mega__Maniac, who asked for removing dictionary words, UK English, the Backspace slide and a
+more forgiving swipe angle.
 
 ### Added
 - **Turkish**, a language to download in Settings, with the Turkish Q keyboard or a plain QWERTY
