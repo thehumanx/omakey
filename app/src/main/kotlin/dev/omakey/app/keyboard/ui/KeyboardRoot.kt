@@ -638,12 +638,10 @@ fun KeyboardRoot(
         // The word in focus's candidates (CandidatePlacement), in a thin line centred on the seam
         // between the bar and the first row: over both, pushing neither, so no key moves when a
         // word starts. A label only: no pointer input, so touches reach the bar and the keys.
-        // Hidden while a held letter peeks at the ?123 page, whose first row it would sit on, and
-        // while the bar shows another page (Tools during a selection): the line goes with the bar's
-        // words, and under tool icons it read as their labels.
-        if (bottomContentMode == "keys" && uiState.showsCandidatesOnKeys(accessibleMode) && !uiState.symbolPeekOpen &&
-            uiState.topStripTab == dev.omakey.app.keyboard.TopStripTab.SUGGESTIONS
-        ) {
+        // Hidden while a held letter peeks at the ?123 page, whose first row it would sit on.
+        // Shown whichever page the bar is on (issue #33, developer's reading, 2026-12-21): the
+        // choices are on the keys so that Snippets, Numbers or Tools can stay open while typing.
+        if (bottomContentMode == "keys" && uiState.showsCandidatesOnKeys(accessibleMode) && !uiState.symbolPeekOpen) {
             val isGridMode = uiState.layoutMode == dev.omakey.core.theme.LayoutMode.GRID
             CandidateLine(
                 candidates = uiState.suggestions,

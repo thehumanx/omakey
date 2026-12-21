@@ -20,9 +20,8 @@ u/Mega__Maniac, who asked for removing dictionary words, UK English and the Back
   highlighted. A quick flick from Backspace still deletes one word.
 
 ### Changed
-- **The word choices show on every page of the bar.** Start typing a word while the bar shows
-  Snippets, Numbers or Tools and it turns to the word choices; when the word is done it goes back
-  to the page you had open. Tapping numbers on the Numbers page doesn't turn it.
+- **The word choices on the keys show on every page of the bar.** Type while the bar shows
+  Snippets, Numbers or Tools and the page stays put, with the choices for your word on the keys.
 - **Holding a letter opens its accents next to it,** not in the middle of the keyboard. The plain
   letter has a place in the row too, over the key, so a letter held by mistake can slide back to
   it. Keys on the right open toward the left.

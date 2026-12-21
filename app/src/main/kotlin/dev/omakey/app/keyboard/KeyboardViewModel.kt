@@ -957,8 +957,6 @@ class KeyboardViewModel(
         updateClipOffer()
         // The word being composed belonged to the field being left; it is gone with it.
         translit.clear()
-        // So is the word that turned the bar to its word choices: back to the user's page.
-        syncWordChoicesPage()
         if (!keepLayout) symbolTypedInSymbolsMode = false
         suggestionCycleIndex = -1
         lastAutocorrect = null
@@ -1122,9 +1120,8 @@ class KeyboardViewModel(
     }
 
     fun selectTopStripTab(tab: TopStripTab) {
-        // The user picked a tab: it stays when the selection or the word ends.
+        // The user picked a tab: it stays when the selection ends.
         tabBeforeSelection = null
-        tabBeforeWord = null
         _uiState.update { it.copy(topStripTab = tab) }
         topStripTabPreferences.setTab(tab)
     }
@@ -1775,7 +1772,6 @@ class KeyboardViewModel(
         showToolsWhileSelecting(selectionActive)
         // A cursor move or a selection makes the text before the cursor something else.
         updateSnippetOffer()
-        syncWordChoicesPage()
         if (translit.isComposing && (composingEnd < 0 || selectionStart != selectionEnd || selectionEnd != composingEnd)) {
             translit.abandon()
             refreshSuggestions()
@@ -2552,7 +2548,6 @@ class KeyboardViewModel(
         // Not every branch below reaches refreshSuggestions: "hi @@" + backspace left the offer for
         // "@@" up over "hi @", and tapping it deleted the wrong text.
         updateSnippetOffer()
-        syncWordChoicesPage()
         // Deleting the "." of ". " removes the reason for an automatic capital; deleting back to
         // the start of the field adds one.
         reevaluateAutoCapitalize()
@@ -2673,36 +2668,6 @@ class KeyboardViewModel(
     /** The tab the strip showed before a selection switched it to Tools, or null when the strip
      * wasn't switched (or the user has since picked a tab themselves, which then stays). */
     private var tabBeforeSelection: TopStripTab? = null
-
-    /** The page the bar showed before a word being typed turned it to Suggestions, or null when
-     * it wasn't turned (or the user has since picked a page, which then stays). */
-    private var tabBeforeWord: TopStripTab? = null
-
-    /**
-     * The word choices show while a word is typed, whichever page of the bar was open (issue #33):
-     * typing a letter on Snippets, Numbers or Tools turns the bar to Suggestions, and the word's
-     * end (space, punctuation, a choice picked, the cursor moved away) turns it back. Never written
-     * to preferences, like [applyToolsForSelection]. Only a letter turns it: tapping digits on the
-     * Numbers page must not send that page away. A selection's Tools page comes first.
-     */
-    private fun syncWordChoicesPage() {
-        val state = _uiState.value
-        val typing = (words.bufferedWord.any { it.isLetter() } || translit.isComposing) && !selectionActive
-        if (typing) {
-            if (tabBeforeWord == null && tabBeforeSelection == null && state.topStripTab != TopStripTab.SUGGESTIONS &&
-                TopStripTab.SUGGESTIONS in state.topStripPages && searchField == null
-            ) {
-                tabBeforeWord = state.topStripTab
-                _uiState.update { it.copy(topStripTab = TopStripTab.SUGGESTIONS) }
-            }
-        } else {
-            val back = tabBeforeWord ?: return
-            tabBeforeWord = null
-            if (_uiState.value.topStripTab == TopStripTab.SUGGESTIONS && back in _uiState.value.topStripPages) {
-                _uiState.update { it.copy(topStripTab = back) }
-            }
-        }
-    }
 
     /** The pending [showToolsWhileSelecting] switch, waiting for the selection to hold. */
     private var selectionToolsJob: Job? = null
@@ -3323,7 +3288,6 @@ class KeyboardViewModel(
 
     private fun refreshSuggestions(checkContextualCorrection: Boolean = false) {
         updateSnippetOffer()
-        syncWordChoicesPage()
         // Candidates on the keys cycle through more words than fit in the bar.
         suggestionComposer.limit = if (predictionPreferences.settings.value.candidatesOnKeys) {
             dev.omakey.core.predict.CandidatePlacement.ON_KEYS_LIMIT
