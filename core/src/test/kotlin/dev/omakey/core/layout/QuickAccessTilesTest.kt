@@ -40,4 +40,10 @@ class QuickAccessTilesTest {
         assertEquals(onlyOne, onlyOne.withShown(QuickTileId.SETTINGS, false))
         assertTrue(QuickTileId.THEME in onlyOne.withShown(QuickTileId.THEME, true).shown)
     }
+
+    @Test fun `voice, word choices and number row tiles start hidden, on updates too`() {
+        val added = listOf(QuickTileId.VOICE, QuickTileId.WORD_CHOICES, QuickTileId.NUMBER_ROW)
+        assertTrue(added.none { it in QuickAccessTiles.parse(null, null).shown })
+        assertTrue(added.none { it in QuickAccessTiles.parse("INCOGNITO,SPLIT", emptySet()).shown })
+    }
 }

@@ -198,4 +198,24 @@ class WordTrackerTest {
         // The corrected form, not the typo, is what the next word's context must be.
         assertEquals("have", tracker.previousToLastCommitted)
     }
+
+    @Test
+    fun `a resumed word is the word in progress again, and the one before it is its context`() {
+        val words = WordTracker()
+        words.commitWord("my")
+        words.commitWord("pack")
+        words.resumeWord("pack")
+        assertEquals("pack", words.bufferedWord)
+        assertEquals("my", words.lastCommitted)
+        words.appendToBuffer("age")
+        assertEquals("package", words.commitBufferedWord()?.word)
+        assertEquals("my", words.previousToLastCommitted)
+    }
+
+    @Test
+    fun `turkish words are remembered in turkish lower case`() {
+        val words = WordTracker().apply { casing = dev.omakey.core.locale.Casing.TURKIC }
+        words.commitWord("ILIK")
+        assertEquals("ılık", words.lastCommitted)
+    }
 }

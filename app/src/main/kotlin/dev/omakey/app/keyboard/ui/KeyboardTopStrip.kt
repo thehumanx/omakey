@@ -382,7 +382,14 @@ private fun SuggestionBar(
                 fitWhole = fitWholeWords,
                 emojiSuggestions = uiState.emojiSuggestions,
                 loading = uiState.suggestionsLoading,
-                firstSuggestionKind = uiState.firstSuggestionKind,
+                // Quotes mean "space changes your word to this": not for the word as typed, which
+                // space keeps ("you" was quoted as if it were a fix, 2026-12-21).
+                firstSuggestionKind = if (dev.omakey.core.predict.CandidatePlacement.blankActive(
+                        cycleIndex = uiState.activeSuggestionIndex,
+                        active = uiState.suggestions.firstOrNull(),
+                        onScreen = uiState.wordOnScreen,
+                    )
+                ) dev.omakey.app.keyboard.SuggestionKind.PLAIN else uiState.firstSuggestionKind,
                 activeSuggestionIndex = if (candidatesOnKeys) -2 else uiState.activeSuggestionIndex,
                 revertWord = uiState.revertWord.takeUnless { candidatesOnKeys },
                 theme = theme,
@@ -597,12 +604,13 @@ internal fun SuggestionsTabContent(
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().fillMaxHeight()) {
     // Offers (a snippet, a clip) are short-lived and keep the equal slots they always had.
     val fitting = fitWhole && snippetOffer == null && clipOffer == null
+    val casing = LocalCasing.current
     // Each word's label, as the cell below draws it.
     fun labelOf(index: Int, suggestion: String): String {
         val isActive = index == activeIndex
         return when {
             isActive && firstSuggestionKind != dev.omakey.app.keyboard.SuggestionKind.PLAIN -> "“$suggestion”"
-            !isActive && revertWord != null && suggestion.equals(revertWord, ignoreCase = true) -> "↩ $suggestion"
+            !isActive && revertWord != null && casing.sameWord(suggestion, revertWord) -> "↩ $suggestion"
             else -> suggestion
         }
     }

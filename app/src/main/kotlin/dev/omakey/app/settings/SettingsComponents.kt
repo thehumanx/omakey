@@ -595,12 +595,18 @@ private fun quickTileName(t: dev.omakey.core.layout.QuickTileId) = when (t) {
     dev.omakey.core.layout.QuickTileId.AUTOCORRECT -> "Autocorrect"
     dev.omakey.core.layout.QuickTileId.CLIPBOARD -> "Clipboard"
     dev.omakey.core.layout.QuickTileId.EMOJI -> "Emoji"
+    dev.omakey.core.layout.QuickTileId.VOICE -> "Voice typing"
+    dev.omakey.core.layout.QuickTileId.WORD_CHOICES -> "Word choices"
+    dev.omakey.core.layout.QuickTileId.NUMBER_ROW -> "Number row"
 }
 
 private fun quickTileNote(t: dev.omakey.core.layout.QuickTileId, lastOne: Boolean): String? = when {
     lastOne -> "One tile stays on."
     t == dev.omakey.core.layout.QuickTileId.LANGUAGE -> "Shown with two or more languages"
     t == dev.omakey.core.layout.QuickTileId.AUTOCORRECT -> "Turn autocorrect on or off"
+    t == dev.omakey.core.layout.QuickTileId.VOICE -> "Shown when the phone has voice typing"
+    t == dev.omakey.core.layout.QuickTileId.WORD_CHOICES -> "Turn the word choices on the keys on or off"
+    t == dev.omakey.core.layout.QuickTileId.NUMBER_ROW -> "Turn the number row on or off"
     else -> null
 }
 
@@ -619,6 +625,9 @@ private fun quickTileIcon(t: dev.omakey.core.layout.QuickTileId) = when (t) {
     dev.omakey.core.layout.QuickTileId.AUTOCORRECT -> OmakeyIcons.Check
     dev.omakey.core.layout.QuickTileId.CLIPBOARD -> OmakeyIcons.Clipboard
     dev.omakey.core.layout.QuickTileId.EMOJI -> OmakeyIcons.Emoji
+    dev.omakey.core.layout.QuickTileId.VOICE -> OmakeyIcons.Mic
+    dev.omakey.core.layout.QuickTileId.WORD_CHOICES -> OmakeyIcons.Type
+    dev.omakey.core.layout.QuickTileId.NUMBER_ROW -> OmakeyIcons.Hash
 }
 
 private fun barPageKey(page: dev.omakey.app.keyboard.TopStripTab): SettingKey = when (page) {
@@ -867,6 +876,12 @@ internal fun GestureSettingsSection(gesturePreferences: GesturePreferences) {
         onCheckedChange = gesturePreferences::setSwipeRightForSpace,
     )
     SettingToggle(
+        key = SettingKey.RELAXED_SWIPE_ANGLE,
+        description = "Swipes left and right still count at a slant, up to about 45°. Handy for a thumb that swipes at an angle.",
+        checked = settings.relaxedSwipeAngle,
+        onCheckedChange = gesturePreferences::setRelaxedSwipeAngle,
+    )
+    SettingToggle(
         key = SettingKey.SWIPE_LEFT_SPACE_STEP,
         description = "Swipe left takes the space first, then the word.",
         checked = settings.swipeLeftSpaceIsOwnStep,
@@ -887,29 +902,33 @@ internal fun GestureSettingsSection(gesturePreferences: GesturePreferences) {
 @Composable
 private fun TwoThumbSwipeSettings(settings: GestureSettings, gesturePreferences: GesturePreferences) {
     val action = dev.omakey.core.gesture.TwoThumbSwipe.Action.of(settings.twoThumbAction)
-    SettingBlock(rememberSettingHighlight(SettingKey.TWO_THUMB_SWIPE)) {
-        SettingText(
-            SettingKey.TWO_THUMB_SWIPE.title,
-            if (action == dev.omakey.core.gesture.TwoThumbSwipe.Action.OFF) {
-                "Off."
-            } else {
-                "Put a thumb on each bottom corner key (?123 and Enter) and swipe up together. Swipe down with two thumbs to go back."
-            },
-        )
-        for (rowChoices in dev.omakey.core.gesture.TwoThumbSwipe.Action.entries.chunked(3)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (choice in rowChoices) {
-                    ChoiceTile(
-                        selected = choice == action,
-                        onClick = { gesturePreferences.setTwoThumbAction(choice.id) },
-                        label = choice.label,
-                        modifier = Modifier.weight(1f).height(44.dp),
-                    ) {
-                        Text(choice.label, style = Omakey.type.body.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium), color = Omakey.colors.ink)
-                    }
-                }
-                // Keeps the last row's tiles the same width as the rows above.
-                repeat(3 - rowChoices.size) { Spacer(Modifier.weight(1f)) }
+    // One row with the current choice; the eight choices are in a drawer (they crowded the page
+    // as tiles: developer's request, 2026-12-21).
+    var choosing by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    SettingsRowLayout(
+        title = SettingKey.TWO_THUMB_SWIPE.title,
+        description = action.label,
+        trailing = RowTrailing.Chevron,
+        horizontalPadding = 0.dp,
+        modifier = rememberSettingHighlight(SettingKey.TWO_THUMB_SWIPE).clickable(role = Role.Button) { choosing = true },
+    )
+    if (choosing) {
+        OptionSheet(
+            title = SettingKey.TWO_THUMB_SWIPE.title,
+            hint = "Put a thumb on each bottom corner key (?123 and Enter) and swipe up together. Two thumbs down go back.",
+            onDismiss = { choosing = false },
+        ) {
+            dev.omakey.core.gesture.TwoThumbSwipe.Action.entries.forEach { choice ->
+                OptionRow(
+                    title = choice.label,
+                    description = when (choice) {
+                        dev.omakey.core.gesture.TwoThumbSwipe.Action.UNDO_REDO -> "Swipe up to undo. Thumbs on Q and P, swipe down to redo."
+                        dev.omakey.core.gesture.TwoThumbSwipe.Action.VOICE -> "Hands over to your phone's voice typing"
+                        else -> null
+                    },
+                    selected = choice == action,
+                    onClick = { gesturePreferences.setTwoThumbAction(choice.id); choosing = false },
+                )
             }
         }
     }
@@ -924,6 +943,8 @@ private fun TwoThumbSwipeSettings(settings: GestureSettings, gesturePreferences:
         high = "Almost all",
         modifier = rememberSettingHighlight(SettingKey.TWO_THUMB_DISTANCE),
     )
+    // Undo and redo takes the swipe down on the letters for redo.
+    if (action == dev.omakey.core.gesture.TwoThumbSwipe.Action.UNDO_REDO) return
     SettingToggle(
         key = SettingKey.TWO_THUMB_DOWN_HIDES,
         description = "On the letters, thumbs on the top corner keys (Q and P) swiping down hide the keyboard.",

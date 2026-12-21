@@ -2,7 +2,8 @@
  "id": "fr_FR",
  "displayName": "French",
  "nativeName": "Français",
- "packVersion": "1.0.2",
+ "currency": "€",
+ "packVersion": "1.1.0",
  "packFormat": 1,
  "letterLayout": "azerty_fr",
  "letterLayoutChoices": [

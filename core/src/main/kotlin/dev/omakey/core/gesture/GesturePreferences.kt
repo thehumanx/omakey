@@ -38,6 +38,9 @@ data class GestureSettings(
     val twoThumbDistance: Float = TwoThumbSwipe.DEFAULT_DISTANCE,
     /** Two thumbs down from the top corners on the letters hide the keyboard. */
     val twoThumbDownHides: Boolean = false,
+    /** Off by default: left and right swipes count at a slant too (GestureThresholds.relaxedHorizontal),
+     * for a thumb that swipes at an angle (Reddit request, 2026-12-21). */
+    val relaxedSwipeAngle: Boolean = false,
 ) {
     companion object {
         const val DEFAULT_SENSITIVITY = 1.0f
@@ -85,6 +88,8 @@ class GesturePreferences(context: Context) {
 
     fun setTwoThumbDownHides(enabled: Boolean) = update { it.copy(twoThumbDownHides = enabled) }
 
+    fun setRelaxedSwipeAngle(enabled: Boolean) = update { it.copy(relaxedSwipeAngle = enabled) }
+
     fun setLongPressDelayMs(value: Int) = update {
         it.copy(longPressDelayMs = value.coerceIn(GestureSettings.MIN_LONG_PRESS_MS, GestureSettings.MAX_LONG_PRESS_MS))
     }
@@ -107,6 +112,7 @@ class GesturePreferences(context: Context) {
             putString(KEY_TWO_THUMB_ACTION, next.twoThumbAction)
             putFloat(KEY_TWO_THUMB_DISTANCE, next.twoThumbDistance)
             putBoolean(KEY_TWO_THUMB_DOWN_HIDES, next.twoThumbDownHides)
+            putBoolean(KEY_RELAXED_SWIPE_ANGLE, next.relaxedSwipeAngle)
         }
     }
 
@@ -127,6 +133,7 @@ class GesturePreferences(context: Context) {
         twoThumbDistance = prefs.getFloat(KEY_TWO_THUMB_DISTANCE, TwoThumbSwipe.DEFAULT_DISTANCE)
             .coerceIn(TwoThumbSwipe.MIN_DISTANCE, TwoThumbSwipe.MAX_DISTANCE),
         twoThumbDownHides = prefs.getBoolean(KEY_TWO_THUMB_DOWN_HIDES, false),
+        relaxedSwipeAngle = prefs.getBoolean(KEY_RELAXED_SWIPE_ANGLE, false),
     )
 
     internal companion object {
@@ -142,5 +149,6 @@ class GesturePreferences(context: Context) {
         const val KEY_TWO_THUMB_ACTION = "two_thumb_action"
         const val KEY_TWO_THUMB_DISTANCE = "two_thumb_distance"
         const val KEY_TWO_THUMB_DOWN_HIDES = "two_thumb_down_hides"
+        const val KEY_RELAXED_SWIPE_ANGLE = "relaxed_swipe_angle"
     }
 }

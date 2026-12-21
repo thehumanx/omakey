@@ -74,6 +74,11 @@ class Lang:
     weight_conversational_unigram: float = 0.5
     vocab: int = 150_000
     wikipedia: str | None = None
+    #: How text is lowercased. `str.lower` everywhere but Turkish ([turkish_lower]).
+    lower: Callable[[str], str] = str.lower
+    #: Extra folding after accents are stripped, for a letter that is not a base letter plus a
+    #: combining mark: Turkish ı, typed as i without the Turkish keyboard.
+    fold: Callable[[str], str] | None = None
     word_re: re.Pattern = field(init=False)
 
     def __post_init__(self):
@@ -86,10 +91,15 @@ class Lang:
                 and (word in self.clitics or bool(self.word_re.match(word)))
                 and (self.well_formed is None or self.well_formed(word)))
 
+    def strip(self, word: str) -> str:
+        """[word] as typed without this language's accents ("günaydın" → "gunaydin")."""
+        stripped = strip_accents(word, self.accent_marks)
+        return self.fold(stripped) if self.fold else stripped
+
     def tokens(self, text: str) -> list[str]:
         """Lowercase NFC tokens of [text], clitics split off, non-words dropped."""
         out = []
-        for raw in unicodedata.normalize("NFC", text).lower().replace("’", "'").split():
+        for raw in unicodedata.normalize("NFC", self.lower(text)).replace("’", "'").split():
             token = raw.strip(PUNCTUATION)
             for clitic in self.clitics:
                 if token.startswith(clitic) and len(token) > len(clitic):
@@ -99,6 +109,12 @@ class Lang:
             if self.accept(token):
                 out.append(token)
         return out
+
+
+def turkish_lower(text: str) -> str:
+    """Lowercase the Turkish way: I → ı and İ → i, then the rest as usual. `str.lower` turns "I"
+    into "i" and "İ" into "i" plus a combining dot (U+0307), which no Turkish word contains."""
+    return text.replace("I", "ı").replace("İ", "i").lower()
 
 
 def strip_accents(word: str, marks: frozenset[str] | None = None) -> str:
@@ -230,7 +246,8 @@ def build(lang: Lang, cache: Path, verbose: bool):
     aff_path = fetch(aff_url, cache / "aff", verbose)
     dictionary = {
         unicodedata.normalize("NFC", w)
-        for w in build_lm.read_hunspell(dic_path, aff_path, verbose, accept=lambda w: lang.accept(unicodedata.normalize("NFC", w)))
+        for w in build_lm.read_hunspell(dic_path, aff_path, verbose,
+                                        accept=lambda w: lang.accept(unicodedata.normalize("NFC", w)), lower=lang.lower)
     }
     attested = {w for w, c in conv_uni.items() if c >= lang.min_evidence}
     # Proofread is not perfect: Tatoeba has "tambien" six times. An attested word that isn't in the
@@ -242,7 +259,7 @@ def build(lang: Lang, cache: Path, verbose: bool):
     # as a missing one, so the test is "same letters as a dictionary word once accents are
     # removed", not just "is the accentless form".
     def strip(w: str) -> str:
-        return strip_accents(w, lang.accent_marks)
+        return lang.strip(w)
     stripped_dictionary = {strip(w) for w in dictionary}
     accent_typos = {w for w in attested - dictionary if strip(w) in stripped_dictionary}
     attested -= accent_typos
@@ -433,6 +450,25 @@ def polish_probes(model: dict) -> None:
     expect_top(model, "dzień", "dobry", 3)
     if model["unigram"]["nie"] <= model["unigram"]["człowiek"]:
         raise ValidationError("unigram probabilities are not frequency-ordered")
+
+
+def turkish_probes(model: dict) -> None:
+    common_checks(
+        model,
+        contexts=["bir", "ve", "bu", "ne", "ben"],
+        required=["ve", "bir", "bu", "için", "günaydın", "teşekkürler", "ılık", "ışık", "iyi", "istanbul",
+                  "çok", "güzel", "değil", "sıkıldım"],
+        # Typed without the Turkish letters: must be absent so they get restored.
+        misspellings=["gunaydin", "tesekkurler", "guzel", "degil"],
+    )
+    # "I" and "İ" lowercased the English way leave "i" + U+0307, which is no Turkish letter.
+    dotted = [w for w in model["vocabulary"] if "\u0307" in w]
+    if dotted:
+        raise ValidationError(f"{len(dotted)} words carry a combining dot (wrong lowercasing): {dotted[:5]}")
+    top = sorted(model["unigram"], key=lambda w: -model["unigram"][w])[:50]
+    for word in ("ve", "bir"):
+        if word not in top:
+            raise ValidationError(f"{word!r} is not among the 50 most common words")
 
 
 def ukrainian_probes(model: dict) -> None:
@@ -663,6 +699,32 @@ LANGS = {
             {"name": "Polish Hunspell dictionary, Polish Native Lang Project (via wooorm/dictionaries)",
              "url": "https://github.com/wooorm/dictionaries", "license": "GPL-3.0 OR LGPL-3.0 OR MPL-2.0"},
             {"name": "FrequencyWords pl (OpenSubtitles 2018)", "url": "https://github.com/hermitdave/FrequencyWords",
+             "license": "CC BY-SA 3.0"},
+        ],
+    ),
+    "tr_TR": Lang(
+        code="tr_TR",
+        name="Turkish",
+        # Turkish letters, the circumflex vowels of loanwords (kâğıt, hâlâ), and q w x for foreign
+        # names and words.
+        letters="abcçdefgğhıijklmnoöprsştuüvyzâîûqwx",
+        lower=turkish_lower,
+        # ı has no combining mark to strip: typed without the Turkish keyboard it is i.
+        fold=lambda w: w.replace("ı", "i"),
+        # Endings stack ("evlerimizden"): a large list, as for the other inflecting languages.
+        vocab=250_000,
+        tatoeba="https://downloads.tatoeba.org/exports/per_language/tur/tur_sentences.tsv.bz2",
+        hunspell=(
+            "https://raw.githubusercontent.com/wooorm/dictionaries/main/dictionaries/tr/index.dic",
+            "https://raw.githubusercontent.com/wooorm/dictionaries/main/dictionaries/tr/index.aff",
+        ),
+        frequency_list="https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/tr/tr_full.txt",
+        probes=turkish_probes,
+        sources=[
+            {"name": "Tatoeba Turkish sentences", "url": "https://tatoeba.org", "license": "CC BY 2.0 FR"},
+            {"name": "Turkish spelling dictionary (via wooorm/dictionaries)",
+             "url": "https://github.com/wooorm/dictionaries", "license": "MIT"},
+            {"name": "FrequencyWords tr (OpenSubtitles 2018)", "url": "https://github.com/hermitdave/FrequencyWords",
              "license": "CC BY-SA 3.0"},
         ],
     ),

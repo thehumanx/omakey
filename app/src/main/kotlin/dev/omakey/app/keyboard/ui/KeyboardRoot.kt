@@ -279,6 +279,7 @@ fun KeyboardRoot(
     androidx.compose.runtime.CompositionLocalProvider(
         LocalTapPreviewHost provides tapPreviewHost,
         LocalKeyTextScale provides dev.omakey.core.layout.KeyTextSize.scale(layoutSettings.keyTextSizePercent),
+        LocalCasing provides uiState.casing,
     ) {
     // Everything below sits inside a placement container. Docked, it is a plain wrapper and the
     // keyboard fills it exactly as before. Floating, it is a tall transparent area the keyboard is
@@ -637,17 +638,19 @@ fun KeyboardRoot(
         // The word in focus's candidates (CandidatePlacement), in a thin line centred on the seam
         // between the bar and the first row: over both, pushing neither, so no key moves when a
         // word starts. A label only: no pointer input, so touches reach the bar and the keys.
-        // Hidden while a held letter peeks at the ?123 page, whose first row it would sit on, and
-        // while the bar shows another page (Tools during a selection): the line goes with the bar's
-        // words, and under tool icons it read as their labels.
-        if (bottomContentMode == "keys" && uiState.showsCandidatesOnKeys(accessibleMode) && !uiState.symbolPeekOpen &&
-            uiState.topStripTab == dev.omakey.app.keyboard.TopStripTab.SUGGESTIONS
-        ) {
+        // Hidden while a held letter peeks at the ?123 page, whose first row it would sit on.
+        // Shown whichever page the bar is on (issue #33, developer's reading, 2026-12-21): the
+        // choices are on the keys so that Snippets, Numbers or Tools can stay open while typing.
+        if (bottomContentMode == "keys" && uiState.showsCandidatesOnKeys(accessibleMode) && !uiState.symbolPeekOpen) {
             val isGridMode = uiState.layoutMode == dev.omakey.core.theme.LayoutMode.GRID
             CandidateLine(
                 candidates = uiState.suggestions,
                 activeIndex = uiState.activeSuggestionIndex.coerceIn(0, uiState.suggestions.lastIndex),
-                quoteActive = uiState.firstSuggestionKind != dev.omakey.app.keyboard.SuggestionKind.PLAIN,
+                blankActive = dev.omakey.core.predict.CandidatePlacement.blankActive(
+                    cycleIndex = uiState.activeSuggestionIndex,
+                    active = uiState.suggestions.firstOrNull(),
+                    onScreen = uiState.wordOnScreen,
+                ),
                 // Grid mode: a band in the border colour, so the line reads as one of the grid's
                 // own seams rather than text loose across two bordered rows.
                 band = if (isGridMode) theme.gridBorderColor else null,

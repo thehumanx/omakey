@@ -11,6 +11,7 @@ barely compresses anyway.
 
 Usage:
     scripts/build_pack.py es_ES [--reuse-model] [--min-app VERSION_CODE]
+    scripts/build_pack.py en_GB        (English (UK): the bundled English model, re-spelled)
 """
 from __future__ import annotations
 
@@ -25,6 +26,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 FIXED_TIME = (2020, 1, 1, 0, 0, 0)
+VARIANT_BUILDERS = {"en_GB": "scripts/build_en_gb.py"}
 
 
 def model_metadata(model: Path) -> dict:
@@ -51,8 +53,13 @@ def main() -> int:
     work = REPO / "build/packs" / args.lang
     model = work / "lm.bin"
     if not (args.reuse_model and model.is_file()):
-        builder = REPO / "scripts/build_lang_lm.py"
-        result = subprocess.run([sys.executable, str(builder), args.lang, "--out", str(model)])
+        # A variant of a built-in language has its own builder (English (UK): the US model
+        # re-spelled); every other language is built from its sources.
+        if args.lang in VARIANT_BUILDERS:
+            command = [sys.executable, str(REPO / VARIANT_BUILDERS[args.lang]), "--out", str(model)]
+        else:
+            command = [sys.executable, str(REPO / "scripts/build_lang_lm.py"), args.lang, "--out", str(model)]
+        result = subprocess.run(command)
         if result.returncode != 0:
             return result.returncode
 
@@ -66,8 +73,14 @@ def main() -> int:
     # emojiKeywords is optional (research 5.3): emoji names in the pack's language, written by
     # build_emoji_keywords.py --out languages/<id>/emoji_keywords.tsv.
     extra = [manifest["emojiKeywords"]] if manifest.get("emojiKeywords") else []
-    for path in [manifest["profile"], *manifest["layouts"], *extra]:
+    # A pack with a "base" (a variant of a built-in language) has no profile or layouts of its own.
+    # "notices" are licence texts the pack must carry; the app ignores the key.
+    profile = [] if manifest.get("base") else [manifest["profile"]]
+    for path in [*profile, *manifest.get("layouts", []), *extra, *manifest.get("notices", [])]:
         files[path] = (source / path).read_bytes()
+    # Written by a variant's builder next to the model (build_en_gb.py), not hand-kept.
+    if manifest.get("respellings"):
+        files[manifest["respellings"]] = (work / manifest["respellings"]).read_bytes()
     files[manifest["model"]] = model.read_bytes()
 
     out = REPO / "build/packs" / f"{manifest['id']}-{manifest['packVersion']}.zip"

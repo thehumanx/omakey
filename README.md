@@ -16,7 +16,7 @@ Fast. Gesture-driven. Nothing you type ever leaves your phone.
 [![GitHub stars](https://img.shields.io/github/stars/thehumanx/omakey?style=flat&label=stars)](https://github.com/thehumanx/omakey/stargazers)
 [![Last commit](https://img.shields.io/github/last-commit/thehumanx/omakey?label=last%20commit)](https://github.com/thehumanx/omakey/commits/main)
 [![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)](#getting-started)
-[![Languages: EN, ES, FR, PT-BR, IT, RU, NE](https://img.shields.io/badge/languages-EN%20%C2%B7%20ES%20%C2%B7%20FR%20%C2%B7%20PT--BR%20%C2%B7%20IT%20%C2%B7%20RU%20%C2%B7%20NE-informational)](#more-than-one-language)
+[![Languages: EN, ES, FR, PT-BR, IT, RU, NE, DE, PL, UA, TR](https://img.shields.io/badge/languages-EN%20%C2%B7%20ES%20%C2%B7%20FR%20%C2%B7%20PT--BR%20%C2%B7%20IT%20%C2%B7%20RU%20%C2%B7%20NE%20%C2%B7%20DE%20%C2%B7%20PL%20%C2%B7%20UA%20%C2%B7%20TR-informational)](#more-than-one-language)
 [![APK size: 15 MB](https://img.shields.io/badge/APK%20size-15%20MB-lightgrey)](https://github.com/thehumanx/omakey/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/github/license/thehumanx/omakey?label=license)](LICENSE)
 
@@ -48,7 +48,7 @@ ever leaves your phone.
 
 ## App Updates / Plans and PSA
 - I've publicly shared this keyboard only on Reddit threads (besides my website) and few kind volunteers have tried and provided feedback on fixes/improvements and features. 
-- **7.0.0** puts the choices for the word you're typing right above the keys, while the bar guesses the next word. It also adds voice typing (through your phone's voice keyboard), bold, italic and strikethrough for selected text, emoji by name (`:smil`), two-thumb swipes for Quick access, clipboard search, a German layout without umlaut keys, four new fonts, and a setup guide on first launch. Earlier releases are in the [changelog](CHANGELOG.md).
+- **7.1.0** adds Turkish and English (UK), puts your language's own currency sign where the dollar was (£, €, ₺), and lets you slide from Backspace to delete several words. Swipe up now removes a dictionary word you don't want, two thumbs can undo and redo or start voice typing, and a relaxed swipe angle helps a thumb that swipes at a slant. It also fixes a long list of things in word choices and swipe down. Earlier releases are in the [changelog](CHANGELOG.md).
 - omakey is now live on the **[Google Play Store](https://play.google.com/store/apps/details?id=dev.omakey.app)**. Thanks to everyone who tested it before launch.
 - I am prioritizing more on optimizing the UX and autocorrection/prediction engine as its being written from the scratch.
 - The keyboard is optimized for battery usage as well. Fleksy used to take around 5-10%, while this takes just around 1%.
@@ -164,7 +164,7 @@ menus involved:
 |---|---|
 | **Swipe left** on any key | Deletes the entire last word, not just a character — its own "swoosh" sound, a thud you can feel, and a shimmer across the home row so it's unmistakably not a normal tap. A space after the word goes with it and the space before it stays: "hello my name is" becomes "hello my name ", ready for the next word. An emoji or punctuation mark glued to a word with no space (`hahaha😂`) is its own swipe, and a run of emoji goes whole, ❤️ and 👩🏽‍💻 included. Prefer the space to take a swipe of its own? Settings → Gestures. |
 | **Swipe right** on any key | Inserts a space. On for new installs; switch it off in Settings → Gestures. Swipe right twice quickly for a period instead, if "Double-tap space for period" is on. |
-| **Swipe up** | If autocorrect or a swipe down changed your word, puts back exactly what you typed. Undoing autocorrect this way teaches the keyboard the word once you carry on typing. On the word as you typed it, saves it to your personal dictionary so it's never flagged again. Swipe up on an already-learned word to un-learn it. |
+| **Swipe up** | If autocorrect or a swipe down changed your word, puts back exactly what you typed. Undoing autocorrect this way teaches the keyboard the word once you carry on typing. On the word as you typed it, saves it to your personal dictionary so it's never flagged again. Swipe up on an already-learned word to un-learn it, and on a word that came with the keyboard to remove it (swipe up again to put it back). |
 | **Swipe down** on the suggestion strip | Cycles backward through alternatives — the mirror of swipe up. |
 | **Swipe up/down repeatedly** | Genuinely cycles through every alternative, as many times as you want, whether the word's still being typed or you've tapped back into something you wrote a minute ago. The one about to be typed stands out; the rest fade. |
 | **Swipe up/down right after a `. , ! ? ; : ' "`** | Cycles through that whole set of punctuation instead of word suggestions — turn "." into "," into "!" and so on with repeated swipes, without retyping. Works whether the cursor sits right against the mark or one space past it, so it chains naturally off double-tap-space-for-period. |
@@ -173,8 +173,10 @@ menus involved:
 | **Swipe left/right on the spacebar** | With two or more languages, switches to the next or previous one. Off by default; turn it on in Settings → Gestures. Holding and dragging the spacebar still moves the cursor. |
 | **Long-press a letter key** | The keys turn into the symbols page while you hold — slide onto any symbol and lift to type it. A letter with accent variants (à, á, â, ä...) shows those instead, in a row where your finger is; slide past the end for a few extra everyday symbols. Set your own long-press symbols and every letter offers exactly those instead. |
 | **Swipe left/right in the emoji panel** | Slides between emoji categories. |
-| **Two thumbs swiping up** from the bottom corner keys (?123 and Enter) | Opens Quick access, or emoji, symbols or the clipboard: your pick in Settings → Gestures. Two thumbs swiping down go back to the letters. Hiding the keyboard with a two-thumb swipe down from Q and P is there too, off by default. |
+| **Two thumbs swiping up** from the bottom corner keys (?123 and Enter) | Opens Quick access, or emoji, symbols, the clipboard, voice typing or Settings: your pick in Settings → Gestures. Or pick Undo and redo: two thumbs up undo, and two thumbs down from Q and P redo. Two thumbs swiping down go back to the letters. Hiding the keyboard with a two-thumb swipe down from Q and P is there too, off by default. |
 | Adjustable swipe sensitivity | A Settings slider tunes how far a swipe has to travel before it registers. |
+| Relaxed swipe angle | Settings → Gestures, off by default: swipes left and right still count at a slant, up to about 45°, for a thumb that swipes at an angle. Up and down swipes keep their own angle. |
+| **Press Backspace and slide left** | Highlights one more word with each step; slide back right to give them back, lift to delete what's highlighted. A quick flick from Backspace still deletes one word. |
 | Adjustable hold time and Backspace speed | Settings → Gestures: how long a hold takes (accents, caps lock, the trackpad, repeat delete) and how fast a held Backspace deletes. |
 
 ### Put the keyboard where you want it
@@ -203,7 +205,8 @@ moment, while looking at whatever you're typing into:
   keyboard.
 - **Language** — pick a language and, where it has more than one, its layout.
 - **Settings** — one tap away.
-- **Autocorrect, Clipboard, Emoji** — extra tiles you can turn on.
+- **Autocorrect, Clipboard, Emoji, Voice typing, Word choices, Number row** — extra tiles you can
+  turn on.
 
 Choose which tiles show and their order in Settings → Quick access (hold a tile and drag it).
 
@@ -233,10 +236,21 @@ only carry the ones you use. Settings → Languages → "Get more languages" lis
 - **German** — QWERTZ with ü, ö and ä on the keyboard, and ß a long-press on s.
 - **Polish** — QWERTY, with each Polish letter a long-press on its base letter: ą on a, ł on l,
   ż and ź on z, and so on.
+- **English (UK)** — the same English with British spellings (colour, organise, travelled):
+  American spellings are put right as you type.
 - **Ukrainian** — the standard ЙЦУКЕН keyboard with ї and є, ґ a long-press on г, and the
   apostrophe in words like "м'ясо" kept as part of the word.
+- **Turkish** — the Turkish Q keyboard, or plain QWERTY with ç, ğ, ı, ö, ş and ü a long-press on
+  their base letter. Shift gives İ on the i key and I on the ı key, and words typed without the
+  Turkish letters are put right: "gunaydin" becomes "günaydın". Rude words never come up as a
+  suggestion or a correction.
 
 German, Polish and Ukrainian need omakey 6.3.0 or newer.
+Turkish and English (UK) need omakey 7.1.0 or newer.
+
+Each language puts its own currency sign where the dollar is: £ for English (UK), € for German,
+French, Spanish, Italian and Polish, ₺, ₽, ₴ and ₨ for Turkish, Russian, Ukrainian and Nepali. The
+dollar is still there, on the symbols pages.
 
 **Installing a language from a file.** Settings → Languages → "Install from file" installs a
 language pack you already have as a `.zip`, without going through the list. It's there for packs
@@ -465,9 +479,9 @@ Neither sends anything you type, or any other data about you.
 
 ## Status
 
-omakey is on release 7.0.0: word choices on the keys, voice typing, bold and italic, emoji by
-name, two-thumb swipes, clipboard search and a German letters-only layout, on top of 6.3's
-letters-only Dvorak and Colemak, spacebar trackpad, back up and restore, and typing statistics.
+omakey is on release 7.1.0: Turkish and English (UK), your language's currency sign, the
+Backspace slide and removing dictionary words, on top of 7.0's word choices on the keys, voice
+typing, bold and italic, emoji by name and two-thumb swipes.
 
 Typing, gestures, autocorrect, prediction, both layout styles, the clipboard manager, and the emoji
 panel are all working today and getting updated regularly — see [CHANGELOG.md](CHANGELOG.md) for the

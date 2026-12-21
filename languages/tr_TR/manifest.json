@@ -1,0 +1,24 @@
+{
+ "id": "tr_TR",
+ "displayName": "Turkish",
+ "nativeName": "Türkçe",
+ "currency": "₺",
+ "packVersion": "1.0.0",
+ "packFormat": 1,
+ "minAppVersionCode": 78,
+ "letterLayout": "qwerty_tr",
+ "letterLayoutChoices": [
+  "qwerty_tr",
+  "qwerty_letters_tr"
+ ],
+ "layoutsOffByDefault": [
+  "qwerty_letters_tr"
+ ],
+ "layouts": [
+  "layouts/qwerty_tr.json",
+  "layouts/qwerty_letters_tr.json"
+ ],
+ "model": "lm.bin",
+ "profile": "profile.json",
+ "license": "CC BY-SA 3.0 (derived in part from FrequencyWords); see sources"
+}

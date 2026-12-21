@@ -141,7 +141,7 @@ internal fun TapPreviewBubble(
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = key.label.let { if (it.length == 1) it.uppercase() else it },
+            text = key.label.let { if (it.length == 1) LocalCasing.current.upper(it) else it },
             color = theme.labelOn(theme.floatSurface).toComposeColor(),
             fontFamily = fontFamily,
             fontSize = if (slim) 22.sp else 26.sp,

@@ -45,4 +45,10 @@ class SavedSpellingTest {
         assertEquals("Bibek", saved("Bibek", ""))
         assertEquals("Bibek", saved("Bibek", "something else"))
     }
+
+    @Test
+    fun `a turkish sentence-start capital is saved in turkish lower case`() {
+        val turkish = dev.omakey.core.locale.LanguageProfile.English.withOrthography(emptyList(), emptySet()).let { dev.omakey.core.locale.LanguageProfile(script = it.script, hasCase = true, capitalizeAfter = it.capitalizeAfter, doubleSpaceInserts = it.doubleSpaceInserts, punctuationCycle = it.punctuationCycle, casing = dev.omakey.core.locale.Casing.TURKIC) }
+        assertEquals("ılık", SavedSpelling.of("Ilık", "Ilık", turkish, FieldMode.SENTENCES, autoCapitalizeEnabled = true))
+    }
 }

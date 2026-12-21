@@ -47,6 +47,10 @@ data class KeyboardUiState(
     val activeLetterLayoutId: String = KeyboardLocale.Default.letterLayout.id,
     /** The active language's digits 0–9, for the number tab. See [dev.omakey.core.locale.LanguageProfile.digits]. */
     val digits: String = KeyboardLocale.Default.profile.digits,
+    /** The active language's casing (Turkish i/İ, ı/I), for key labels drawn in capitals. */
+    val casing: dev.omakey.core.locale.Casing = dev.omakey.core.locale.Casing.ROOT,
+    /** The active language's currency sign, null for the dollar (CurrencySign). */
+    val currency: String? = null,
     /** The language picker occupies the key-grid slot, like quick access. */
     val languagePickerOpen: Boolean = false,
     val shiftOn: Boolean = false,
@@ -103,6 +107,10 @@ data class KeyboardUiState(
      * [suggestions] currently applied via swipe up/down cycling. The suggestion strip highlights
      * this index (falling back to 0 when -1), not always index 0. */
     val activeSuggestionIndex: Int = -1,
+    /** The word in focus as it stands in the text right now (what space keeps), or null. The
+     * line on the keys leaves its middle blank when that is all the active choice would say;
+     * see [dev.omakey.core.predict.CandidatePlacement.blankActive]. */
+    val wordOnScreen: String? = null,
     /** Resolved from the focused field's [EditorInfo.imeOptions] each time a new field is
      * focused — drives both the Enter key's label (e.g. "Go", "Send") and what it actually does
      * on tap. [EditorInfo.IME_ACTION_NONE] (the default) means "just insert a newline." */

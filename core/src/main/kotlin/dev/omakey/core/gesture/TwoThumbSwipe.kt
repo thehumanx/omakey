@@ -21,6 +21,11 @@ object TwoThumbSwipe {
         EMOJI("emoji", "Emoji"),
         SYMBOLS("symbols", "Symbols"),
         CLIPBOARD("clipboard", "Clipboard"),
+        VOICE("voice", "Voice typing"),
+        SETTINGS("settings", "Settings"),
+        /** Up undoes; two thumbs down from the top corners redo, on the letters (developer's
+         * request, 2026-12-21). Off the letters, down still goes back to them. */
+        UNDO_REDO("undo_redo", "Undo and redo"),
         OFF("off", "Off"),
         ;
 

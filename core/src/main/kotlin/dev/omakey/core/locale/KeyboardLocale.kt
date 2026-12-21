@@ -20,6 +20,9 @@ import dev.omakey.core.layout.Layouts
  * `LocalePreferences`'.
  */
 data class KeyboardLocale(
+    /** The currency sign shown where the dollar is ([dev.omakey.core.layout.CurrencySign]); null
+     * keeps the dollar. From the pack's manifest. */
+    val currency: String? = null,
     /** Stable identifier (`en_US`, `es_ES`, `ne_NP`), persisted as the active/enabled language and
      * as `WordEntity.locale`. */
     val id: String,

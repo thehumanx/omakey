@@ -114,6 +114,16 @@ import kotlin.random.Random
  *
  * For comparison, English on its own tap-noise simulation is 66 % / 13 % with 0.73 % damage (§51.1),
  * and 59.6 % / 2.5 % after the gates.
+ * Accent-only restorations freed from the frequency floor (issue #33, 2026-12-20). The floor is
+ * a rank (25,000 most common words); most forms of an inflected language sit below it, so a word
+ * in the pack got no fix and no strip entry. Fixed / wrong %, before → after:
+ *   pl_PL restoration  89.6 / 1.5 → 97.5 / 1.1    (strip, 3+ letters, 90.8 → 98.9 % offered)
+ *   es_ES              92.1 / 0.9 → 97.7 / 0.3
+ *   fr_FR              89.5 / 4.1 → 95.2 / 3.2
+ *   de_DE QWERTZ       86.8 / 0.9 → 93.2 / 0.5
+ *   pt_BR              95.1 / 0.7 → 97.4 / 0.3
+ *   it_IT              95.3 / 0.3 → 98.5 / 0.3
+ * Touch noise unchanged; damage to correct words +0.01–0.03 points (pl 0.18, es 0.21, pt 0.12 %).
  * The remaining accent misses are mostly vocabulary coverage (rare verb forms, proper names).
  * Floors below sit just under these.
  */
@@ -474,13 +484,64 @@ class LanguagePackEvaluationTest {
         assertEquals("żółty", index.correct("zolty"))
         assertEquals("źródło", index.correct("zrodlo"))
         assertEquals("łódź", index.correct("lodz"))
+        // Issue #33: a form past the 25,000 most common words, restored all the same.
+        assertEquals("oczekujących", index.correct("oczekujacych"))
+        assertTrue(index.alternatives("oczekujacych", 3).contains("oczekujących"))
         assertEquals(null, index.correct("ze")) // a word too: offered, never forced
         assertTrue(index.alternatives("ze", 3).contains("że"))
 
-        assertTrue("restoration regressed: $restoration", restoration.fixedRate >= 88.5 && restoration.wrongRate <= 2.0)
+        assertTrue("restoration regressed: $restoration", restoration.fixedRate >= 96.5 && restoration.wrongRate <= 2.0)
         assertTrue("3-diacritic restoration regressed: ${byCount[3]}", byCount.getValue(3).fixedRate >= 75.0)
         assertTrue("short words stopped being offered", 100.0 * shortOffered / shortTotal >= 95.0)
         assertTrue("touch-noise correction regressed: $noise", noise.fixedRate >= 55.0 && noise.wrongRate <= 2.0)
+        assertTrue("damage to correct words regressed: $damage", damage <= 0.25)
+    }
+
+    /**
+     * Turkish: letters typed without the Turkish keyboard (ç ğ ı ö ş ü), and the guard that keeps
+     * vulgar forms out. ı ↔ i is one of the pairs, and several clean ı-words have a vulgar i-form
+     * ("sıkıcı" / its i-form), so no correction or offer may ever be on `neverProduce`.
+     */
+    @Test
+    fun turkish() {
+        val engine = install("tr_TR")
+        val sentences = sentences("tr_TR")
+        assumeTrue("no held-out Turkish sentences", sentences.isNotEmpty())
+        val index = engine.index
+        val profile = engine.locale.profile
+        val groups = profile.equivalentLetters
+
+        val restoration = measure(engine, sentences) { w -> fold(w, groups).takeIf { it != w && !index.isKnown(it) } }
+        var guardedOffers = 0
+        for (sentence in sentences) for (word in sentence) {
+            val typed = fold(word, groups)
+            if (typed == word) continue
+            if (index.alternatives(typed, 6).any { it in profile.neverProduce }) guardedOffers++
+            if (index.correct(typed) in profile.neverProduce) guardedOffers++
+        }
+        val random = Random(66)
+        val noise = measure(engine, sentences.take(1500)) { w -> typeWithNoise(engine.geometry, w, 0.35f, random) }
+        val damage = damage(engine, sentences)
+        println("tr_TR letter restoration: $restoration")
+        println("tr_TR touch noise 0.35: $noise")
+        println("tr_TR correct words damaged: %.2f %%".format(damage))
+        println("tr_TR guarded words offered: $guardedOffers")
+
+        assertEquals("günaydın", index.correct("gunaydin"))
+        assertEquals("teşekkürler", index.correct("tesekkurler"))
+        assertEquals("sıkıldım", index.correct("sikildim"))
+        assertTrue(index.alternatives("sikici", 6).none { it in profile.neverProduce })
+        // Review, 2026-12-21: a guarded word that scored first took a clean one with it, as its
+        // duplicate but for case, and then was dropped itself, leaving neither.
+        assertTrue(index.alternatives("sıkildim", 6).toString(), "sıkıldım" in index.alternatives("sıkildim", 6))
+        assertTrue(index.alternatives("kirmizi", 6).toString(), "kırmızı" in index.alternatives("kirmizi", 6))
+        assertEquals("a vulgar form was offered or applied", 0, guardedOffers)
+
+        // First build, 2026-12-21 (5,380 restorable words): restoration 85.5 / 1.4 wrong, touch
+        // noise 62.4 / 1.6, damage 0.13 %; with the accent floor (#33) restoration is 97.0 / 0.7
+        // and damage 0.18 %. Floors sit just under these.
+        assertTrue("restoration regressed: $restoration", restoration.fixedRate >= 96.0 && restoration.wrongRate <= 1.5)
+        assertTrue("touch-noise correction regressed: $noise", noise.fixedRate >= 60.0 && noise.wrongRate <= 2.0)
         assertTrue("damage to correct words regressed: $damage", damage <= 0.25)
     }
 
@@ -645,6 +706,27 @@ class LanguagePackEvaluationTest {
         val u = 1.0 - random.nextDouble()
         val v = random.nextDouble()
         return (kotlin.math.sqrt(-2.0 * kotlin.math.ln(u)) * kotlin.math.cos(2 * Math.PI * v)).toFloat()
+    }
+
+    /** English (UK), the bundled English model re-spelled from VarCon (Reddit, 2026-12-20). */
+    @Test
+    fun britishEnglish() {
+        val engine = install("en_GB")
+        val index = engine.index
+        assertEquals("EN GB", engine.locale.spacebarName)
+        for (word in listOf("colour", "favourite", "organise", "travelled", "centre", "behaviour")) {
+            assertTrue("$word should be a word", index.isKnown(word))
+            assertEquals(null, index.correct(word))
+        }
+        // US spellings are typos now, put right.
+        assertEquals("colour", index.correct("color"))
+        assertEquals("favourite", index.correct("favorite"))
+        assertEquals("organise", index.correct("organize"))
+        assertEquals("colour", index.alternatives("color", 3).first())
+        // British in another sense, so left alone; ordinary English unchanged.
+        for (word in listOf("meter", "check", "program")) assertTrue("$word should stay a word", index.isKnown(word))
+        assertEquals("the", index.correct("teh"))
+        assertEquals("receive", index.correct("recieve"))
     }
 }
 

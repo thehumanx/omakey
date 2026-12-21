@@ -67,4 +67,10 @@ class CorrectionTextTest {
     fun `only the first space is treated as the boundary`() {
         assertEquals("a" to "b c", splitCorrection("a b c"))
     }
+
+    @Test
+    fun `turkish correction keeps the typed capital with the right i`() {
+        assertEquals("İyi", matchCase("İi", "iyi", dev.omakey.core.locale.Casing.TURKIC))
+        assertEquals("IŞIK", matchCase("ISI", "ışık", dev.omakey.core.locale.Casing.TURKIC))
+    }
 }

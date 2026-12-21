@@ -79,9 +79,29 @@ class LanguageProfile(
      * one-letter word whose key it sits next to: English "o" and "j" → "i" (then "I"). Only letters
      * nobody types alone on purpose: "u" and "k" are words in chat and stay out. */
     val strayLetters: Map<String, String> = emptyMap(),
+    /** Spellings of another variety of the language, each replaced by this one's on space: US
+     * "color" → "colour" in English (UK). Exact and certain, like [contractions], so applied
+     * without the gates a guessed correction needs. From a variant pack (`PackManifest.base`). */
+    val respellings: Map<String, String> = emptyMap(),
+    /** How this language capitalises: [Casing.TURKIC] for Turkish's two i's, [Casing.ROOT]
+     * otherwise. From the locale id ([Casing.forLocale]), not the pack's profile. */
+    val casing: Casing = Casing.ROOT,
+    /** Words autocorrect, accent restoration and the bar never offer, in lookup form: vulgar
+     * forms one letter from a clean word (Turkish i/ı). See `AutocorrectIndex.neverProduces`. */
+    val neverProduce: Set<String> = emptySet(),
 ) {
     /** This profile with other spelling-confusion tables; everything else unchanged. */
-    fun withOrthography(confusable: List<String>, omittable: Set<Char>): LanguageProfile = LanguageProfile(
+    fun withOrthography(confusable: List<String>, omittable: Set<Char>): LanguageProfile =
+        rebuilt(confusable = confusable, omittable = omittable)
+
+    /** This profile with [respellings] (lookup forms); everything else unchanged. */
+    fun withRespellings(respellings: Map<String, String>): LanguageProfile = rebuilt(respellings = respellings)
+
+    private fun rebuilt(
+        confusable: List<String> = confusableLetters,
+        omittable: Set<Char> = omittableLetters,
+        respellings: Map<String, String> = this.respellings,
+    ): LanguageProfile = LanguageProfile(
         script = script,
         hasCase = hasCase,
         extraWordChars = extraWordChars,
@@ -100,13 +120,16 @@ class LanguageProfile(
         confusableLetters = confusable,
         omittableLetters = omittable,
         strayLetters = strayLetters,
+        respellings = respellings,
+        casing = casing,
+        neverProduce = neverProduce,
     )
 
     init {
         require(digits.length == 10) { "digits must be exactly ten characters, got ${digits.length}" }
     }
 
-    private val cliticsLongestFirst = clitics.map { it.toLookupForm() }.sortedByDescending { it.length }
+    private val cliticsLongestFirst = clitics.map { it.toLookupForm(casing) }.sortedByDescending { it.length }
 
     /**
      * [word] split into its leading clitic and the rest ("L'homme" → "L'", "homme"), each part in
@@ -115,7 +138,7 @@ class LanguageProfile(
      */
     fun splitClitic(word: String): Pair<String, String>? {
         if (cliticsLongestFirst.isEmpty()) return null
-        val lookup = word.toLookupForm()
+        val lookup = word.toLookupForm(casing)
         val clitic = cliticsLongestFirst.firstOrNull { lookup.startsWith(it) && lookup.length > it.length } ?: return null
         return word.substring(0, clitic.length) to word.substring(clitic.length)
     }

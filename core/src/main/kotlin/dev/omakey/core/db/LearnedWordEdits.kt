@@ -24,7 +24,7 @@ object LearnedWordEdits {
      * digit, punctuation. */
     fun normalise(input: String, profile: LanguageProfile): Edit? {
         val written = input.trim()
-        val word = written.toLookupForm()
+        val word = written.toLookupForm(profile.casing)
         if (word.isEmpty() || !profile.isWord(word) || word.none { it.isLetter() }) return null
         return Edit(word, written.takeIf { w -> w.any { it.isUpperCase() } })
     }

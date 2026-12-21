@@ -43,10 +43,10 @@ class NgramPredictionEngine(
         profile.splitClitic(currentPrefix)?.let { (clitic, rest) ->
             return suggestNext(previousWord, clitic, rest, limit).map { clitic + it }
         }
-        val prefix = currentPrefix.toLookupForm()
-        val previousId = previousWord?.let { model.indexOf(it.toLookupForm()) } ?: LanguageModel.NO_WORD
+        val prefix = currentPrefix.toLookupForm(profile.casing)
+        val previousId = previousWord?.let { model.indexOf(it.toLookupForm(profile.casing)) } ?: LanguageModel.NO_WORD
         val beforePreviousId =
-            beforePreviousWord?.let { model.indexOf(it.toLookupForm()) } ?: LanguageModel.NO_WORD
+            beforePreviousWord?.let { model.indexOf(it.toLookupForm(profile.casing)) } ?: LanguageModel.NO_WORD
 
         val best = TopCandidates(limit, model)
 
@@ -93,8 +93,8 @@ class NgramPredictionEngine(
     }
 
     override suspend fun contextLogProbability(previousWord: String, word: String): Float? {
-        val previousId = model.indexOf(previousWord.toLookupForm())
-        val wordId = model.indexOf(word.toLookupForm())
+        val previousId = model.indexOf(previousWord.toLookupForm(profile.casing))
+        val wordId = model.indexOf(word.toLookupForm(profile.casing))
         if (previousId == LanguageModel.NO_WORD || wordId == LanguageModel.NO_WORD) return null
         for (i in model.bigramRow(previousId)) {
             if (model.bigramWordId(i) == wordId) return model.bigramLogProbability(i)
@@ -123,7 +123,7 @@ class NgramPredictionEngine(
     override fun spellingOf(word: String): String? = personal.spellingOf(withoutClitic(word))
 
     override suspend fun deleteWord(word: String) {
-        val normalized = withoutClitic(word.trim()).toLookupForm()
+        val normalized = withoutClitic(word.trim()).toLookupForm(profile.casing)
         if (normalized.isEmpty()) return
         personal.forget(normalized)
         wordDao.delete(locale, normalized)
@@ -139,7 +139,7 @@ class NgramPredictionEngine(
         display: String? = null,
         weight: Float = if (explicit) PersonalLanguageModel.EXPLICIT_SAVE_WEIGHT else 1f,
     ) {
-        val normalized = withoutClitic(word.trim()).toLookupForm()
+        val normalized = withoutClitic(word.trim()).toLookupForm(profile.casing)
         if (normalized.isEmpty()) return
         val entry = personal.record(normalized, explicit, display, weight) ?: return
         wordDao.upsert(

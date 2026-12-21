@@ -117,6 +117,10 @@ class KeyboardViewModel(
     /** Words the user said never to suggest, and how to add one (see [dev.omakey.core.predict.BlockedWords]). */
     private val blockedWords: () -> dev.omakey.core.predict.BlockedWords = { dev.omakey.core.predict.BlockedWords() },
     private val blockWord: (localeId: String, word: String) -> Unit = { _, _ -> },
+    /** Takes a dictionary word out of the dictionary, and puts one back (swipe up; see
+     * [dev.omakey.core.predict.BlockedWords]). */
+    private val removeWord: (localeId: String, word: String) -> Unit = { _, _ -> },
+    private val restoreWord: (localeId: String, word: String) -> Unit = { _, _ -> },
     // The user's chosen emoji skin tone, read per use rather than captured — it can change from
     // Settings while the keyboard is open.
     private val emojiSkinTone: () -> dev.omakey.core.emoji.SkinToner = { EmojiSkinTone.DEFAULT },
@@ -227,7 +231,7 @@ class KeyboardViewModel(
     private var suggestionCycleIndex = -1
         set(value) {
             field = value
-            _uiState.update { it.copy(activeSuggestionIndex = value) }
+            _uiState.update { it.copy(activeSuggestionIndex = value, wordOnScreen = activeCorrection?.shownText) }
         }
     private var refreshJob: Job? = null
     /** Asks for the bar's [KeyboardUiState.nextWords]; see refreshNextWords. */
@@ -373,6 +377,11 @@ class KeyboardViewModel(
     private val allSnippets: StateFlow<List<dev.omakey.core.snippets.Snippet>> =
         (snippetRepository?.snippets ?: kotlinx.coroutines.flow.flowOf(emptyList()))
             .stateIn(scope, kotlinx.coroutines.flow.SharingStarted.Eagerly, emptyList())
+
+    init {
+        // The active language's removed words, read per use: a swipe up or Settings changes them.
+        autocorrectIndex.removedWords = { blockedWords().removedOf(locale().id) }
+    }
 
     init {
         // Keeps an already-open keyboard in sync if the user changes theme/layout settings from
@@ -939,6 +948,7 @@ class KeyboardViewModel(
             )
         }
         words.clear()
+        resumableWord = null
         pendingSelectionReplacement = null
         selectionActive = false
         _uiState.update { it.copy(textSelected = false) }
@@ -990,12 +1000,16 @@ class KeyboardViewModel(
     /** Set by the service: switches to that voice keyboard, which returns here when done. */
     var startVoiceInput: () -> Unit = {}
 
+    /** Set by the service: opens omakey's Settings (two thumbs up, when that is the choice). */
+    var openSettings: () -> Unit = {}
+
     /** Whether two thumbs on the top row's corners start a swipe down right now: off the letters
      * it brings them back, so always; on the letters only to hide, which is opt-in. */
     fun twoThumbDownAvailable(): Boolean {
         val state = _uiState.value
         if (dev.omakey.core.gesture.TwoThumbSwipe.Action.of(state.gestureSettings.twoThumbAction) == dev.omakey.core.gesture.TwoThumbSwipe.Action.OFF) return false
-        return !onLetters() || state.gestureSettings.twoThumbDownHides
+        return !onLetters() || state.gestureSettings.twoThumbDownHides ||
+            dev.omakey.core.gesture.TwoThumbSwipe.Action.of(state.gestureSettings.twoThumbAction) == dev.omakey.core.gesture.TwoThumbSwipe.Action.UNDO_REDO
     }
 
     private fun onLetters(): Boolean = _uiState.value.layout.id in setOfNotNull(locale().letterLayout.id, locale().letterLayout.shiftLayoutId)
@@ -1015,6 +1029,16 @@ class KeyboardViewModel(
                 dev.omakey.core.gesture.TwoThumbSwipe.Action.EMOJI -> selectExtension(PREFERRED_EXTENSION_ID)
                 dev.omakey.core.gesture.TwoThumbSwipe.Action.CLIPBOARD -> selectExtension(CLIPBOARD_EXTENSION_ID)
                 dev.omakey.core.gesture.TwoThumbSwipe.Action.SYMBOLS -> if (state.layout.id !in SYMBOLS_LAYOUT_IDS) onKeyTap(SpecialKeyCode.SYMBOLS)
+                dev.omakey.core.gesture.TwoThumbSwipe.Action.VOICE -> {
+                    if (!voiceInputAvailable()) { showBanner("No voice typing on this phone", 1200); return false }
+                    resetTypingState()
+                    startVoiceInput()
+                }
+                dev.omakey.core.gesture.TwoThumbSwipe.Action.SETTINGS -> openSettings()
+                dev.omakey.core.gesture.TwoThumbSwipe.Action.UNDO_REDO -> {
+                    if (!undoHistory.canUndo && words.bufferLength == 0 && !translit.isComposing) return false
+                    undo()
+                }
                 dev.omakey.core.gesture.TwoThumbSwipe.Action.OFF -> return false
             }
             return true
@@ -1025,6 +1049,11 @@ class KeyboardViewModel(
             state.emojiSearch != null || state.clipboardSearch != null -> closeEmojiSearch(backToPanel = false)
             state.activeExtensionId != null -> _uiState.update { it.copy(activeExtensionId = null) }
             !onLetters() -> onKeyTap(SpecialKeyCode.LETTERS)
+            // On the letters, Undo and redo takes the swipe down for redo, over hiding.
+            action == dev.omakey.core.gesture.TwoThumbSwipe.Action.UNDO_REDO -> {
+                if (!undoHistory.canRedo) return false
+                redo()
+            }
             state.gestureSettings.twoThumbDownHides -> hideKeyboard()
             else -> return false
         }
@@ -1039,6 +1068,24 @@ class KeyboardViewModel(
 
     fun toggleAutocorrect() =
         autocorrectPreferences.setAutocorrectEnabled(!autocorrectPreferences.settings.value.autocorrectEnabled)
+
+    /** For the Quick access Number row tile. */
+    val numberRowOn: StateFlow<Boolean> by lazy {
+        layoutPreferences.settings.map { it.numberRow }
+            .stateIn(scope, kotlinx.coroutines.flow.SharingStarted.Eagerly, layoutPreferences.settings.value.numberRow)
+    }
+
+    fun toggleNumberRow() = layoutPreferences.setNumberRow(!layoutPreferences.settings.value.numberRow)
+
+    /** For the Quick access Word choices tile: the "Word choices on the keys" setting. */
+    fun toggleCandidatesOnKeys() =
+        predictionPreferences.setCandidatesOnKeys(!predictionPreferences.settings.value.candidatesOnKeys)
+
+    /** For the Quick access Voice typing tile. */
+    fun startVoiceTyping() {
+        resetTypingState()
+        startVoiceInput()
+    }
 
     /**
      * Switches placement, closing the panel so the result is immediately visible — the whole point
@@ -1368,8 +1415,30 @@ class KeyboardViewModel(
         }
         val suggestions = _uiState.value.suggestions
         if (suggestions.isEmpty()) return
-        applySuggestion((suggestionCycleIndex + 1).coerceIn(0, suggestions.size - 1))
+        // Never onto the word already showing: with "you" typed the list starts with "you", and
+        // the first swipe changed nothing (developer report, 2026-12-21).
+        val next = activeCorrection?.let {
+            dev.omakey.core.predict.CandidatePlacement.nextDifferent(suggestions, suggestionCycleIndex, it.shownText) ?: return
+        }
+        // No word in focus: this swipe would type a next-word guess. Not glued into a word, and
+        // not after one the dictionary doesn't know: that swipe was meant to fix the word, and
+        // "plotholws" + swipe down became "plotholws the" (developer report, 2026-12-20).
+        if (activeCorrection == null && suggestionCycleIndex < 0) {
+            if (cursorTouchesWord()) return
+            textEditor.wordBeforeCursor()
+                ?.takeIf { it.separator == " " && !autocorrectIndex.isKnown(it.word) }
+                ?.let {
+                    showBanner("No other spellings for ${it.word}", durationMs = 1200)
+                    return
+                }
+        }
+        applySuggestion(next ?: (suggestionCycleIndex + 1).coerceIn(0, suggestions.size - 1))
     }
+
+    /** [dev.omakey.core.input.WordFragment.touchesWord], read now. */
+    private fun cursorTouchesWord(): Boolean = dev.omakey.core.input.WordFragment.touchesWord(
+        textEditor.textBeforeCursor(1), textEditor.textAfterCursor(1), profile::isWordChar,
+    )
 
     /** The lookup of a just-finished word's choices, while it runs; see [onSwipeDown]. */
     private var finishedWordLookup: kotlinx.coroutines.Job? = null
@@ -1394,6 +1463,7 @@ class KeyboardViewModel(
         undoHistory.breakCoalescing()
         if (activeCorrection != null) {
             applyActiveCorrection(word)
+            finishSwipedWord()
             suggestionCycleIndex = index
             emojiForActiveCorrection()
             refreshNextWords()
@@ -1409,6 +1479,32 @@ class KeyboardViewModel(
         } else {
             suggestionCycleIndex = index
         }
+    }
+
+    /**
+     * A swipe picked a word for the one being typed: it is finished, with its space, as a tap on
+     * it would (developer report, 2026-12-21: "the space is what's expected"). It stays in focus
+     * as the word just finished, like an autocorrected one, so further swipes still change it,
+     * swipe up still goes back, and a comma typed next still goes before the space. Words
+     * already finished (after a space, or under the cursor) keep their own separator.
+     */
+    private fun finishSwipedWord() {
+        val active = activeCorrection ?: return
+        if (active.mode != CorrectionApplyMode.LIVE_BUFFER || words.isBufferEmpty) return
+        textEditor.commitCharacter(' ')
+        words.commitBufferedWord()
+        wordSpacePending = true
+        pickedWordSpace = true
+        resumableWord = null
+        lastWordEndAtMs = android.os.SystemClock.uptimeMillis()
+        activeCorrection = ActiveCorrection(
+            mode = CorrectionApplyMode.RETROACTIVE,
+            originalWord = active.originalWord,
+            shownText = active.shownText,
+            occupiedBefore = active.shownText.length,
+            occupiedAfter = 0,
+            separator = " ",
+        )
     }
 
     /**
@@ -1455,8 +1551,12 @@ class KeyboardViewModel(
         // flushed it — e.g. cursor sitting right after "bibek " with nothing typed since. Falling
         // back to wordBeforeCursor() recovers "bibek" (not "bibek " — its separator is reported
         // separately and never included) instead of silently no-op'ing the swipe-up-to-save.
+        // A word edited in the middle ("oczekujacych", "a" fixed to "ą") is the whole word around
+        // the cursor, not the letters typed since the cursor was put there (issue #33).
+        val atCursor = textEditor.wordAtCursor()
         val original = activeCorrection?.originalWord
-            ?: words.bufferedWord.ifBlank { textEditor.wordBeforeCursor()?.word.orEmpty() }
+            ?: dev.omakey.core.input.WordFragment.wordInFocus(words.bufferedWord, atCursor)
+                .ifBlank { textEditor.wordBeforeCursor()?.word.orEmpty() }
         if (original.isBlank()) return
         lastAutocorrect = null
         suggestionCycleIndex = -1
@@ -1468,17 +1568,26 @@ class KeyboardViewModel(
         // at a sentence start to a word it already knows; see SavedSpelling.
         val spelling = SavedSpelling.of(
             original,
-            textEditor.textBeforeCursor(AUTO_CAP_CONTEXT_CHARS + original.length + 2),
+            // Up to the word's end, which is past the cursor when it sits inside the word.
+            textEditor.textBeforeCursor(AUTO_CAP_CONTEXT_CHARS + original.length + 2) +
+                (atCursor?.takeIf { it.word == original }?.let { it.word.takeLast(it.charsAfterCursor) } ?: ""),
             profile,
             fieldCapsMode,
             autocorrectPreferences.settings.value.autoCapitalizeEnabled,
             known = autocorrectIndex.isKnown(original),
         )
+        val localeId = locale().id
         when {
             autocorrectIndex.isUserAdded(original) -> {
                 autocorrectIndex.unlearn(original)
                 scope.launch { predictionEngine.deleteWord(original) }
                 showBanner("$original unlearned")
+            }
+            // A word taken out with an earlier swipe up: the same gesture puts it back.
+            blockedWords().isRemoved(localeId, original) -> {
+                restoreWord(localeId, original)
+                showBanner("$original is back in the dictionary", durationMs = 1200)
+                refreshSuggestions()
             }
             !autocorrectIndex.isKnown(original) -> {
                 autocorrectIndex.learn(original)
@@ -1494,11 +1603,17 @@ class KeyboardViewModel(
                 revertedWord = null
                 showBanner("$spelling learned")
             }
-            // A bundled dictionary word: nothing to learn or unlearn. Said so rather than silently
-            // doing nothing — real user report: with no feedback here, swipe-up looked like it
-            // worked only "sometimes", since this case was indistinguishable from a missed swipe.
-            // Longer than the learned/unlearned flash: a sentence needs time to be read.
-            else -> showBanner("$original is already in the dictionary", durationMs = 1200)
+            // One of the language's most common words: a swipe up on "the" is a slip far more often
+            // than a wish to have it corrected away. Never suggest (long-press) still covers it.
+            autocorrectIndex.isCommon(original) -> showBanner("$original is a common word, kept", durationMs = 1200)
+            // A bundled dictionary word: taken out of the dictionary, so typing it is corrected
+            // like a typo ("amd" kept "and" from being fixed; Reddit 2026-12-20). It used to say
+            // "already in the dictionary" and do nothing. Swipe up again, or Settings, puts it back.
+            else -> {
+                removeWord(localeId, original)
+                showBanner("$original removed from the dictionary", durationMs = 1200)
+                refreshSuggestions()
+            }
         }
     }
 
@@ -1547,6 +1662,7 @@ class KeyboardViewModel(
                     textEditor.commitCharacter(' ')
                     words.commitBufferedWord()
                     wordSpacePending = true
+                    pickedWordSpace = true
                 }
             }
             suggestionCycleIndex = -1
@@ -1556,6 +1672,7 @@ class KeyboardViewModel(
         commitCorrection(word) ?: return
         textEditor.commitCharacter(' ')
         wordSpacePending = true
+        pickedWordSpace = true
         // An empty buffer records nothing, where the previous open-coded version would have stored
         // an empty string as the last committed word.
         words.commitBufferedWord()
@@ -1685,6 +1802,9 @@ class KeyboardViewModel(
         selectionActive = selectionStart != selectionEnd
         selectionStartPos = minOf(selectionStart, selectionEnd)
         selectionEndPos = maxOf(selectionStart, selectionEnd)
+        // A Backspace slide selects as it goes; that is not a selection to show Tools or
+        // corrections for, and the slide's end deletes it or puts the cursor back.
+        if (backspaceSlide != null) return
         if (_uiState.value.textSelected != selectionActive) _uiState.update { it.copy(textSelected = selectionActive) }
         showToolsWhileSelecting(selectionActive)
         // A cursor move or a selection makes the text before the cursor something else.
@@ -1711,6 +1831,13 @@ class KeyboardViewModel(
         val isOrdinaryTypingPosition = wordAtCursor != null &&
             wordAtCursor.charsAfterCursor == 0 &&
             wordAtCursor.word == words.bufferedWord
+        // The cursor put right after a word: typing goes on with it (see [resumableWord]). Not
+        // just after this keyboard ended a word: its own cursor update can arrive before the app's
+        // text shows the space, and would reopen the word just finished.
+        if (words.isBufferEmpty) {
+            val sinceOwnWordEnd = android.os.SystemClock.uptimeMillis() - lastWordEndAtMs
+            resumableWord = wordAtCursor?.takeIf { it.charsAfterCursor == 0 && sinceOwnWordEnd > OWN_WORD_END_WINDOW_MS }?.word
+        }
         if (wordAtCursor == null || isOrdinaryTypingPosition) {
             if (activeCorrection?.mode == CorrectionApplyMode.CURSOR) {
                 activeCorrection = null
@@ -1788,7 +1915,7 @@ class KeyboardViewModel(
         // Per character, not String.uppercase(): that can change the length ("ß" → "SS"), and a
         // key tap must type what the key shows.
         val cased = if (_uiState.value.shiftOn && profile.hasCase) {
-            buildString(rawText.length) { rawText.forEach { append(it.uppercaseChar()) } }
+            profile.casing.upperKeystroke(rawText)
         } else {
             rawText
         }
@@ -1830,6 +1957,17 @@ class KeyboardViewModel(
         // before committing the punctuation itself, so it lands after the fixed word.
         if (!isWordText) {
             maybeAutocorrectBufferedWord(separator = separator)
+        }
+        // Read before the letter goes in, so the check sees the word as it stands.
+        val resumed = resumableWord?.takeIf {
+            isWordText && words.isBufferEmpty &&
+                dev.omakey.core.input.WordFragment.canResume(textEditor.textBeforeCursor(it.length + 1), it, profile::isWordChar)
+        }
+        resumableWord = null
+        if (resumed != null) {
+            // The word's own choices were on the bar for it as a finished word; it is being typed now.
+            activeCorrection = null
+            words.resumeWord(resumed)
         }
         textEditor.insertText(separator)
         if (_uiState.value.layout.id in SYMBOLS_LAYOUT_IDS) symbolTypedInSymbolsMode = true
@@ -1886,6 +2024,13 @@ class KeyboardViewModel(
      * "test, ", issue #29). Checked against the text too ([PunctuationSpacing.movesWordSpace]).
      */
     private var wordSpacePending = false
+
+    /**
+     * The space after [wordSpacePending] was added by picking a word (a tap in the bar, a swipe),
+     * not typed. A space typed next by habit is that one, not a second ("your  "). Only while
+     * [wordSpacePending] still holds, which anything else typed or moved clears.
+     */
+    private var pickedWordSpace = false
 
     /** Moves the space that just ended a word to after [next], when [next] is a mark that belongs
      * against the word; returns whether it took the space back. The mark is then typed with a
@@ -1995,6 +2140,11 @@ class KeyboardViewModel(
             }
             return
         }
+        if (pickedWordSpace && wordSpacePending && textEditor.textBeforeCursor(1) == " ") {
+            pickedWordSpace = false
+            return
+        }
+        pickedWordSpace = false
         if (expandSnippetOnSpace()) return
         // A short code the user saved is left exactly as typed, the way a saved word is.
         if (_uiState.value.snippetOffer == null) maybeAutocorrectBufferedWord(separator = " ")
@@ -2132,6 +2282,18 @@ class KeyboardViewModel(
      */
     private var lastDeletionAtMs = 0L
 
+    /**
+     * A finished word the cursor sits right after, with nothing being typed: its space was
+     * backspaced away, or the cursor was put there. A letter typed now continues it — "pack",
+     * space, backspace, "age" is "package" — instead of starting a word of its own, which got
+     * "age"'s suggestions and corrections (developer report, 2026-12-20). Checked against the
+     * text again before use ([WordFragment.canResume]); null otherwise.
+     */
+    private var resumableWord: String? = null
+
+    /** When this keyboard last ended a word (space, punctuation, a choice); see [resumableWord]. */
+    private var lastWordEndAtMs = 0L
+
     /** [appEmptiedField], read now. */
     private fun fieldEmptiedByApp(selectionStart: Int, selectionEnd: Int): Boolean = appEmptiedField(
         selectionStart, selectionEnd,
@@ -2186,7 +2348,7 @@ class KeyboardViewModel(
         // takes it back. All caps typed is left alone.
         if (settings.autoCapitalizeEnabled || settings.autocorrectEnabled) {
             val spelled = predictionEngine.spellingOf(typed)
-                ?.let { WordCasing.forTyped(typed, typed.lowercase(), profile, predictionEngine::spellingOf) }
+                ?.let { WordCasing.forTyped(typed, profile.casing.lower(typed), profile, predictionEngine::spellingOf) }
             if (spelled != null && spelled != typed) {
                 commitCorrection(spelled) ?: return
                 lastAutocorrect = AutocorrectRecord(original = typed, corrected = spelled)
@@ -2306,6 +2468,51 @@ class KeyboardViewModel(
      * it before each repeat, so they stop (and stop vibrating) once the field is empty instead of
      * buzzing on at nothing — reported on a Galaxy S25 Ultra.
      */
+    /** The Backspace slide in progress: the cursor it started from, how far back each word step
+     * reaches ([TextEditor.wordStepsBackward]), and how many are highlighted. Null when none. */
+    private class BackspaceSlide(val cursor: Int, val steps: IntArray, var words: Int = 0)
+    private var backspaceSlide: BackspaceSlide? = null
+
+    /**
+     * Starts a Backspace slide (press Backspace and slide left, as on Gboard; Reddit 2026-12-20):
+     * false, and nothing changes, when there is nothing before the cursor to highlight, text is
+     * already selected, or a word is being transliterated (its composing text isn't the field's).
+     */
+    fun beginBackspaceSelect(): Boolean {
+        if (translit.isComposing || textEditor.hasSelection() || backspaceSlide != null) return false
+        val steps = textEditor.wordStepsBackward(BACKSPACE_SLIDE_MAX_WORDS)
+        if (steps.isEmpty()) return false
+        backspaceSlide = BackspaceSlide(selectionEndPos, steps)
+        return true
+    }
+
+    /** Highlights the last [words] words before where the slide started (none at 0). True when
+     * the highlight changed, for a tick. */
+    fun backspaceSelectWords(words: Int): Boolean {
+        val slide = backspaceSlide ?: return false
+        val count = words.coerceIn(0, slide.steps.size)
+        if (count == slide.words) return false
+        slide.words = count
+        val start = if (count == 0) slide.cursor else slide.cursor - slide.steps[count - 1]
+        textEditor.setSelection(start, slide.cursor)
+        return true
+    }
+
+    /** Ends the slide: deletes the highlighted words as one backspace (one undo step), or with
+     * [delete] false, or nothing highlighted, puts the cursor back. True when it deleted. */
+    fun endBackspaceSelect(delete: Boolean): Boolean {
+        val slide = backspaceSlide ?: return false
+        backspaceSlide = null
+        if (delete && slide.words > 0) {
+            onKeyTap(SpecialKeyCode.BACKSPACE)
+            return true
+        }
+        if (slide.words > 0) textEditor.setSelection(slide.cursor, slide.cursor)
+        // The selection changes the slide made were held back from the bar; settle it now.
+        refreshSuggestions()
+        return false
+    }
+
     fun canDeleteBackward(): Boolean =
         translit.isComposing || textEditor.hasSelection() || textEditor.textBeforeCursor(1).isNotEmpty()
 
@@ -2389,6 +2596,8 @@ class KeyboardViewModel(
             refreshSuggestions()
             return
         }
+        // The space after "pack" backspaced away: typing goes on with "pack" (see [resumableWord]).
+        resumableWord = textEditor.wordAtCursor()?.takeIf { it.charsAfterCursor == 0 }?.word
         if (textEditor.wordBeforeCursor() == null) {
             refreshSuggestions()
             return
@@ -2442,6 +2651,7 @@ class KeyboardViewModel(
         wordSpacePending = false
         settleSelectionReplacement()
         words.clearBuffer()
+        resumableWord = null
         activeCorrection = null
         forgetCorrectionMemory()
     }
@@ -2660,6 +2870,8 @@ class KeyboardViewModel(
      */
     private fun flushWordBuffer(separator: String = "") {
         suggestionCycleIndex = -1
+        resumableWord = null
+        lastWordEndAtMs = android.os.SystemClock.uptimeMillis()
         val keptOverCorrection = keepingRevertedWord
         keepingRevertedWord = false
         val committed = words.commitBufferedWord() ?: return
@@ -2832,6 +3044,8 @@ class KeyboardViewModel(
         translit.abandon()
         discardPendingLearn()
         resetTypingState()
+        // Finished words are remembered in the language's own lower case (Turkish i/ı).
+        words.casing = locale.profile.casing
         suggestionCycleIndex = -1
         symbolTypedInSymbolsMode = false
         _uiState.update {
@@ -2841,6 +3055,8 @@ class KeyboardViewModel(
                 activeLanguageId = locale.id,
                 activeLetterLayoutId = locale.letterLayout.id,
                 digits = locale.profile.digits,
+                casing = locale.profile.casing,
+                currency = locale.currency,
                 shiftOn = false,
                 capsLockOn = false,
                 suggestions = emptyList(),
@@ -2952,7 +3168,10 @@ class KeyboardViewModel(
      * language's digits) — what a held letter peeks at (KeyGrid's symbol peek). */
     fun symbolsPage(): KeyboardLayout = display(Layouts.Symbols1)
 
-    private fun display(layout: KeyboardLayout): KeyboardLayout {
+    private fun display(layout: KeyboardLayout): KeyboardLayout =
+        dev.omakey.core.layout.CurrencySign.localize(displayed(layout), locale().currency)
+
+    private fun displayed(layout: KeyboardLayout): KeyboardLayout {
         val locale = locale()
         val fleksy = layoutPreferences.settings.value.fleksySymbols
         val numberRow = layoutPreferences.settings.value.numberRow
@@ -3220,7 +3439,9 @@ class KeyboardViewModel(
      * correction, so accepting one of these types a fresh word rather than replacing anything. */
     private fun refreshPlainPrediction() {
         activeCorrection = null
-        if (!predictionPreferences.settings.value.nextWordPredictionEnabled) {
+        // Next to or inside a word, a guess would be typed glued into it ("plo|tholws" became
+        // "plothetholws"), and it guesses from the wrong place anyway: show nothing.
+        if (!predictionPreferences.settings.value.nextWordPredictionEnabled || cursorTouchesWord()) {
             show(SuggestionComposer.Suggestions.None)
             return
         }
@@ -3254,7 +3475,7 @@ class KeyboardViewModel(
 
     /** Caps lock on: the strip in capitals, as the letters typed are (and what a tap commits). */
     private fun casedForCapsLock(words: List<String>): List<String> =
-        if (_uiState.value.capsLockOn && profile.hasCase) dev.omakey.core.predict.WordCasing.forCapsLock(words) else words
+        if (_uiState.value.capsLockOn && profile.hasCase) dev.omakey.core.predict.WordCasing.forCapsLock(words, profile.casing) else words
 
     /** [revert]: the word as typed, when [result] follows an autocorrect (KeyboardUiState.revertWord). */
     private fun show(result: SuggestionComposer.Suggestions, revert: String? = null) {
@@ -3264,8 +3485,9 @@ class KeyboardViewModel(
         _uiState.update {
             it.copy(
                 suggestions = words,
+                wordOnScreen = activeCorrection?.shownText,
                 suggestionsAreCandidates = activeCorrection != null && !translit.isComposing,
-                revertWord = revert?.takeIf { r -> words.any { w -> w.equals(r, ignoreCase = true) } },
+                revertWord = revert?.takeIf { r -> words.any { w -> locale().profile.casing.sameWord(w, r) } },
                 firstSuggestionKind = if (result.fromCorrection) SuggestionKind.CORRECTION else SuggestionKind.PLAIN,
             )
         }
@@ -3285,7 +3507,7 @@ class KeyboardViewModel(
         val typed = words.bufferedWord
         val candidate = state.suggestions.getOrNull(state.activeSuggestionIndex.coerceAtLeast(0)) ?: return
         val reading = if (state.firstSuggestionKind == SuggestionKind.CORRECTION || state.activeSuggestionIndex >= 0) candidate else typed
-        if (reading.equals(typed, ignoreCase = true) && state.emojiSuggestions.isNotEmpty()) return
+        if (locale().profile.casing.sameWord(reading, typed) && state.emojiSuggestions.isNotEmpty()) return
         val before = state.emojiSuggestions
         updateEmojiSuggestions(typed, meaning = reading)
         // Nothing for the candidate either: keep what the typed letters had.
@@ -3316,7 +3538,7 @@ class KeyboardViewModel(
         // The word before the candidate: the last finished word while one is being typed, the one
         // before that once the candidate is itself the last finished word.
         val before = if (active.mode == CorrectionApplyMode.LIVE_BUFFER) words.lastCommitted else words.previousToLastCommitted
-        val (previous, beforePrevious) = dev.omakey.core.predict.CandidatePlacement.followingContext(candidate.lowercase(java.util.Locale.forLanguageTag(locale().id.replace('_', '-'))), before)
+        val (previous, beforePrevious) = dev.omakey.core.predict.CandidatePlacement.followingContext(profile.casing.lower(candidate), before)
         nextWordsJob = scope.launch {
             val next = suggestionComposer.nextWord(previous, beforePrevious).words
             _uiState.update { it.copy(nextWords = next) }
@@ -3372,12 +3594,17 @@ class KeyboardViewModel(
         // Three, not six: the strip now shares its row with the quick-access and language buttons,
         // and more than three words don't fit without scrolling.
         const val SUGGESTION_LIMIT = 3
+
+        /** How many words back a Backspace slide can reach: a long paragraph's worth. */
+        const val BACKSPACE_SLIDE_MAX_WORDS = 60
         /** How much text [dev.omakey.core.emoji.SentenceEmoji] reads back for the sentence. */
         const val SENTENCE_EMOJI_CONTEXT_CHARS = 160
 
         const val DOUBLE_TAP_SHIFT_MS = 350L
         /** See [lastDeletionAtMs]: long enough for a held backspace's last update to arrive. */
         const val OWN_DELETION_WINDOW_MS = 1000L
+        /** See [resumableWord]: long enough for the app to report a just-typed space. */
+        const val OWN_WORD_END_WINDOW_MS = 500L
         // Enough to see past trailing spaces, a closing quote and the full stop before them.
         const val AUTO_CAP_CONTEXT_CHARS = 16
         // Matches the ~500ms window most mainstream keyboards use for double-tap-space-for-period.

@@ -305,6 +305,7 @@ internal fun QuickAccessPanel(
     androidx.compose.runtime.DisposableEffect(tilePrefs) { onDispose { tilePrefs.close() } }
     val chosen by tilePrefs.tiles.collectAsState()
     val autocorrectOn by viewModel.autocorrectOn.collectAsState()
+    val numberRowOn by viewModel.numberRowOn.collectAsState()
     val ui by viewModel.uiState.collectAsState()
     fun tileFor(id: dev.omakey.core.layout.QuickTileId): QuickTile? = when (id) {
         // Here rather than in the text tools: it is a mode, like one-handed or floating, and the
@@ -365,6 +366,18 @@ internal fun QuickAccessPanel(
         }
         dev.omakey.core.layout.QuickTileId.EMOJI -> QuickTile("Emoji", dev.omakey.core.icons.OmakeyIcons.Emoji, false, toggle = false) {
             feedback.play(dev.omakey.core.feedback.FeedbackEvent.PANEL_OPEN); viewModel.selectExtension("builtin.emoji")
+        }
+        // Only where the phone has a voice typing keyboard to hand over to.
+        dev.omakey.core.layout.QuickTileId.VOICE -> if (ui.voiceAvailable) {
+            QuickTile("Voice typing", dev.omakey.core.icons.OmakeyIcons.Mic, false, toggle = false) {
+                feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION); viewModel.closeQuickAccess(); viewModel.startVoiceTyping()
+            }
+        } else null
+        dev.omakey.core.layout.QuickTileId.WORD_CHOICES -> QuickTile("Word choices", dev.omakey.core.icons.OmakeyIcons.Type, ui.candidatesOnKeysSetting) {
+            feedback.play(if (ui.candidatesOnKeysSetting) dev.omakey.core.feedback.FeedbackEvent.TOGGLE_OFF else dev.omakey.core.feedback.FeedbackEvent.TOGGLE_ON); viewModel.toggleCandidatesOnKeys()
+        }
+        dev.omakey.core.layout.QuickTileId.NUMBER_ROW -> QuickTile("Number row", dev.omakey.core.icons.OmakeyIcons.Hash, numberRowOn) {
+            feedback.play(if (numberRowOn) dev.omakey.core.feedback.FeedbackEvent.TOGGLE_OFF else dev.omakey.core.feedback.FeedbackEvent.TOGGLE_ON); viewModel.toggleNumberRow()
         }
     }
     // Long-press any tile with a setting behind it to go straight there.
