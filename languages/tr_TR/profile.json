@@ -1,0 +1,181 @@
+{
+ "script": "LATIN",
+ "hasCase": true,
+ "capitalizeAfter": ".!?",
+ "doubleSpaceInserts": ".",
+ "punctuationCycle": ".,?!;:'\"",
+ "equivalentLetters": [
+  "cç",
+  "gğ",
+  "iı",
+  "oö",
+  "sş",
+  "uü",
+  "aâ"
+ ],
+ "emojiWords": {
+  "merhaba": [
+   "👋"
+  ],
+  "selam": [
+   "👋"
+  ],
+  "teşekkürler": [
+   "🙏"
+  ],
+  "sağol": [
+   "🙏"
+  ],
+  "seviyorum": [
+   "❤️"
+  ],
+  "aşk": [
+   "❤️"
+  ],
+  "kalp": [
+   "❤️"
+  ],
+  "mutlu": [
+   "😊"
+  ],
+  "üzgün": [
+   "😢"
+  ],
+  "haha": [
+   "😂"
+  ],
+  "kahve": [
+   "☕"
+  ],
+  "çay": [
+   "🍵"
+  ],
+  "bira": [
+   "🍺"
+  ],
+  "pizza": [
+   "🍕"
+  ],
+  "ev": [
+   "🏠"
+  ],
+  "araba": [
+   "🚗"
+  ],
+  "güneş": [
+   "☀️"
+  ],
+  "kedi": [
+   "🐱"
+  ],
+  "köpek": [
+   "🐶"
+  ],
+  "süper": [
+   "👍"
+  ],
+  "ateş": [
+   "🔥"
+  ],
+  "doğum": [
+   "🎂"
+  ],
+  "parti": [
+   "🎉"
+  ]
+ },
+ "neverProduce": [
+  "amına",
+  "göt",
+  "göte",
+  "götler",
+  "götlerin",
+  "götlerinden",
+  "götlerini",
+  "götlü",
+  "götten",
+  "götü",
+  "götüm",
+  "götüme",
+  "götümü",
+  "götümüz",
+  "götün",
+  "götüne",
+  "götünü",
+  "götünüze",
+  "götünüzün",
+  "götüyle",
+  "orospu",
+  "orospudan",
+  "orospudur",
+  "orospular",
+  "orospulara",
+  "orospulardan",
+  "orospularla",
+  "orospuları",
+  "orospularım",
+  "orospuların",
+  "orospuluk",
+  "orospuluğu",
+  "orospum",
+  "orospumsun",
+  "orospunun",
+  "orospusu",
+  "orospusun",
+  "orospusuna",
+  "orospusunuz",
+  "orospususun",
+  "orospuya",
+  "orospuydu",
+  "orospuyla",
+  "orospuymuş",
+  "orospuyu",
+  "orospuyum",
+  "piç",
+  "piçe",
+  "piçi",
+  "piçidir",
+  "piçim",
+  "piçin",
+  "piçine",
+  "piçini",
+  "piçinin",
+  "piçisin",
+  "piçiyle",
+  "piçle",
+  "piçler",
+  "piçlerden",
+  "piçleri",
+  "piçlerin",
+  "piçlerini",
+  "piçlerinin",
+  "piçlerle",
+  "piçlik",
+  "piçmiş",
+  "piçsiniz",
+  "piçten",
+  "piçti",
+  "piçtir",
+  "sik",
+  "sike",
+  "siken",
+  "sikerler",
+  "sikeyim",
+  "siki",
+  "sikici",
+  "sikilecek",
+  "sikimde",
+  "sikimden",
+  "sikin",
+  "sikiyor",
+  "sikme",
+  "sikmişim",
+  "sikti",
+  "siktir",
+  "siktiğimin",
+  "yarak",
+  "yaraklara",
+  "yarakları",
+  "yaraklı"
+ ]
+}

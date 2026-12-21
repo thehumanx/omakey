@@ -484,6 +484,49 @@ class LanguagePackEvaluationTest {
         assertTrue("damage to correct words regressed: $damage", damage <= 0.25)
     }
 
+    /**
+     * Turkish: letters typed without the Turkish keyboard (ç ğ ı ö ş ü), and the guard that keeps
+     * vulgar forms out. ı ↔ i is one of the pairs, and several clean ı-words have a vulgar i-form
+     * ("sıkıcı" / its i-form), so no correction or offer may ever be on `neverProduce`.
+     */
+    @Test
+    fun turkish() {
+        val engine = install("tr_TR")
+        val sentences = sentences("tr_TR")
+        assumeTrue("no held-out Turkish sentences", sentences.isNotEmpty())
+        val index = engine.index
+        val profile = engine.locale.profile
+        val groups = profile.equivalentLetters
+
+        val restoration = measure(engine, sentences) { w -> fold(w, groups).takeIf { it != w && !index.isKnown(it) } }
+        var guardedOffers = 0
+        for (sentence in sentences) for (word in sentence) {
+            val typed = fold(word, groups)
+            if (typed == word) continue
+            if (index.alternatives(typed, 6).any { it in profile.neverProduce }) guardedOffers++
+            if (index.correct(typed) in profile.neverProduce) guardedOffers++
+        }
+        val random = Random(66)
+        val noise = measure(engine, sentences.take(1500)) { w -> typeWithNoise(engine.geometry, w, 0.35f, random) }
+        val damage = damage(engine, sentences)
+        println("tr_TR letter restoration: $restoration")
+        println("tr_TR touch noise 0.35: $noise")
+        println("tr_TR correct words damaged: %.2f %%".format(damage))
+        println("tr_TR guarded words offered: $guardedOffers")
+
+        assertEquals("günaydın", index.correct("gunaydin"))
+        assertEquals("teşekkürler", index.correct("tesekkurler"))
+        assertEquals("sıkıldım", index.correct("sikildim"))
+        assertTrue(index.alternatives("sikici", 6).none { it in profile.neverProduce })
+        assertEquals("a vulgar form was offered or applied", 0, guardedOffers)
+
+        // First build, 2026-12-21 (5,380 restorable words): restoration 85.5 / 1.4 wrong, touch
+        // noise 62.4 / 1.6, damage 0.13 %. Floors sit just under these.
+        assertTrue("restoration regressed: $restoration", restoration.fixedRate >= 85.0 && restoration.wrongRate <= 2.0)
+        assertTrue("touch-noise correction regressed: $noise", noise.fixedRate >= 60.0 && noise.wrongRate <= 2.0)
+        assertTrue("damage to correct words regressed: $damage", damage <= 0.25)
+    }
+
     @Test
     fun italian() {
         val engine = install("it_IT")
