@@ -2,7 +2,8 @@
  "id": "ne_NP",
  "displayName": "Nepali",
  "nativeName": "नेपाली",
- "packVersion": "1.0.1",
+ "currency": "₨",
+ "packVersion": "1.1.0",
  "packFormat": 1,
  "letterLayout": "qwerty_ne",
  "letterLayoutChoices": [

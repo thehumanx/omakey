@@ -49,6 +49,8 @@ data class KeyboardUiState(
     val digits: String = KeyboardLocale.Default.profile.digits,
     /** The active language's casing (Turkish i/İ, ı/I), for key labels drawn in capitals. */
     val casing: dev.omakey.core.locale.Casing = dev.omakey.core.locale.Casing.ROOT,
+    /** The active language's currency sign, null for the dollar (CurrencySign). */
+    val currency: String? = null,
     /** The language picker occupies the key-grid slot, like quick access. */
     val languagePickerOpen: Boolean = false,
     val shiftOn: Boolean = false,

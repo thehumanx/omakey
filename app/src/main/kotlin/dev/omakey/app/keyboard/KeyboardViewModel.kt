@@ -3056,6 +3056,7 @@ class KeyboardViewModel(
                 activeLetterLayoutId = locale.letterLayout.id,
                 digits = locale.profile.digits,
                 casing = locale.profile.casing,
+                currency = locale.currency,
                 shiftOn = false,
                 capsLockOn = false,
                 suggestions = emptyList(),
@@ -3167,7 +3168,10 @@ class KeyboardViewModel(
      * language's digits) — what a held letter peeks at (KeyGrid's symbol peek). */
     fun symbolsPage(): KeyboardLayout = display(Layouts.Symbols1)
 
-    private fun display(layout: KeyboardLayout): KeyboardLayout {
+    private fun display(layout: KeyboardLayout): KeyboardLayout =
+        dev.omakey.core.layout.CurrencySign.localize(displayed(layout), locale().currency)
+
+    private fun displayed(layout: KeyboardLayout): KeyboardLayout {
         val locale = locale()
         val fleksy = layoutPreferences.settings.value.fleksySymbols
         val numberRow = layoutPreferences.settings.value.numberRow

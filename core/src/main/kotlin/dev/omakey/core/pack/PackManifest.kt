@@ -34,6 +34,9 @@ data class PackManifest(
     /** With [base]: a TSV of `typed<TAB>replacement` spellings applied on space as certain fixes
      * ([dev.omakey.core.locale.LanguageProfile.respellings]): US "color" → "colour". */
     val respellings: String? = null,
+    /** The language's currency sign, one character ("€", "£"), put in the dollar's places
+     * ([dev.omakey.core.layout.CurrencySign]). Null: the dollar. Older apps ignore it. */
+    val currency: String? = null,
     /** Id of the layout in [layouts] that is the language's letter layout. Unused with [base]. */
     val letterLayout: String = "",
     /** Letter layouts the user can choose between (AZERTY or QWERTY for French), first the

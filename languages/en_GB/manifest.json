@@ -2,6 +2,7 @@
  "id": "en_GB",
  "displayName": "English (UK)",
  "nativeName": "English (UK)",
+ "currency": "£",
  "shortLabel": "EN GB",
  "packVersion": "1.0.0",
  "packFormat": 1,

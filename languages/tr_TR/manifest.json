@@ -2,6 +2,7 @@
  "id": "tr_TR",
  "displayName": "Turkish",
  "nativeName": "Türkçe",
+ "currency": "₺",
  "packVersion": "1.0.0",
  "packFormat": 1,
  "minAppVersionCode": 78,

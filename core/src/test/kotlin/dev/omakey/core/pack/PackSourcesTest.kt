@@ -41,4 +41,17 @@ class PackSourcesTest {
             for (word in spec.emojiWords.keys) assertTrue("${pack.name}: $word", profile.isWord(word))
         }
     }
+
+    // 2026-12-21: each language's own sign in the dollar's places (CurrencySign).
+    @Test
+    fun `each pack names its own currency sign, one character`() {
+        val expected = mapOf(
+            "en_GB" to "£", "de_DE" to "€", "fr_FR" to "€", "es_ES" to "€", "it_IT" to "€", "pl_PL" to "€",
+            "tr_TR" to "₺", "ru_RU" to "₽", "uk_UA" to "₴", "ne_NP" to "₨", "pt_BR" to null,
+        )
+        for (pack in packs) {
+            val manifest = json.decodeFromString(PackManifest.serializer(), File(pack, "manifest.json").readText())
+            assertEquals(pack.name, expected[pack.name], manifest.currency)
+        }
+    }
 }

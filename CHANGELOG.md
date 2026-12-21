@@ -27,6 +27,10 @@ u/Mega__Maniac, who asked for removing dictionary words, UK English and the Back
   highlighted. A quick flick from Backspace still deletes one word.
 
 ### Changed
+- **Your language's currency sign where the dollar was.** £ for English (UK), € for German,
+  French, Spanish, Italian and Polish, ₺ for Turkish, ₽ for Russian, ₴ for Ukrainian and ₨ for
+  Nepali: on the symbols page, the long-press on D and Shift+4 on the number row. The dollar is
+  still there, where that sign used to be. Comes with each language's new pack version.
 - **Tidier Settings for long lists of choices.** The two-thumb swipe and each language's
   keyboards are one row now, showing what's picked; tap it for the full list in a drawer.
 - **The word choices on the keys show on every page of the bar.** Type while the bar shows

@@ -91,6 +91,7 @@ object PackLoader {
             layoutsOffByDefault = offByDefault,
             languageModel = ModelSource.File(modelFile.absolutePath),
             profile = profile,
+            currency = manifest.currency?.takeIf { it.length == 1 },
         )
     }
 
@@ -114,6 +115,7 @@ object PackLoader {
         }.orEmpty()
         return base.copy(
             profile = if (respellings.isEmpty()) base.profile else base.profile.withRespellings(respellings),
+            currency = manifest.currency?.takeIf { it.length == 1 },
             id = manifest.id,
             displayName = manifest.displayName,
             nativeName = manifest.nativeName,
