@@ -245,7 +245,10 @@ class AutocorrectIndex(
     }
 
     /** [isKnown], except a never-produce word, which correction treats as a typo. */
-    private fun isKnownForCorrection(lower: String): Boolean = isKnown(lower) && !neverProduces(lower)
+    /** Known, and not guarded — unless the user made it theirs: someone who means a guarded word
+     * would otherwise have it corrected away every time they type it (review, 2026-12-21). */
+    private fun isKnownForCorrection(lower: String): Boolean =
+        personal.isTrusted(lower) || (isKnown(lower) && !neverProduces(lower))
 
     /** Whether [word] is a real/known word — bundled vocabulary or the user's own. */
     fun isKnown(word: String): Boolean {
@@ -365,7 +368,7 @@ class AutocorrectIndex(
             // short word that is a word keeps its next-word guesses.
             for (candidate in accentForms(lower, context, taps) + shortTypoFixes(lower, context, taps)) {
                 if (results.size >= limit) break
-                if (results.none { it.equals(candidate.text, ignoreCase = true) }) results += candidate.text
+                if (results.none { profile.casing.sameWord(it, candidate.text) }) results += candidate.text
             }
             return results.take(limit).toList()
         }
@@ -385,7 +388,7 @@ class AutocorrectIndex(
         for (candidate in scored) {
             if (results.size >= limit) break
             if (candidate.score < cutoff) break
-            if (results.none { it.equals(candidate.text, ignoreCase = true) }) results += candidate.text
+            if (results.none { profile.casing.sameWord(it, candidate.text) }) results += candidate.text
         }
         return results.take(limit).toList()
     }
@@ -437,7 +440,7 @@ class AutocorrectIndex(
         val languageModel = model
         val lower = typed.toLookupForm(profile.casing)
         if (languageModel == null || profile.splitClitic(typed) != null || digitSlipForms(lower).isNotEmpty()) {
-            return (corrections + completions.filterNot { c -> corrections.any { it.equals(c, ignoreCase = true) } }).take(limit)
+            return (corrections + completions.filterNot { c -> corrections.any { profile.casing.sameWord(it, c) } }).take(limit)
         }
         fun language(id: Int) = channel.languageModelWeight *
             personal.adjustById(id, languageModel.logProbability(id, context.previousId, context.beforePreviousId))
@@ -627,7 +630,7 @@ class AutocorrectIndex(
      * more likely slang than a second typo, which would turn it into something unrelated.
      */
     private fun correctDigitSlip(forms: List<String>, context: Context): String? {
-        forms.firstOrNull(::isKnown)?.let { return it }
+        forms.firstOrNull { isKnown(it) && !neverProduces(it) }?.let { return it }
         val form = forms.first()
         if (form.length < DIGIT_SLIP_FIX_MIN_LENGTH) return null
         return correct(form, context, null)?.takeIf { ' ' !in it }

@@ -2,6 +2,7 @@ package dev.omakey.core.locale
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CasingTest {
@@ -39,5 +40,14 @@ class CasingTest {
         assertEquals(Casing.TURKIC, Casing.forLocale("tr_TR"))
         assertEquals(Casing.ROOT, Casing.forLocale("en_US"))
         assertEquals(Casing.ROOT, Casing.forLocale("pl_PL"))
+    }
+
+    @Test
+    fun `the same word, Turkish way, keeps i and dotless i apart`() {
+        assertFalse(Casing.TURKIC.sameWord("kirmizi", "kırmızı"))
+        assertTrue(Casing.TURKIC.sameWord("İSTANBUL", "istanbul"))
+        assertTrue(Casing.TURKIC.sameWord("ILIK", "ılık"))
+        assertTrue(Casing.ROOT.sameWord("The", "the"))
+        assertFalse(Casing.ROOT.sameWord("the", "then"))
     }
 }

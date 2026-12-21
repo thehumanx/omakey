@@ -138,14 +138,14 @@ class SuggestionComposer(
     suspend fun forAutocorrectedWord(typed: String, corrected: String, beforePreviousWord: String?): Suggestions {
         val context = autocorrectIndex.contextOf(beforePreviousWord, null)
         val others = withContext(Dispatchers.Default) { alternatives(typed, context) }
-            .filterNot { it.equals(corrected, ignoreCase = true) || it.equals(typed, ignoreCase = true) }
+            .filterNot { profile().casing.sameWord(it, corrected) || profile().casing.sameWord(it, typed) }
         val words = listOf(corrected) + others.take((limit - 2).coerceAtLeast(0)) + typed
         return Suggestions(words.take(limit.coerceAtLeast(2)), fromCorrection = true)
     }
 
     /** [words] with [typed] in the last slot (once), within [limit]. */
     private fun withTyped(words: List<String>, typed: String): List<String> =
-        words.filterNot { it.equals(typed, ignoreCase = true) }.take((limit - 1).coerceAtLeast(1)) + typed
+        words.filterNot { profile().casing.sameWord(it, typed) }.take((limit - 1).coerceAtLeast(1)) + typed
 
     /** Nothing to correct: what word tends to come next. Never a correction, so accepting one of
      * these types a fresh word instead of replacing anything. */

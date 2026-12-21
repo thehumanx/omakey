@@ -353,4 +353,24 @@ class AutocorrectIndexTest {
         val index = guarded()
         assertFalse("the" in index.rankInProgress("th", listOf("the", "they"), 6).words)
     }
+
+    private fun guarding(word: String, personal: PersonalLanguageModel = PersonalLanguageModel()): AutocorrectIndex {
+        val english = dev.omakey.core.locale.LanguageProfile.English
+        val profile = dev.omakey.core.pack.ProfileSpec(script = english.script, hasCase = true, neverProduce = listOf(word)).toProfile()
+        return AutocorrectIndex().apply { load(TestLanguageModel.load(), personal, profile) }
+    }
+
+    @Test
+    fun `a never-produce word is not reached through a digit read as a letter`() {
+        assertEquals("the look-alike reading of th1s", "this", AutocorrectIndex().apply { load(TestLanguageModel.load(), PersonalLanguageModel()) }.correct("th1s"))
+        assertNotEquals("this", guarding("this").correct("th1s"))
+    }
+
+    @Test
+    fun `a never-produce word the user trusts is left alone`() {
+        // Review, 2026-12-21: someone who means the word would otherwise undo it every time.
+        assertEquals("typed, a guarded word is open to correction", "the", guarding("thee").correct("thee"))
+        val personal = PersonalLanguageModel().apply { record("thee", explicit = true) }
+        assertEquals(null, guarding("thee", personal).correct("thee"))
+    }
 }

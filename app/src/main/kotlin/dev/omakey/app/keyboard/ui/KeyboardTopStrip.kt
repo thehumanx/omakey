@@ -597,12 +597,13 @@ internal fun SuggestionsTabContent(
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().fillMaxHeight()) {
     // Offers (a snippet, a clip) are short-lived and keep the equal slots they always had.
     val fitting = fitWhole && snippetOffer == null && clipOffer == null
+    val casing = LocalCasing.current
     // Each word's label, as the cell below draws it.
     fun labelOf(index: Int, suggestion: String): String {
         val isActive = index == activeIndex
         return when {
             isActive && firstSuggestionKind != dev.omakey.app.keyboard.SuggestionKind.PLAIN -> "“$suggestion”"
-            !isActive && revertWord != null && suggestion.equals(revertWord, ignoreCase = true) -> "↩ $suggestion"
+            !isActive && revertWord != null && casing.sameWord(suggestion, revertWord) -> "↩ $suggestion"
             else -> suggestion
         }
     }

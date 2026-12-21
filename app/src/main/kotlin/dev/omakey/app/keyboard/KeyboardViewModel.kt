@@ -3268,7 +3268,7 @@ class KeyboardViewModel(
             it.copy(
                 suggestions = words,
                 suggestionsAreCandidates = activeCorrection != null && !translit.isComposing,
-                revertWord = revert?.takeIf { r -> words.any { w -> w.equals(r, ignoreCase = true) } },
+                revertWord = revert?.takeIf { r -> words.any { w -> locale().profile.casing.sameWord(w, r) } },
                 firstSuggestionKind = if (result.fromCorrection) SuggestionKind.CORRECTION else SuggestionKind.PLAIN,
             )
         }
@@ -3288,7 +3288,7 @@ class KeyboardViewModel(
         val typed = words.bufferedWord
         val candidate = state.suggestions.getOrNull(state.activeSuggestionIndex.coerceAtLeast(0)) ?: return
         val reading = if (state.firstSuggestionKind == SuggestionKind.CORRECTION || state.activeSuggestionIndex >= 0) candidate else typed
-        if (reading.equals(typed, ignoreCase = true) && state.emojiSuggestions.isNotEmpty()) return
+        if (locale().profile.casing.sameWord(reading, typed) && state.emojiSuggestions.isNotEmpty()) return
         val before = state.emojiSuggestions
         updateEmojiSuggestions(typed, meaning = reading)
         // Nothing for the candidate either: keep what the typed letters had.

@@ -518,6 +518,10 @@ class LanguagePackEvaluationTest {
         assertEquals("teşekkürler", index.correct("tesekkurler"))
         assertEquals("sıkıldım", index.correct("sikildim"))
         assertTrue(index.alternatives("sikici", 6).none { it in profile.neverProduce })
+        // Review, 2026-12-21: a guarded word that scored first took a clean one with it, as its
+        // duplicate but for case, and then was dropped itself, leaving neither.
+        assertTrue(index.alternatives("sıkildim", 6).toString(), "sıkıldım" in index.alternatives("sıkildim", 6))
+        assertTrue(index.alternatives("kirmizi", 6).toString(), "kırmızı" in index.alternatives("kirmizi", 6))
         assertEquals("a vulgar form was offered or applied", 0, guardedOffers)
 
         // First build, 2026-12-21 (5,380 restorable words): restoration 85.5 / 1.4 wrong, touch

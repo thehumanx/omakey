@@ -29,6 +29,16 @@ enum class Casing {
 
     fun upper(s: CharSequence): String = buildString(s.length) { s.forEach { append(upperChar(it)) } }
 
+    /**
+     * Whether [a] and [b] are the same word but for capitals. Under [ROOT] this is
+     * `equals(ignoreCase = true)`, which for Turkish is wrong both ways: it takes "kirmizi" for
+     * "kırmızı" (Java folds ı to i) and the bar dropped the restored word as the typed one.
+     */
+    fun sameWord(a: String, b: String): Boolean = when (this) {
+        ROOT -> a.equals(b, ignoreCase = true)
+        TURKIC -> a.length == b.length && lower(a) == lower(b)
+    }
+
     /** What a key types with Shift or caps lock on. */
     fun upperKeystroke(s: String): String = upper(s)
 
