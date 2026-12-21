@@ -34,11 +34,11 @@ data class ProfileSpec(
     /** See [LanguageProfile.omittableLetters]; same fallback. */
     val omittableLetters: String = "",
 ) {
-    fun toProfile(): LanguageProfile {
+    fun toProfile(casing: dev.omakey.core.locale.Casing = dev.omakey.core.locale.Casing.ROOT): LanguageProfile {
         require(doubleSpaceInserts.length == 1) { "doubleSpaceInserts must be one character" }
         require(punctuationCycle.isNotEmpty()) { "punctuationCycle must not be empty" }
         require(digits == null || digits.length == 10) { "digits must be ten characters" }
-        val emoji = emojiWords.mapKeys { it.key.lowercase() }
+        val emoji = emojiWords.mapKeys { casing.lower(it.key) }
         return LanguageProfile(
             script = script,
             hasCase = hasCase,
@@ -47,15 +47,16 @@ data class ProfileSpec(
             openingPunctuation = openingPunctuation.toSet(),
             doubleSpaceInserts = doubleSpaceInserts.single(),
             punctuationCycle = punctuationCycle.toList(),
-            contractions = contractions.mapKeys { it.key.lowercase() },
-            emojiFor = { word -> emoji[word.lowercase()].orEmpty().take(MAX_EMOJI) },
+            contractions = contractions.mapKeys { casing.lower(it.key) },
+            emojiFor = { word -> emoji[casing.lower(word)].orEmpty().take(MAX_EMOJI) },
             equivalentLetters = equivalentLetters,
             clitics = clitics,
             autoApplyCorrections = autoApplyCorrections,
             digits = digits ?: LanguageProfile.defaultDigits(script),
-            keepAsTyped = keepAsTyped.map { it.lowercase() }.toSet(),
+            keepAsTyped = keepAsTyped.map { casing.lower(it) }.toSet(),
             confusableLetters = confusableLetters,
             omittableLetters = omittableLetters.toSet(),
+            casing = casing,
         )
     }
 }

@@ -59,7 +59,8 @@ object PackLoader {
 
         val profile = try {
             dev.omakey.core.locale.OrthographicConfusions.applyDefaults(
-                parse(inside(dir, manifest.profile), ProfileSpec.serializer()).toProfile(),
+                parse(inside(dir, manifest.profile), ProfileSpec.serializer())
+                    .toProfile(dev.omakey.core.locale.Casing.forLocale(manifest.id)),
                 manifest.id,
             )
         } catch (e: IllegalArgumentException) {
