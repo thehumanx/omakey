@@ -279,6 +279,7 @@ fun KeyboardRoot(
     androidx.compose.runtime.CompositionLocalProvider(
         LocalTapPreviewHost provides tapPreviewHost,
         LocalKeyTextScale provides dev.omakey.core.layout.KeyTextSize.scale(layoutSettings.keyTextSizePercent),
+        LocalCasing provides uiState.casing,
     ) {
     // Everything below sits inside a placement container. Docked, it is a plain wrapper and the
     // keyboard fills it exactly as before. Floating, it is a tall transparent area the keyboard is

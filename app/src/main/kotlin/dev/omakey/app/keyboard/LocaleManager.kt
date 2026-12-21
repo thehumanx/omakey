@@ -185,7 +185,8 @@ class LocaleManager(
     /** Reads [locale]'s learned words from the database and puts them, with [model], behind
      * autocorrect and prediction. */
     private suspend fun installPersonal(locale: KeyboardLocale, model: LanguageModel) {
-        val personal = PersonalLanguageModel()
+        // Words are learned and looked up under the language's own lower case (Turkish i/ı).
+        val personal = PersonalLanguageModel().apply { casing = locale.profile.casing }
         val rows = wordDao.allUserAdded(locale.id)
         personal.load(
             rows.map {
@@ -225,7 +226,7 @@ class LocaleManager(
         if (locale.letterLayout == Layouts.QwertyEnUS) {
             KeyboardGeometry.QWERTY
         } else {
-            KeyboardGeometry.from(locale.letterLayout, locale.profile::isWordChar)
+            KeyboardGeometry.from(locale.letterLayout, locale.profile::isWordChar, locale.profile.casing)
         }
 
     private companion object {

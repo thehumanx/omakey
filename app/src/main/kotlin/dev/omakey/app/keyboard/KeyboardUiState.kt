@@ -47,6 +47,8 @@ data class KeyboardUiState(
     val activeLetterLayoutId: String = KeyboardLocale.Default.letterLayout.id,
     /** The active language's digits 0–9, for the number tab. See [dev.omakey.core.locale.LanguageProfile.digits]. */
     val digits: String = KeyboardLocale.Default.profile.digits,
+    /** The active language's casing (Turkish i/İ, ı/I), for key labels drawn in capitals. */
+    val casing: dev.omakey.core.locale.Casing = dev.omakey.core.locale.Casing.ROOT,
     /** The language picker occupies the key-grid slot, like quick access. */
     val languagePickerOpen: Boolean = false,
     val shiftOn: Boolean = false,

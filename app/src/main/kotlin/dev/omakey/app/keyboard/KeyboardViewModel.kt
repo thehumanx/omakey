@@ -1788,7 +1788,7 @@ class KeyboardViewModel(
         // Per character, not String.uppercase(): that can change the length ("ß" → "SS"), and a
         // key tap must type what the key shows.
         val cased = if (_uiState.value.shiftOn && profile.hasCase) {
-            buildString(rawText.length) { rawText.forEach { append(it.uppercaseChar()) } }
+            profile.casing.upperKeystroke(rawText)
         } else {
             rawText
         }
@@ -2186,7 +2186,7 @@ class KeyboardViewModel(
         // takes it back. All caps typed is left alone.
         if (settings.autoCapitalizeEnabled || settings.autocorrectEnabled) {
             val spelled = predictionEngine.spellingOf(typed)
-                ?.let { WordCasing.forTyped(typed, typed.lowercase(), profile, predictionEngine::spellingOf) }
+                ?.let { WordCasing.forTyped(typed, profile.casing.lower(typed), profile, predictionEngine::spellingOf) }
             if (spelled != null && spelled != typed) {
                 commitCorrection(spelled) ?: return
                 lastAutocorrect = AutocorrectRecord(original = typed, corrected = spelled)
@@ -2832,6 +2832,8 @@ class KeyboardViewModel(
         translit.abandon()
         discardPendingLearn()
         resetTypingState()
+        // Finished words are remembered in the language's own lower case (Turkish i/ı).
+        words.casing = locale.profile.casing
         suggestionCycleIndex = -1
         symbolTypedInSymbolsMode = false
         _uiState.update {
@@ -2841,6 +2843,7 @@ class KeyboardViewModel(
                 activeLanguageId = locale.id,
                 activeLetterLayoutId = locale.letterLayout.id,
                 digits = locale.profile.digits,
+                casing = locale.profile.casing,
                 shiftOn = false,
                 capsLockOn = false,
                 suggestions = emptyList(),
@@ -3254,7 +3257,7 @@ class KeyboardViewModel(
 
     /** Caps lock on: the strip in capitals, as the letters typed are (and what a tap commits). */
     private fun casedForCapsLock(words: List<String>): List<String> =
-        if (_uiState.value.capsLockOn && profile.hasCase) dev.omakey.core.predict.WordCasing.forCapsLock(words) else words
+        if (_uiState.value.capsLockOn && profile.hasCase) dev.omakey.core.predict.WordCasing.forCapsLock(words, profile.casing) else words
 
     /** [revert]: the word as typed, when [result] follows an autocorrect (KeyboardUiState.revertWord). */
     private fun show(result: SuggestionComposer.Suggestions, revert: String? = null) {
@@ -3316,7 +3319,7 @@ class KeyboardViewModel(
         // The word before the candidate: the last finished word while one is being typed, the one
         // before that once the candidate is itself the last finished word.
         val before = if (active.mode == CorrectionApplyMode.LIVE_BUFFER) words.lastCommitted else words.previousToLastCommitted
-        val (previous, beforePrevious) = dev.omakey.core.predict.CandidatePlacement.followingContext(candidate.lowercase(java.util.Locale.forLanguageTag(locale().id.replace('_', '-'))), before)
+        val (previous, beforePrevious) = dev.omakey.core.predict.CandidatePlacement.followingContext(profile.casing.lower(candidate), before)
         nextWordsJob = scope.launch {
             val next = suggestionComposer.nextWord(previous, beforePrevious).words
             _uiState.update { it.copy(nextWords = next) }
