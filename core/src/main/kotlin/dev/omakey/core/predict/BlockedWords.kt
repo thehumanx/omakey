@@ -19,7 +19,7 @@ data class BlockedWords(val byLocale: Map<String, Set<String>> = emptyMap()) {
 
     fun isBlocked(localeId: String, word: String): Boolean {
         val blocked = byLocale[localeId] ?: return false
-        return blocked.isNotEmpty() && word.toLookupForm() in blocked
+        return blocked.isNotEmpty() && word.toLookupForm(dev.omakey.core.locale.Casing.forLocale(localeId)) in blocked
     }
 
     fun of(localeId: String): Set<String> = byLocale[localeId].orEmpty()
@@ -29,9 +29,9 @@ class BlockedWordsPreferences(context: Context) {
     private val store = PreferenceStore(context, PREFS_NAME, ::load)
     val settings: StateFlow<BlockedWords> = store.settings
 
-    fun block(localeId: String, word: String) = change(localeId) { it + word.toLookupForm() }
+    fun block(localeId: String, word: String) = change(localeId) { it + word.toLookupForm(dev.omakey.core.locale.Casing.forLocale(localeId)) }
 
-    fun unblock(localeId: String, word: String) = change(localeId) { it - word.toLookupForm() }
+    fun unblock(localeId: String, word: String) = change(localeId) { it - word.toLookupForm(dev.omakey.core.locale.Casing.forLocale(localeId)) }
 
     private fun change(localeId: String, transform: (Set<String>) -> Set<String>) {
         val next = transform(store.settings.value.of(localeId)).filter { it.isNotEmpty() }.toSet()

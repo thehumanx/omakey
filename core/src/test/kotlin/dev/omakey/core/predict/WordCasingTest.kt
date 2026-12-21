@@ -66,4 +66,13 @@ class WordCasingTest {
     fun `a correction to an always-capitalised word is capitalised`() {
         assertEquals("I", WordCasing.forTyped("o", "i", dev.omakey.core.locale.LanguageProfile.English) { null })
     }
+
+    private val turkish = dev.omakey.core.locale.LanguageProfile.English.withOrthography(emptyList(), emptySet()).let { dev.omakey.core.locale.LanguageProfile(script = it.script, hasCase = true, capitalizeAfter = it.capitalizeAfter, doubleSpaceInserts = it.doubleSpaceInserts, punctuationCycle = it.punctuationCycle, casing = dev.omakey.core.locale.Casing.TURKIC) }
+
+    @Test
+    fun `turkish capitals follow the typed word with its own i's`() {
+        assertEquals("İSTANBUL", WordCasing.forTyped("İST", "istanbul", turkish) { null })
+        assertEquals("Ilık", WordCasing.forTyped("Il", "ılık", turkish) { null })
+        assertEquals(listOf("İYİ"), WordCasing.forCapsLock(listOf("iyi"), dev.omakey.core.locale.Casing.TURKIC))
+    }
 }

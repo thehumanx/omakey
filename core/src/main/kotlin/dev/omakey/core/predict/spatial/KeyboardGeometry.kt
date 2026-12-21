@@ -36,6 +36,8 @@ class KeyboardGeometry private constructor(
     private val sortedIndex: IntArray,
     private val centerX: FloatArray,
     private val centerY: FloatArray,
+    /** Which key a capital belongs to; see [from]. */
+    private val casing: dev.omakey.core.locale.Casing = dev.omakey.core.locale.Casing.ROOT,
 ) {
 
     /** Direct lookup for everything below [DIRECT_LIMIT] (Latin, Latin extensions, Devanagari):
@@ -45,7 +47,7 @@ class KeyboardGeometry private constructor(
         for (i in sortedChars.indices) {
             val c = sortedChars[i]
             if (c.code < DIRECT_LIMIT) table[c.code] = sortedIndex[i]
-            val upper = c.uppercaseChar()
+            val upper = casing.upperChar(c)
             if (upper != c && upper.code < DIRECT_LIMIT && table[upper.code] < 0) table[upper.code] = sortedIndex[i]
         }
     }
@@ -109,7 +111,7 @@ class KeyboardGeometry private constructor(
     }
 
     private fun indexAboveDirectLimit(character: Char): Int {
-        val found = sortedChars.binarySearch(character.lowercaseChar())
+        val found = sortedChars.binarySearch(casing.lowerChar(character))
         return if (found >= 0) sortedIndex[found] else -1
     }
 
@@ -131,8 +133,13 @@ class KeyboardGeometry private constructor(
          * the space row's "." key and every control key. Rows with no such key are skipped for
          * sizing but keep their index, so y stays the real row position.
          */
-        fun from(layout: KeyboardLayout, isKeyChar: (Char) -> Boolean = Char::isLetter): KeyboardGeometry {
-            fun keyChar(label: String): Char? = label.singleOrNull()?.lowercaseChar()?.takeIf(isKeyChar)
+        fun from(
+            layout: KeyboardLayout,
+            isKeyChar: (Char) -> Boolean = Char::isLetter,
+            /** The language's casing: which key a capital belongs to (Turkish "I" is ı's). */
+            casing: dev.omakey.core.locale.Casing = dev.omakey.core.locale.Casing.ROOT,
+        ): KeyboardGeometry {
+            fun keyChar(label: String): Char? = label.singleOrNull()?.let(casing::lowerChar)?.takeIf(isKeyChar)
 
             val letterRows = layout.rows.filter { row ->
                 row.keys.any { it.keyType == KeyType.CHARACTER && keyChar(it.label) != null }
@@ -165,6 +172,7 @@ class KeyboardGeometry private constructor(
                 sortedIndex = IntArray(order.size) { order[it] },
                 centerX = xs.toFloatArray(),
                 centerY = ys.toFloatArray(),
+                casing = casing,
             )
         }
     }

@@ -24,17 +24,17 @@ object WordCasing {
     /** How [word] is always written: the user's saved spelling, else the language's own fixed word
      * ("i" → "I"), else null. */
     fun fixedSpelling(word: String, profile: LanguageProfile, userSpelling: (String) -> String?): String? =
-        userFixed(word, profile, userSpelling) ?: profile.alwaysCapitalized[word.lowercase()]
+        userFixed(word, profile, userSpelling) ?: profile.alwaysCapitalized[profile.casing.lower(word)]
 
     /** [chosen] (a correction or alternative for [typed], lowercase) as it should be written: all
      * caps when [typed] was two or more capitals, else the saved spelling, else [matchCase]. */
     fun forTyped(typed: String, chosen: String, profile: LanguageProfile, userSpelling: (String) -> String?): String {
         if (typed.length >= 2 && typed.all { !it.isLetter() || it.isUpperCase() } && typed.any { it.isLetter() }) {
-            return chosen.uppercase()
+            return profile.casing.upper(chosen)
         }
         // A word the language always capitalises keeps that, whatever the typo looked like: "o"
         // corrected to "i" is "I" (2026-12-17).
-        return userFixed(chosen, profile, userSpelling) ?: profile.alwaysCapitalized[chosen.lowercase()] ?: matchCase(typed, chosen)
+        return userFixed(chosen, profile, userSpelling) ?: profile.alwaysCapitalized[profile.casing.lower(chosen)] ?: matchCase(typed, chosen, profile.casing)
     }
 
     /** [word] as the suggestion strip shows it: the saved spelling, else the language's own
@@ -43,5 +43,5 @@ object WordCasing {
         userFixed(word, profile, userSpelling) ?: AutoCapitalization.capitalizedSuggestion(word, profile)
 
     /** The strip with caps lock on: every suggestion in capitals, as the letters typed are. */
-    fun forCapsLock(words: List<String>): List<String> = words.map { it.uppercase() }
+    fun forCapsLock(words: List<String>, casing: dev.omakey.core.locale.Casing = dev.omakey.core.locale.Casing.ROOT): List<String> = words.map { casing.upper(it) }
 }

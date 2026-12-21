@@ -46,7 +46,7 @@ class SuggestionComposer(
         val language = profile()
         val allowed = words.filterNot(isBlocked)
         if (language.alwaysCapitalized.isEmpty() && allowed.none { spellingOf(it) != null }) return allowed
-        return allowed.map { WordCasing.forSuggestion(it, language, spellingOf) }.distinctBy { it.lowercase() }
+        return allowed.map { WordCasing.forSuggestion(it, language, spellingOf) }.distinctBy { language.casing.lower(it) }
     }
 
     /**

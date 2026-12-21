@@ -88,8 +88,10 @@ class AutocorrectIndex(
          * accented letter is a long-press option, not a key, so it neighbours nothing — and without
          * this "ultimos" could never reach "últimos". Empty for English. */
         val equivalents: Array<IntArray> = Array(letters.size) { IntArray(0) },
+        /** How a typed capital finds its letter (Turkish "I" is ı's). */
+        val casing: dev.omakey.core.locale.Casing = dev.omakey.core.locale.Casing.ROOT,
     ) {
-        fun indexOf(character: Char): Int = letters.binarySearch(character.lowercaseChar()).let { if (it >= 0) it else -1 }
+        fun indexOf(character: Char): Int = letters.binarySearch(casing.lowerChar(character)).let { if (it >= 0) it else -1 }
 
         companion object {
             val EMPTY = FirstLetters(CharArray(0), emptyArray(), emptyArray())
@@ -135,7 +137,7 @@ class AutocorrectIndex(
      * before the clitic moves back one place. */
     private fun cliticContext(clitic: String, context: Context): Context {
         val languageModel = model ?: return context
-        return Context(previousId = languageModel.indexOf(clitic.toLookupForm()), beforePreviousId = context.previousId)
+        return Context(previousId = languageModel.indexOf(clitic.toLookupForm(profile.casing)), beforePreviousId = context.previousId)
     }
 
     fun contextOf(previousWord: String?, beforePreviousWord: String?): Context {
@@ -143,8 +145,8 @@ class AutocorrectIndex(
         // "l'homme" as the previous word is two tokens to the model: "homme", preceded by "l'".
         profile.splitClitic(previousWord.orEmpty())?.let { (clitic, rest) -> return contextOf(rest, clitic) }
         return Context(
-            previousId = previousWord?.toLookupForm()?.let { languageModel.indexOf(it) } ?: LanguageModel.NO_WORD,
-            beforePreviousId = beforePreviousWord?.toLookupForm()?.let { languageModel.indexOf(it) } ?: LanguageModel.NO_WORD,
+            previousId = previousWord?.toLookupForm(profile.casing)?.let { languageModel.indexOf(it) } ?: LanguageModel.NO_WORD,
+            beforePreviousId = beforePreviousWord?.toLookupForm(profile.casing)?.let { languageModel.indexOf(it) } ?: LanguageModel.NO_WORD,
         )
     }
 
@@ -178,6 +180,7 @@ class AutocorrectIndex(
             .filter { it.isLetter() && languageProfile.isWordChar(it) }
             .toCharArray()
         firstLetters = FirstLetters(
+            casing = languageProfile.casing,
             letters = letters,
             prefixes = Array(letters.size) { letters[it].toString() },
             neighbours = Array(letters.size) { index ->
@@ -212,7 +215,7 @@ class AutocorrectIndex(
      * in the future, even if it's a name/slang/word absent from the bundled vocabulary. */
     fun learn(word: String) {
         profile.splitClitic(word)?.let { return learn(it.second) }
-        val lower = word.toLookupForm()
+        val lower = word.toLookupForm(profile.casing)
         if (lower.isEmpty() || isKnown(lower)) return
         personal.record(lower, explicit = true)
     }
@@ -223,7 +226,7 @@ class AutocorrectIndex(
      * against an ordinary word like "cat". */
     fun unlearn(word: String) {
         profile.splitClitic(word)?.let { return unlearn(it.second) }
-        val lower = word.toLookupForm()
+        val lower = word.toLookupForm(profile.casing)
         if (!isUserAdded(lower)) return
         personal.forget(lower)
     }
@@ -231,7 +234,7 @@ class AutocorrectIndex(
     /** Whether [word] is a real/known word — bundled vocabulary or the user's own. */
     fun isKnown(word: String): Boolean {
         profile.splitClitic(word)?.let { return isKnown(it.second) }
-        val lower = word.toLookupForm()
+        val lower = word.toLookupForm(profile.casing)
         // isTrusted, not contains: a word picked up from casual typing must not gain immunity from
         // correction just by having been typed once. See PersonalLanguageModel's class doc.
         if (personal.isTrusted(lower)) return true
@@ -250,7 +253,7 @@ class AutocorrectIndex(
      * all — neither learned (it was already known) nor unlearned (it wasn't "saved").
      */
     fun isUserAdded(word: String): Boolean {
-        val lower = (profile.splitClitic(word)?.second ?: word).toLookupForm()
+        val lower = (profile.splitClitic(word)?.second ?: word).toLookupForm(profile.casing)
         if (personal.isExplicit(lower)) return true
         if (!personal.isTrusted(lower)) return false
         val languageModel = model ?: return false
@@ -273,7 +276,7 @@ class AutocorrectIndex(
      * unrelated short words far too readily.
      */
     fun contractionFor(typed: String): String? {
-        val lower = typed.toLookupForm()
+        val lower = typed.toLookupForm(profile.casing)
         profile.contractions[lower]?.let { return it }
         var best: String? = null
         var bestDistance = 2
@@ -312,7 +315,7 @@ class AutocorrectIndex(
             // Taps are dropped: they index the whole typed word, not the part after the clitic.
             return alternatives(rest, limit, cliticContext(clitic, context), null).map { clitic + it }
         }
-        val lower = word.toLookupForm()
+        val lower = word.toLookupForm(profile.casing)
         if (limit <= 0 || lower.isEmpty()) return emptyList()
         digitSlipForms(lower).takeIf { it.isNotEmpty() }?.let { forms ->
             // The readings that are words first ("h3llo" → "hello"), then the keyboard reading's
@@ -404,7 +407,7 @@ class AutocorrectIndex(
         taps: TouchTrace.Taps?,
     ): List<String> {
         val languageModel = model
-        val lower = typed.toLookupForm()
+        val lower = typed.toLookupForm(profile.casing)
         if (languageModel == null || profile.splitClitic(typed) != null || digitSlipForms(lower).isNotEmpty()) {
             return (corrections + completions.filterNot { c -> corrections.any { it.equals(c, ignoreCase = true) } }).take(limit)
         }
@@ -414,14 +417,14 @@ class AutocorrectIndex(
         val scores = LinkedHashMap<String, Float>()
         val fromCorrection = HashSet<String>()
         fun offer(word: String, score: Float, isCorrection: Boolean) {
-            val key = word.lowercase()
+            val key = profile.casing.lower(word)
             if ((scores[key] ?: Float.NEGATIVE_INFINITY) < score) scores[key] = score
             if (isCorrection) fromCorrection += key else fromCorrection -= key
         }
         val typedId = languageModel.indexOf(lower)
         if (typedId != LanguageModel.NO_WORD && !languageModel.isFragment(typedId)) offer(lower, language(typedId), isCorrection = false)
         for ((rank, word) in completions.withIndex()) {
-            val id = languageModel.indexOf(word.toLookupForm())
+            val id = languageModel.indexOf(word.toLookupForm(profile.casing))
             if (id == LanguageModel.NO_WORD) {
                 // Not in the bundled vocabulary: a word the user taught the keyboard, which the
                 // engine already puts first on purpose. Kept there, in its order.
@@ -434,19 +437,19 @@ class AutocorrectIndex(
         }
         var previous = Float.POSITIVE_INFINITY
         for (word in corrections) {
-            val id = if (' ' in word) LanguageModel.NO_WORD else languageModel.indexOf(word.toLookupForm())
+            val id = if (' ' in word) LanguageModel.NO_WORD else languageModel.indexOf(word.toLookupForm(profile.casing))
             val score = if (id == LanguageModel.NO_WORD || word == contractionFor(lower)) {
                 // Unscorable here: keep it where alternatives() put it, just after what preceded it.
                 if (previous.isInfinite()) Float.MAX_VALUE else previous - 0.001f
             } else {
                 -channelCost(languageModel, lower, id, taps) + language(id)
             }
-            if (word.lowercase() !in scores || word.lowercase() in fromCorrection) offer(word, score, isCorrection = true)
+            if (profile.casing.lower(word) !in scores || profile.casing.lower(word) in fromCorrection) offer(word, score, isCorrection = true)
             previous = score
         }
         val ranked = scores.entries.sortedByDescending { it.value }
         val best = ranked.firstOrNull()?.value ?: return emptyList()
-        val original = (corrections + completions).associateBy { it.lowercase() }
+        val original = (corrections + completions).associateBy { profile.casing.lower(it) }
         return ranked
             .filter { (word, score) -> word !in fromCorrection || score >= best - browsableScoreMargin }
             .map { (word, _) -> original[word] ?: word }
@@ -479,7 +482,7 @@ class AutocorrectIndex(
         profile.splitClitic(typed)?.let { (clitic, rest) ->
             return correct(rest, cliticContext(clitic, context), null)?.let { clitic + it }
         }
-        val lower = typed.toLookupForm()
+        val lower = typed.toLookupForm(profile.casing)
         if (lower in profile.keepAsTyped) return null
         digitSlipForms(lower).takeIf { it.isNotEmpty() }?.let { return correctDigitSlip(it, context) }
         // Before the length gate: "im" and "id" are shorter than MIN_LENGTH. A two-letter word in
@@ -652,7 +655,7 @@ class AutocorrectIndex(
         // A word the user taught the keyboard is theirs; never overrule it.
         if (isUserAdded(lower)) return null
         val bareId = languageModel.indexOf(lower)
-        val contractionId = languageModel.indexOf(contraction.toLookupForm())
+        val contractionId = languageModel.indexOf(contraction.toLookupForm(profile.casing))
         if (bareId == LanguageModel.NO_WORD || contractionId == LanguageModel.NO_WORD) return null
         val ratio = languageModel.unigramLogProbability(contractionId) - languageModel.unigramLogProbability(bareId)
         return contraction.takeIf { ratio >= contractionRatio }
@@ -665,7 +668,7 @@ class AutocorrectIndex(
     fun realWordNeighbors(word: String): Set<String> {
         val languageModel = model ?: return emptySet()
         profile.splitClitic(word)?.let { (clitic, rest) -> return realWordNeighbors(rest).mapTo(LinkedHashSet()) { clitic + it } }
-        val lower = word.toLookupForm()
+        val lower = word.toLookupForm(profile.casing)
         if (lower.length < MIN_LENGTH || lower.length > MAX_LENGTH) return emptySet()
         if (!profile.isWord(lower)) return emptySet()
         val neighbours = mutableSetOf<String>()

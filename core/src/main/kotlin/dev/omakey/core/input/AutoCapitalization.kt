@@ -102,16 +102,16 @@ object AutoCapitalization {
      * [capitalizedSuggestion].
      */
     fun alwaysCapitalized(word: String, profile: LanguageProfile): String? =
-        profile.alwaysCapitalized[word.lowercase()]?.takeIf { it != word }
+        profile.alwaysCapitalized[profile.casing.lower(word)]?.takeIf { it != word }
 
     /** [word] as a suggestion should show it: "i'm" from the model reads "I'm". Unchanged when the
      * language has no such words. */
     fun capitalizedSuggestion(word: String, profile: LanguageProfile): String {
         if (profile.alwaysCapitalized.isEmpty()) return word
-        profile.alwaysCapitalized[word.lowercase()]?.let { return it }
+        profile.alwaysCapitalized[profile.casing.lower(word)]?.let { return it }
         val apostrophe = word.indexOfFirst { it == '\'' || it == '’' }
         if (apostrophe <= 0) return word
-        val head = profile.alwaysCapitalized[word.substring(0, apostrophe).lowercase()] ?: return word
+        val head = profile.alwaysCapitalized[profile.casing.lower(word.substring(0, apostrophe))] ?: return word
         return head + word.substring(apostrophe)
     }
 }

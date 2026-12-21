@@ -13,10 +13,10 @@ package dev.omakey.core.predict
  * so the map never runs — but that is a property of the caller, and a function that is only safe
  * because of where it happens to be called from is one refactor away from not being.
  */
-fun matchCase(typed: String, correctedLower: String): String = when {
+fun matchCase(typed: String, correctedLower: String, casing: dev.omakey.core.locale.Casing = dev.omakey.core.locale.Casing.ROOT): String = when {
     typed.isEmpty() -> correctedLower
-    typed.all { it.isUpperCase() } -> correctedLower.uppercase()
-    typed.first().isUpperCase() -> correctedLower.replaceFirstChar { it.uppercase() }
+    typed.all { it.isUpperCase() } -> casing.upper(correctedLower)
+    typed.first().isUpperCase() -> correctedLower.replaceFirstChar { casing.upperChar(it) }
     else -> correctedLower
 }
 

@@ -22,6 +22,9 @@ package dev.omakey.core.input
  * Not thread-safe, and doesn't need to be: every caller is on the IME's main thread.
  */
 class WordTracker {
+    /** How finished words are lowercased for [lastCommitted]: the language's own rules (Turkish i/ı). */
+    var casing: dev.omakey.core.locale.Casing = dev.omakey.core.locale.Casing.ROOT
+
 
     private val buffer = StringBuilder()
 
@@ -104,7 +107,7 @@ class WordTracker {
     fun commitWord(word: String): String? {
         val previous = lastCommitted
         previousToLastCommitted = previous
-        lastCommitted = word.lowercase()
+        lastCommitted = casing.lower(word)
         lastCommittedCased = word
         return previous
     }
@@ -134,7 +137,7 @@ class WordTracker {
      * push a real previous word out of view and leave bigram ranking with the wrong context.
      */
     fun retargetLastCommitted(word: String) {
-        lastCommitted = word.lowercase()
+        lastCommitted = casing.lower(word)
         lastCommittedCased = word
     }
 

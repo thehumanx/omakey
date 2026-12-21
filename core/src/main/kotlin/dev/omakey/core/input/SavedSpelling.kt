@@ -36,6 +36,6 @@ object SavedSpelling {
         val at = textBeforeCursor.lastIndexOf(word)
         if (at < 0) return word
         if (!AutoCapitalization.shouldCapitalize(textBeforeCursor.substring(0, at), profile, mode)) return word
-        return word.replaceFirstChar { it.lowercase() }
+        return word.replaceFirstChar { profile.casing.lowerChar(it) }
     }
 }

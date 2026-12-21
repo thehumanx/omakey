@@ -239,4 +239,11 @@ class PersonalLanguageModelTest {
         assertNull(personal.spellingOf("bibek"))
         assertNull(personal.spellingOf("unknownword"))
     }
+
+    @Test
+    fun `a turkish word is learned in turkish lower case`() {
+        val turkish = PersonalLanguageModel().apply { casing = dev.omakey.core.locale.Casing.TURKIC }
+        turkish.record("ILIKLIK", explicit = true)
+        assertTrue(turkish.contains("ılıklık"))
+    }
 }
