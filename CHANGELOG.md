@@ -5,6 +5,11 @@ All notable changes to omakey are documented here. Format loosely follows
 
 ## [Unreleased]
 
+## [7.1.1] — 2026-12-22
+
+Three fixes: emoji by name shows its emoji again from any page of the bar, a split word swiped down
+finishes properly, and nothing waiting from the last text box carries over to the next.
+
 ### Fixed
 - Moving to another text box no longer carries over a space waiting to be moved or taken back:
   the first space or mark typed there behaves normally, and a quick space there no longer turns
