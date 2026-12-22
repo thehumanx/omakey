@@ -5,6 +5,15 @@ All notable changes to omakey are documented here. Format loosely follows
 
 ## [Unreleased]
 
+### Fixed
+- Moving to another text box no longer carries over a space waiting to be moved or taken back:
+  the first space or mark typed there behaves normally, and a quick space there no longer turns
+  into a full stop. Word choices still loading for the box you left no longer land in the new one.
+- Swiping down on a word being typed that the keyboard splits in two ("plotholws" → "plot holes",
+  "thisbis" → "this is") now finishes it with its space like any other swiped word, and the next
+  swipe goes back to what you typed. It used to type the other choice over the second word
+  ("plot Plotholws").
+
 ## [7.1.0] — 2026-12-21
 
 Turkish and English (UK), your own currency sign, sliding from Backspace to delete several words,

@@ -102,6 +102,13 @@ android {
         compose = true
         buildConfig = true
     }
+    // As in core: android.jar's stubs return defaults instead of throwing, so the JVM tests can
+    // build EditorInfo and a stand-in Context (keyboard/KeyboardHarness).
+    testOptions {
+        unitTests {
+            isReturnDefaultValues = true
+        }
+    }
 
     // Renames every built APK from the default "app-<buildType>.apk" to
     // "omakey-<versionName>.apk" (e.g. "omakey-2.1.0.apk") — debug and release land in separate
@@ -167,6 +174,8 @@ dependencies {
     debugImplementation(libs.androidx.ui.tooling)
 
     testImplementation(libs.junit)
+    // Virtual time for the KeyboardViewModel tests (keyboard/KeyboardHarness).
+    testImplementation(libs.kotlinx.coroutines.test)
 }
 
 // With product flavors AGP no longer creates plain `compileDebugKotlin` / `testDebugUnitTest`.

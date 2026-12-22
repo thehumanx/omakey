@@ -2,6 +2,7 @@ package dev.omakey.core.predict
 
 import dev.omakey.core.input.AutoCapitalization
 import dev.omakey.core.locale.LanguageProfile
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -37,6 +38,9 @@ class SuggestionComposer(
     private val spellingOf: (String) -> String? = { null },
     /** Words the user said never to suggest, in the active language (see [BlockedWords]). */
     private val isBlocked: (String) -> Boolean = { false },
+    /** Where the expensive edit-distance scans run. A parameter so tests can run them on their
+     * own scheduler; the keyboard always uses the default. */
+    private val background: CoroutineDispatcher = Dispatchers.Default,
 ) {
 
     /** [words] as the strip should show them: saved spellings and always-capitalised words cased,
@@ -88,7 +92,7 @@ class SuggestionComposer(
             limit = limit,
         )
         // One ranking for completions, the typed word and corrections (see rankInProgress).
-        val (ranked, alternatives) = withContext(Dispatchers.Default) { autocorrectIndex.rankInProgress(prefix, predicted, limit, context) }
+        val (ranked, alternatives) = withContext(background) { autocorrectIndex.rankInProgress(prefix, predicted, limit, context) }
         val contraction = autocorrectIndex.contractionFor(prefix)
         // Every word follows the typed capitals ("Teach" → "Teacher", "TEACH" → "TEACHER"); only
         // corrections did before, so completions came out lowercase under Shift or caps lock.
@@ -117,7 +121,7 @@ class SuggestionComposer(
      */
     suspend fun forFinishedWord(word: String, beforePreviousWord: String?): Suggestions {
         val context = autocorrectIndex.contextOf(beforePreviousWord, null)
-        val alternatives = withContext(Dispatchers.Default) { alternatives(word, context) }
+        val alternatives = withContext(background) { alternatives(word, context) }
         if (alternatives.isEmpty()) return Suggestions.None
         val words = if (autocorrectIndex.isKnown(word)) alternatives else withTyped(alternatives, word)
         return Suggestions(words, fromCorrection = true)
@@ -137,7 +141,7 @@ class SuggestionComposer(
      */
     suspend fun forAutocorrectedWord(typed: String, corrected: String, beforePreviousWord: String?): Suggestions {
         val context = autocorrectIndex.contextOf(beforePreviousWord, null)
-        val others = withContext(Dispatchers.Default) { alternatives(typed, context) }
+        val others = withContext(background) { alternatives(typed, context) }
             .filterNot { profile().casing.sameWord(it, corrected) || profile().casing.sameWord(it, typed) }
         val words = listOf(corrected) + others.take((limit - 2).coerceAtLeast(0)) + typed
         return Suggestions(words.take(limit.coerceAtLeast(2)), fromCorrection = true)

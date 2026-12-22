@@ -649,7 +649,7 @@ internal fun ThemePreviewMock(
                                 if (code != null) currentFeedback?.onKeyDown(code, isCharacter)
                                 if (isCharacter && currentStyle.showsBubble) tapPreview.hold(hit!!)
                                 // The same distance a swipe needs on the keyboard (KeyGrid).
-                                val swipeDistance = size.width * 0.13f * currentSensitivity
+                                val swipeDistance = dev.omakey.core.layout.SwipeDistance.horizontalPx(size.width.toFloat(), currentSensitivity)
                                 var swiped = false
                                 while (true) {
                                     val event = awaitPointerEvent()

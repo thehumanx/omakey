@@ -392,19 +392,6 @@ class OmakeyInputMethodService :
         }
 
         override val textEditor: TextEditorFacade = object : TextEditorFacade {
-            // One batched commitText rather than a loop over Chars — a loop splits every emoji's
-            // surrogate pair across two calls, and every skin-tone modifier off the emoji it
-            // modifies.
-            override fun insertText(text: String) = this@OmakeyInputMethodService.textEditor.insertText(text)
-            override fun deleteBackward(count: Int) {
-                repeat(count) { this@OmakeyInputMethodService.textEditor.deleteCharacterBackward() }
-                // Deleting via an extension (e.g. the emoji panel's own backspace) bypasses
-                // KeyboardViewModel.onDeleteCharacter() entirely — nothing else refreshes the
-                // suggestion strip for this path, so it kept showing whatever was suggested
-                // before the delete, stale, real bug fixed.
-                keyboardViewModel?.refreshSuggestionsAfterDeletion()
-            }
-
             override fun insertImage(imagePath: String): Boolean {
                 val uri = clipImageUri(imagePath) ?: return false
                 val mime = imageMimeType(imagePath) ?: return false

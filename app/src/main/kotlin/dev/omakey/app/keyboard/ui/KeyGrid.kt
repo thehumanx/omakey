@@ -266,7 +266,7 @@ internal fun KeyGrid(
                             // Base fractions lowered from 0.18/0.25 — still tunable per-user via
                             // the sensitivity multiplier, but the out-of-the-box default should
                             // not require a near-full-width swipe just to delete a word.
-                            minSwipeDistancePxHorizontal = size.width * 0.13f * gestureSettings.swipeSensitivity,
+                            minSwipeDistancePxHorizontal = dev.omakey.core.layout.SwipeDistance.horizontalPx(size.width.toFloat(), gestureSettings.swipeSensitivity),
                             // Against the full keyboard's height: compact draws a row fewer, and
                             // vertical swipes used to fire a quarter sooner there.
                             minSwipeDistancePxVertical = dev.omakey.core.layout.SwipeDistance.verticalPx(
