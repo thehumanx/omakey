@@ -587,6 +587,7 @@ class KeyboardViewModel(
         _uiState.update {
             it.copy(suggestions = emptyList(), nextWords = emptyList(), suggestionsAreCandidates = false, emojiSuggestions = results)
         }
+        syncColonEmojiPage()
         // First use in this language: the table loads, then the bar fills.
         ensureEmojiIndex { refreshSuggestions() }
     }
@@ -1179,8 +1180,11 @@ class KeyboardViewModel(
     }
 
     fun selectTopStripTab(tab: TopStripTab) {
-        // The user picked a tab: it stays when the selection ends.
+        // The user picked a tab: it stays when the selection or the colon search ends.
         tabBeforeSelection = null
+        tabBeforeColonEmoji = null
+        // During a colon search, the rest of that search too: the next letter doesn't turn it.
+        pageChosenDuringColonEmoji = colonEmojiWord != null
         _uiState.update { it.copy(topStripTab = tab) }
         topStripTabPreferences.setTab(tab)
     }
@@ -2678,6 +2682,41 @@ class KeyboardViewModel(
      * wasn't switched (or the user has since picked a tab themselves, which then stays). */
     private var tabBeforeSelection: TopStripTab? = null
 
+    /** The page the bar showed before a colon search turned it to Suggestions, or null when it
+     * wasn't turned (or the user has since picked a page, which then stays). */
+    private var tabBeforeColonEmoji: TopStripTab? = null
+
+    /** The user picked a page during the colon search on screen: it stays until that search ends. */
+    private var pageChosenDuringColonEmoji = false
+
+    /**
+     * ":smil" shows its emoji on the Suggestions page, so a colon search turns the bar there from
+     * whichever page was open, and its end turns it back: an emoji picked, a space, backspacing
+     * past it, the cursor moved, a selection, another field (each refreshes the bar, which calls
+     * this). Never written to preferences. Only the colon search turns it: an ordinary word's
+     * choices stay on the keys and the bar stays put (6a2cdad). A selection's Tools page comes first.
+     */
+    private fun syncColonEmojiPage() {
+        val state = _uiState.value
+        val searching = colonEmojiWord != null && words.bufferedWord == colonEmojiWord && !selectionActive
+        if (searching) {
+            if (!pageChosenDuringColonEmoji && tabBeforeColonEmoji == null && tabBeforeSelection == null &&
+                state.topStripTab != TopStripTab.SUGGESTIONS &&
+                TopStripTab.SUGGESTIONS in state.topStripPages && searchField == null
+            ) {
+                tabBeforeColonEmoji = state.topStripTab
+                _uiState.update { it.copy(topStripTab = TopStripTab.SUGGESTIONS) }
+            }
+        } else {
+            pageChosenDuringColonEmoji = false
+            val back = tabBeforeColonEmoji ?: return
+            tabBeforeColonEmoji = null
+            if (_uiState.value.topStripTab == TopStripTab.SUGGESTIONS && back in _uiState.value.topStripPages) {
+                _uiState.update { it.copy(topStripTab = back) }
+            }
+        }
+    }
+
     /** The pending [showToolsWhileSelecting] switch, waiting for the selection to hold. */
     private var selectionToolsJob: Job? = null
 
@@ -3318,6 +3357,7 @@ class KeyboardViewModel(
             return
         }
         colonEmojiWord = null
+        syncColonEmojiPage()
         val prefix = words.bufferedWord
         // Cased as typed, so a chip can find the word in the text to replace it.
         updateEmojiSuggestions(prefix.ifEmpty { words.lastCommittedCased.takeIf { checkContextualCorrection } })

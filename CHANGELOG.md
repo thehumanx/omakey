@@ -13,6 +13,9 @@ All notable changes to omakey are documented here. Format loosely follows
   "thisbis" → "this is") now finishes it with its space like any other swiped word, and the next
   swipe goes back to what you typed. It used to type the other choice over the second word
   ("plot Plotholws").
+- Typing an emoji search like ":smil" on the Snippets, Numbers or Tools page of the bar turns the
+  bar to Suggestions again so its emoji show, and back to your page once the search ends. Picking a
+  page yourself during the search keeps it there.
 
 ## [7.1.0] — 2026-12-21
 

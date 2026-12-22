@@ -75,6 +75,7 @@ class KeyboardHarness(
     val gesturePreferences = GesturePreferences(context)
     val wordDao = InMemoryWordDao()
     val blockedWords = dev.omakey.core.predict.BlockedWordsPreferences(context)
+    val barPreferences = TopStripTabPreferences(context)
     private val personal = PersonalLanguageModel(clock = { nowMs })
     private val model = englishModel
     val autocorrectIndex = AutocorrectIndex().apply { load(model, personal) }
@@ -97,7 +98,7 @@ class KeyboardHarness(
             layoutPreferences = layoutPreferences,
             fontPreferences = FontPreferences(context),
             gesturePreferences = gesturePreferences,
-            topStripTabPreferences = TopStripTabPreferences(context),
+            topStripTabPreferences = barPreferences,
             scope = scope,
             blockedWords = { blockedWords.settings.value },
             blockWord = { localeId, word -> blockedWords.block(localeId, word) },
@@ -140,9 +141,16 @@ class KeyboardHarness(
     fun swipeLeft() = act { vm.onSwipeLeft() }
     fun swipeRight() = act { vm.onSwipeRight() }
     fun pick(word: String) = act { vm.onSuggestionAccepted(word) }
+    fun pickEmoji(emoji: String) = act { vm.onEmojiSuggestionAccepted(emoji) }
+
+    /** The user turns the bar to [page] themselves. */
+    fun openBarPage(page: dev.omakey.app.keyboard.TopStripTab) = act { vm.selectTopStripTab(page) }
 
     /** The user puts the cursor at [position] (tapping in the text). */
     fun moveCursor(position: Int) = act { input.setSelection(position, position) }
+
+    /** The user selects [start] to [end] (dragging the handles). */
+    fun select(start: Int, end: Int) = act { input.setSelection(start, end) }
 
     fun pause(ms: Long) { nowMs += ms; settle() }
 
@@ -151,6 +159,7 @@ class KeyboardHarness(
     val text: String get() = input.content
     val suggestions: List<String> get() = vm.uiState.value.suggestions
     val shiftOn: Boolean get() = vm.uiState.value.shiftOn
+    val barPage: dev.omakey.app.keyboard.TopStripTab get() = vm.uiState.value.topStripTab
     /** Every banner shown so far, in order (each clears itself after a moment). */
     val banners = mutableListOf<String>()
 
