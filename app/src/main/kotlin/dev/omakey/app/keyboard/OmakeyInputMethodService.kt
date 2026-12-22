@@ -173,7 +173,7 @@ class OmakeyInputMethodService :
     private fun currentClipboardText(): CharSequence? {
         val clip = clipboardManager.primaryClip?.takeIf { it.itemCount > 0 } ?: return null
         if (clip.description?.hasMimeType("image/*") == true) return null
-        return clip.getItemAt(0).coerceToText(this)?.takeIf { it.isNotEmpty() }
+        return clipText(clip.getItemAt(0))?.takeIf { it.isNotEmpty() }
     }
 
     /** Shared by [clipboardListener] (fires on every clipboard *change* while the keyboard is on
@@ -210,7 +210,7 @@ class OmakeyInputMethodService :
             clipboardHistory.trim()
             return
         }
-        val text = item.coerceToText(this)?.toString()?.trim()
+        val text = clipText(item)?.toString()?.trim()
         if (text.isNullOrEmpty() || text == lastCapturedClipText) return
         lastCapturedClipText = text
         lastCapturedClipUri = null
@@ -272,7 +272,12 @@ class OmakeyInputMethodService :
     }
 
     private fun copyClipboardImage(uri: android.net.Uri): String? =
-        contentResolver.openInputStream(uri)?.let { clipboardHistory.saveImage(it) }
+        clipboardHistory.saveImage { contentResolver.openInputStream(uri) }
+
+    /** The clip as text. A clip can be a link into another app, read through that app, so reading it
+     * can fail in whatever way that app does. */
+    private fun clipText(item: android.content.ClipData.Item): CharSequence? =
+        runCatching { item.coerceToText(this) }.getOrNull()
 
     override fun onCreate() {
         super.onCreate()

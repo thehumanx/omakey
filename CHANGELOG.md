@@ -5,6 +5,10 @@ All notable changes to omakey are documented here. Format loosely follows
 
 ## [Unreleased]
 
+### Fixed
+- The keyboard no longer fails to open when the last thing copied is a picture it isn't allowed to
+  read any more.
+
 ## [7.1.1] — 2026-12-22
 
 Three fixes: emoji by name shows its emoji again from any page of the bar, a split word swiped down
