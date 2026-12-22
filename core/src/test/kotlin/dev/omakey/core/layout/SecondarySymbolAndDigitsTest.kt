@@ -84,7 +84,7 @@ class SecondarySymbolAndDigitsTest {
         var dir: File? = File("").absoluteFile
         while (dir != null && !File(dir, "languages").isDirectory) dir = dir.parentFile
         File(dir ?: error("languages/ not found"), "languages")
-            .walk().filter { it.isFile && it.parentFile.name == "layouts" && it.extension == "json" }
+            .walk().filter { it.isFile && it.parentFile?.name == "layouts" && it.extension == "json" }
             .map { LayoutRepository.parse(it.readText()) }
             .toList()
             .also { assertTrue("no pack layouts found", it.isNotEmpty()) }

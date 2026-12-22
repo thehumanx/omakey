@@ -11,6 +11,12 @@ package dev.omakey.core.layout
 object SwipeDistance {
 
     private const val VERTICAL_FRACTION = 0.18f
+    private const val HORIZONTAL_FRACTION = 0.13f
+
+    /** How far a finger must travel left or right for a horizontal swipe. One place, so the
+     * Settings preview's keys swipe at the keyboard's distance. */
+    fun horizontalPx(gridWidthPx: Float, sensitivity: Float): Float =
+        gridWidthPx * HORIZONTAL_FRACTION * sensitivity
 
     /** How far a finger must travel up or down for a vertical swipe. */
     fun verticalPx(gridHeightPx: Float, drawnRows: Int, baseRows: Int, sensitivity: Float): Float =

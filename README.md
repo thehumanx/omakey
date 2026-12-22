@@ -48,7 +48,7 @@ ever leaves your phone.
 
 ## App Updates / Plans and PSA
 - I've publicly shared this keyboard only on Reddit threads (besides my website) and few kind volunteers have tried and provided feedback on fixes/improvements and features. 
-- **7.1.0** adds Turkish and English (UK), puts your language's own currency sign where the dollar was (£, €, ₺), and lets you slide from Backspace to delete several words. Swipe up now removes a dictionary word you don't want, two thumbs can undo and redo or start voice typing, and a relaxed swipe angle helps a thumb that swipes at a slant. It also fixes a long list of things in word choices and swipe down. Earlier releases are in the [changelog](CHANGELOG.md).
+- **7.1.1** fixes three things from 7.1.0: typing `:smil` shows its emoji again even when the bar is on another page, swiping down on a word the keyboard splits in two ("plotholws" → "plot holes") finishes it properly, and a space waiting in one text box no longer carries over to the next. Earlier releases are in the [changelog](CHANGELOG.md).
 - omakey is now live on the **[Google Play Store](https://play.google.com/store/apps/details?id=dev.omakey.app)**. Thanks to everyone who tested it before launch.
 - I am prioritizing more on optimizing the UX and autocorrection/prediction engine as its being written from the scratch.
 - The keyboard is optimized for battery usage as well. Fleksy used to take around 5-10%, while this takes just around 1%.
@@ -479,9 +479,9 @@ Neither sends anything you type, or any other data about you.
 
 ## Status
 
-omakey is on release 7.1.0: Turkish and English (UK), your language's currency sign, the
-Backspace slide and removing dictionary words, on top of 7.0's word choices on the keys, voice
-typing, bold and italic, emoji by name and two-thumb swipes.
+omakey is on release 7.1.1: fixes to emoji by name, split words and moving between text boxes, on
+top of 7.1's Turkish and English (UK), your language's currency sign, the Backspace slide and
+removing dictionary words.
 
 Typing, gestures, autocorrect, prediction, both layout styles, the clipboard manager, and the emoji
 panel are all working today and getting updated regularly — see [CHANGELOG.md](CHANGELOG.md) for the

@@ -21,8 +21,9 @@ sealed interface ExtensionIcon {
  * stands entirely on its own and is the real reason this exists.
  */
 interface TextEditorFacade {
-    fun insertText(text: String)
-    fun deleteBackward(count: Int = 1)
+    // Text goes through [ExtensionHost.insertText] and [ExtensionHost.deleteBackward], which keep
+    // undo and the suggestion strip right. The facade had its own raw insertText/deleteBackward
+    // too; nothing used them, and a second way in was one that skipped both.
 
     /** Hands the image saved at [imagePath] (a [ClipboardItem.imagePath]) to the field, the way a
      * chat app receives a sticker. False when the field doesn't take images or the file is gone;
@@ -103,8 +104,7 @@ interface ExtensionHost {
 
     /** One press of the keyboard's own backspace: a selection goes whole, an emoji goes whole, and
      * undo can bring it back. Returns whether there is still something to delete, so a held
-     * backspace knows when to stop. A panel's backspace calls this rather than
-     * [TextEditorFacade.deleteBackward], which only removes characters. */
+     * backspace knows when to stop. */
     fun deleteBackward(): Boolean = false
 
     /** The keyboard's key-press vibration and sound, as the user set them. Call it on every tap a

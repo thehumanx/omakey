@@ -20,4 +20,10 @@ class SwipeDistanceTest {
     @Test
     fun `a resize drag on a compact keyboard moves its edge with the finger`() =
         assertEquals(40f, SwipeDistance.fullHeightDelta(visibleDeltaDp = 30f, drawnRows = 3, baseRows = 4), 0.01f)
+
+    @Test
+    fun `a horizontal swipe needs 13 percent of the width, scaled by sensitivity`() {
+        assertEquals(52f, SwipeDistance.horizontalPx(gridWidthPx = 400f, sensitivity = 1f), 0.01f)
+        assertEquals(78f, SwipeDistance.horizontalPx(gridWidthPx = 400f, sensitivity = 1.5f), 0.01f)
+    }
 }
