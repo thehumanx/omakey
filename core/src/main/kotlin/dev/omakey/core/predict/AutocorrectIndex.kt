@@ -130,7 +130,7 @@ class AutocorrectIndex(
 
     /** [text]'s characters in the thread's scratch buffer; valid up to `text.length`. */
     private fun charsOf(text: String): CharArray {
-        val chars = charScratch.get()
+        val chars = charScratch.get()!!
         text.toCharArray(chars, 0, 0, minOf(text.length, chars.size))
         return chars
     }
@@ -582,7 +582,7 @@ class AutocorrectIndex(
     /** Whether vocabulary word [id] is [typed] with accents put back and nothing else changed. */
     private fun differsOnlyByAccents(languageModel: LanguageModel, typed: String, id: Int): Boolean {
         if (languageModel.wordLength(id) != typed.length || typed.length > MAX_LENGTH) return false
-        val candidate = candidateScratch.get()
+        val candidate = candidateScratch.get()!!
         languageModel.copyWord(id, candidate)
         for (i in typed.indices) {
             val a = typed[i]
@@ -1002,10 +1002,10 @@ class AutocorrectIndex(
     // [languageModel] is passed down from the caller that produced [id] rather than re-read from
     // the field: a language switch between the two reads would look [id] up in a different model.
     private fun editDistance(languageModel: LanguageModel?, text: String, b: String?, id: Int, bLength: Int, maxDistance: Int): Int? {
-        val d = editScratch.get()
+        val d = editScratch.get()!!
         val a = charsOf(text)
         val aLength = text.length
-        val candidate = candidateScratch.get()
+        val candidate = candidateScratch.get()!!
         if (b == null) languageModel!!.copyWord(id, candidate) else b.toCharArray(candidate, 0, 0, minOf(b.length, candidate.size))
         for (i in 0..aLength) d[i][0] = i
         for (j in 0..bLength) d[0][j] = j
@@ -1034,10 +1034,10 @@ class AutocorrectIndex(
      * real per-edit costs instead of 1 apiece, so which keys were involved actually matters. */
     private fun channelCost(languageModel: LanguageModel, typedText: String, id: Int, taps: TouchTrace.Taps?): Float {
         val length = languageModel.wordLength(id)
-        val d = costScratch.get()
+        val d = costScratch.get()!!
         val typed = charsOf(typedText)
         val typedLength = typedText.length
-        val intended = candidateScratch.get()
+        val intended = candidateScratch.get()!!
         languageModel.copyWord(id, intended)
         val channel = channel
         val insertion = channel.insertion()

@@ -2,7 +2,6 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
 }
@@ -95,9 +94,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "17"
-    }
     buildFeatures {
         compose = true
         buildConfig = true
@@ -107,20 +103,6 @@ android {
     testOptions {
         unitTests {
             isReturnDefaultValues = true
-        }
-    }
-
-    // Renames every built APK from the default "app-<buildType>.apk" to
-    // "omakey-<versionName>.apk" (e.g. "omakey-2.1.0.apk") — debug and release land in separate
-    // output directories (outputs/apk/debug/, outputs/apk/release/) so an identical filename
-    // across build types never collides. Tracks versionName automatically, so bumping it above is
-    // the only thing needed to keep this pattern going release to release.
-    applicationVariants.all {
-        outputs.all {
-            val output = this as com.android.build.gradle.internal.api.BaseVariantOutputImpl
-            // Sideload keeps the historical name; the Play flavor is tagged so the two never mix.
-            val tag = if (flavorName == "play") "-play" else ""
-            output.outputFileName = "omakey$tag-${versionName}.apk"
         }
     }
 }
@@ -146,6 +128,19 @@ val copyChangelog = tasks.register<CopyChangelog>("copyChangelog") {
 androidComponents {
     onVariants { variant ->
         variant.sources.assets?.addGeneratedSourceDirectory(copyChangelog, CopyChangelog::outputDir)
+
+        // Renames every built APK from the default "app-<flavor>-<buildType>.apk" to
+        // "omakey-<versionName>.apk" (e.g. "omakey-2.1.0.apk"); each variant has its own output
+        // directory, so the same name across build types never collides. Tracks versionName, so
+        // bumping it above is all a release needs. AGP 9 removed `applicationVariants`; the new
+        // API has no public setter for the file name yet, hence the cast to AGP's own output type.
+        // Sideload keeps the historical name; the Play flavor is tagged so the two never mix.
+        val tag = if (variant.flavorName == "play") "-play" else ""
+        variant.outputs.forEach { output ->
+            (output as com.android.build.api.variant.impl.VariantOutputImpl).outputFileName.set(
+                output.versionName.map { "omakey$tag-$it.apk" },
+            )
+        }
     }
 }
 

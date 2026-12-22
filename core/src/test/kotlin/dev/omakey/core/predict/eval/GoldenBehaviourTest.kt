@@ -40,7 +40,7 @@ class GoldenBehaviourTest {
         val file = goldenFile()
         if (System.getProperty("omakey.golden.update") == "true" || !file.isFile) {
             val existed = file.isFile
-            file.parentFile.mkdirs()
+            file.parentFile?.mkdirs()
             file.writeText(actual)
             if (!existed) fail("Golden file did not exist; wrote ${file.path}. Review it, commit it, rerun.")
             return
