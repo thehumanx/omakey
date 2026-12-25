@@ -437,6 +437,9 @@ class OmakeyInputMethodService :
      * colours. Written from the composition. */
     @Volatile private var drawnTheme: OmakeyTheme? = null
 
+    /** One for the service's life, like its window: it remembers the look to put back. */
+    private val keyboardNavBar by lazy { window?.window?.let(::KeyboardNavBar) }
+
     /** Gathers each autofill response's chips as they inflate; see [InlineChipCollector]. */
     private val inlineChips = InlineChipCollector<View> { chips -> keyboardViewModel?.setInlineChips(chips) }
 
@@ -505,6 +508,8 @@ class OmakeyInputMethodService :
                 val uiState by viewModel.uiState.collectAsState()
                 val effectiveTheme = resolveEffectiveTheme(uiState.storedTheme, uiState.useSystemAccent, uiState.themeMode)
                 androidx.compose.runtime.SideEffect { drawnTheme = effectiveTheme }
+                val navBar = navBarStyle(effectiveTheme, uiState.layoutSettings.placement)
+                androidx.compose.runtime.LaunchedEffect(navBar) { keyboardNavBar?.apply(navBar) }
                 androidx.compose.runtime.CompositionLocalProvider(
                     LocalOmakeyTheme provides effectiveTheme,
                     dev.omakey.core.theme.LocalKeyboardLayoutMode provides uiState.layoutMode,
