@@ -27,8 +27,9 @@ class ClipboardHistoryStore(
     private val imagesDir = File(context.applicationContext.filesDir, IMAGES_DIR)
 
     /**
-     * Copies [stream] into app-private storage and returns the path, or null if it was too large or
-     * unreadable.
+     * Copies the image [open] gives into app-private storage and returns the path, or null if it was
+     * too large or unreadable. Opening is part of the guarded work: the copying app may have
+     * withdrawn access or deleted the image, and that throws.
      *
      * The bytes are copied at the moment of capture rather than the clip's `content://` URI being
      * stored, because that URI grant is only guaranteed valid right now, not whenever the user next
@@ -38,7 +39,8 @@ class ClipboardHistoryStore(
      * written somewhere the user never sees. An oversized clip is dropped whole — the partial file
      * is deleted and null returned — so no half-written PNG is ever referenced by a row.
      */
-    fun saveImage(stream: InputStream): String? = runCatching {
+    fun saveImage(open: () -> InputStream?): String? = runCatching {
+        val stream = open() ?: return null
         imagesDir.mkdirs()
         val file = File(imagesDir, "clip_${System.currentTimeMillis()}.png")
         val copied = stream.use { input -> file.outputStream().use { input.copyTo(it) } }

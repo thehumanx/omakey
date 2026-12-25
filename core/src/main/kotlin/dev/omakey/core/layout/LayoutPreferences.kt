@@ -50,7 +50,7 @@ data class LayoutSettings(
      * buttons. Independent of the floating size for the same reason as above. */
     val oneHandedWidthDp: Int = DEFAULT_ONE_HANDED_WIDTH_DP,
     /** What the key left of the spacebar is: the emoji key ([EMOJI_SLOT_DEFAULT]), the language key
-     * ([EMOJI_SLOT_LANGUAGE], with two or more languages), or a key typing one character. When it
+     * ([EMOJI_SLOT_LANGUAGE], with two or more languages), a key typing one character, or none ([HIDDEN_KEY]). When it
      * isn't the emoji key, the emoji button moves to the suggestion bar. See [withEmojiSlotKey]. */
     val emojiSlotKey: String = EMOJI_SLOT_DEFAULT,
     /** A small secondary character in the corner of each letter key — the digit or symbol its
@@ -73,8 +73,8 @@ data class LayoutSettings(
     val numberPadNumber: Boolean = true,
     val numberPadPhone: Boolean = true,
     val numberPadDateTime: Boolean = true,
-    /** What the key right of the spacebar types: one character, or [DEFAULT_SPACEBAR_SIDE_KEY] for
-     * the language's own ("." / "।"). See [withSpacebarSideKey]. */
+    /** What the key right of the spacebar types: one character, [HIDDEN_KEY] for
+     * no key, or [DEFAULT_SPACEBAR_SIDE_KEY] for the language's own ("." / "।"). See [withSpacebarSideKey]. */
     val spacebarSideKey: String = DEFAULT_SPACEBAR_SIDE_KEY,
     /** A microphone at the suggestion bar's right end, the top-right corner, when the phone has a
      * voice keyboard ([SuggestionBarButtons.Trailing.VOICE]). Off by default. */

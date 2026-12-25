@@ -9,8 +9,8 @@ const val EMOJI_SLOT_LANGUAGE = "language"
 
 /**
  * This layout with the emoji key (left of the spacebar) replaced, in place and at the same width,
- * by the user's choice ([LayoutSettings.emojiSlotKey]): the language key, or a key that types one
- * character. Same idea as [withSpacebarSideKey], applied at display time so every language follows
+ * by the user's choice ([LayoutSettings.emojiSlotKey]): the language key, a key that types one
+ * character, or no key ([HIDDEN_KEY], the spacebar takes its width). Same idea as [withSpacebarSideKey], applied at display time so every language follows
  * it without a pack update.
  *
  * Nothing becomes unreachable: whenever the emoji key is taken, the emoji button moves to the
@@ -23,6 +23,12 @@ fun KeyboardLayout.withEmojiSlotKey(choice: String, languageCount: Int, voiceAva
     keyForCode(SpecialKeyCode.EXTENSIONS) == null -> this
     choice == VOICE_KEY -> if (!voiceAvailable) this else copy(
         rows = rows.map { row -> row.copy(keys = row.keys.map { if (it.code == SpecialKeyCode.EXTENSIONS) micKey(it) else it }) },
+    )
+    choice == HIDDEN_KEY -> copy(
+        rows = rows.map { row ->
+            val index = row.keys.indexOfFirst { it.code == SpecialKeyCode.EXTENSIONS }
+            if (index < 0) row else row.withKeyGivenToSpace(index)
+        },
     )
     else -> copy(
         rows = rows.map { row ->
@@ -55,9 +61,9 @@ fun emojiKeyInBar(choice: String, languageCount: Int, voiceAvailable: Boolean = 
     else -> true
 }
 
-/** [value] if it is the language key, the microphone or exactly one visible character, else the default. */
+/** [value] if it is the language key, the microphone, no key ([HIDDEN_KEY]) or exactly one visible character, else the default. */
 fun sanitizeEmojiSlotKey(value: String?): String =
-    if (value == EMOJI_SLOT_LANGUAGE || value == VOICE_KEY) value else sanitizeSpacebarSideKey(value).ifEmpty { EMOJI_SLOT_DEFAULT }
+    if (value == EMOJI_SLOT_LANGUAGE || value == VOICE_KEY || value == HIDDEN_KEY) value else sanitizeSpacebarSideKey(value).ifEmpty { EMOJI_SLOT_DEFAULT }
 
 /** The stored choice; before it existed there was only "Swap emoji and language buttons". */
 fun emojiSlotKeyFromStored(value: String?, legacySwap: Boolean): String =

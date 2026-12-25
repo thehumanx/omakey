@@ -64,6 +64,7 @@ import dev.omakey.core.layout.LayoutSettings
 import dev.omakey.core.layout.DEFAULT_SPACEBAR_SIDE_KEY
 import dev.omakey.core.layout.EMOJI_SLOT_DEFAULT
 import dev.omakey.core.layout.EMOJI_SLOT_LANGUAGE
+import dev.omakey.core.layout.HIDDEN_KEY
 import dev.omakey.core.layout.VOICE_KEY
 import dev.omakey.core.layout.sanitizeEmojiSlotKey
 import dev.omakey.core.layout.MAX_POPUP_SYMBOLS
@@ -1148,15 +1149,15 @@ private sealed interface KeyChoiceLabel {
 
 /** Choices offered as one tap; anything else goes in the field below them. */
 private val SPACEBAR_SIDE_CHOICES: List<Pair<String, KeyChoiceLabel>> =
-    listOf(DEFAULT_SPACEBAR_SIDE_KEY to KeyChoiceLabel.Word("Auto")) +
-        listOf(".", ",", "?", "!", "'", "-").map { it to KeyChoiceLabel.Char(it) }
+    listOf(DEFAULT_SPACEBAR_SIDE_KEY to KeyChoiceLabel.Word("Auto"), HIDDEN_KEY to KeyChoiceLabel.Word("None")) +
+        listOf(".", ",", "?", "!", "'").map { it to KeyChoiceLabel.Char(it) }
 
-/** The key right of the spacebar (closed-beta request): the language's own by default, or any one
- * character. */
+/** The key right of the spacebar (closed-beta request): the language's own by default, any one
+ * character, or no key. */
 @Composable
 internal fun SpacebarSideKeyRow(settings: LayoutSettings, layoutPreferences: LayoutPreferences, voiceAvailable: Boolean) = KeyChoiceRow(
     key = SettingKey.SPACEBAR_SIDE_KEY,
-    description = "Hold it for the one it replaced.",
+    description = "Hold it for the one it replaced. None makes the spacebar longer.",
     choices = SPACEBAR_SIDE_CHOICES.withVoice(voiceAvailable),
     defaultValue = DEFAULT_SPACEBAR_SIDE_KEY,
     current = settings.spacebarSideKey,
@@ -1165,10 +1166,11 @@ internal fun SpacebarSideKeyRow(settings: LayoutSettings, layoutPreferences: Lay
             it == DEFAULT_SPACEBAR_SIDE_KEY -> "Language default"
             it == VOICE_KEY && settings.emojiSlotKey == VOICE_KEY -> "Voice typing is left of the spacebar already: this key stays as it was"
             it == VOICE_KEY -> voiceDescription(voiceAvailable)
+            it == HIDDEN_KEY -> "No key, longer spacebar"
             else -> "Type $it"
         }
     },
-    isValidCustom = { sanitizeSpacebarSideKey(it) == it },
+    isValidCustom = { sanitizeSpacebarSideKey(it) == it && it != VOICE_KEY && it != HIDDEN_KEY },
     onChoose = layoutPreferences::setSpacebarSideKey,
 )
 
@@ -1206,15 +1208,15 @@ internal fun SpacebarLabelRow(settings: LayoutSettings, layoutPreferences: Layou
 }
 
 private val EMOJI_SLOT_CHOICES: List<Pair<String, KeyChoiceLabel>> =
-    listOf(EMOJI_SLOT_DEFAULT to KeyChoiceLabel.Glyph(OmakeyIcons.Emoji), EMOJI_SLOT_LANGUAGE to KeyChoiceLabel.Glyph(OmakeyIcons.Globe)) +
-        listOf(",", ".", "?", "!", "'").map { it to KeyChoiceLabel.Char(it) }
+    listOf(EMOJI_SLOT_DEFAULT to KeyChoiceLabel.Glyph(OmakeyIcons.Emoji), EMOJI_SLOT_LANGUAGE to KeyChoiceLabel.Glyph(OmakeyIcons.Globe), HIDDEN_KEY to KeyChoiceLabel.Word("None")) +
+        listOf(",", ".", "?", "!").map { it to KeyChoiceLabel.Char(it) }
 
-/** The key left of the spacebar (user request): emoji by default, the language key, or any one
- * character. The emoji button moves up to the bar whenever its key is taken. */
+/** The key left of the spacebar (user request): emoji by default, the language key, any one
+ * character, or no key. The emoji button moves up to the bar whenever its key is taken. */
 @Composable
 internal fun EmojiSlotKeyRow(settings: LayoutSettings, layoutPreferences: LayoutPreferences, voiceAvailable: Boolean) = KeyChoiceRow(
     key = SettingKey.EMOJI_SLOT_KEY,
-    description = "Emoji, switch language (with two or more), voice typing, or a character. Emoji moves to the bar when it isn't.",
+    description = "Emoji, switch language (with two or more), voice typing, a character, or None for a longer spacebar. Emoji moves to the bar when it isn't.",
     choices = EMOJI_SLOT_CHOICES.withVoice(voiceAvailable),
     defaultValue = EMOJI_SLOT_DEFAULT,
     current = settings.emojiSlotKey,
@@ -1223,10 +1225,11 @@ internal fun EmojiSlotKeyRow(settings: LayoutSettings, layoutPreferences: Layout
             EMOJI_SLOT_DEFAULT -> "Emoji"
             EMOJI_SLOT_LANGUAGE -> "Switch language"
             VOICE_KEY -> voiceDescription(voiceAvailable)
+            HIDDEN_KEY -> "No key, longer spacebar"
             else -> "Type $it"
         }
     },
-    isValidCustom = { sanitizeEmojiSlotKey(it) == it && it != EMOJI_SLOT_LANGUAGE && it != VOICE_KEY },
+    isValidCustom = { sanitizeEmojiSlotKey(it) == it && it != EMOJI_SLOT_LANGUAGE && it != VOICE_KEY && it != HIDDEN_KEY },
     onChoose = layoutPreferences::setEmojiSlotKey,
 )
 

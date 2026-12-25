@@ -48,7 +48,7 @@ ever leaves your phone.
 
 ## App Updates / Plans and PSA
 - I've publicly shared this keyboard only on Reddit threads (besides my website) and few kind volunteers have tried and provided feedback on fixes/improvements and features. 
-- **7.1.1** fixes three things from 7.1.0: typing `:smil` shows its emoji again even when the bar is on another page, swiping down on a word the keyboard splits in two ("plotholws" → "plot holes") finishes it properly, and a space waiting in one text box no longer carries over to the next. Earlier releases are in the [changelog](CHANGELOG.md).
+- **7.1.2** lets you hide the keys beside the spacebar if you keep hitting them by accident, keeps Copy, Cut and Paste in the same place when you select text, and makes the strip with Android's back, home and recents buttons match the keyboard. It also fixes the keyboard not opening after copying some pictures. Earlier releases are in the [changelog](CHANGELOG.md).
 - omakey is now live on the **[Google Play Store](https://play.google.com/store/apps/details?id=dev.omakey.app)**. Thanks to everyone who tested it before launch.
 - I am prioritizing more on optimizing the UX and autocorrection/prediction engine as its being written from the scratch.
 - The keyboard is optimized for battery usage as well. Fleksy used to take around 5-10%, while this takes just around 1%.
@@ -122,7 +122,8 @@ ever leaves your phone.
 - Pick the keys on both sides of the spacebar. On the right: your language's own (a full stop, or
   "।" in Nepali), a comma, or any single character you like; what it replaces moves to its
   long-press. On the left: emoji, the language switch, or any single character; emoji then moves
-  to the bar above the keys. Settings → Keyboard → Buttons.
+  to the bar above the keys. Keep hitting them by accident? Choose None for either side and the
+  spacebar grows into the space. Settings → Keys → Beside the spacebar.
 - Type a symbol, then hit space — it drops you straight back into letters, no manual switch back
   needed. Send a message from the symbols page and the next one starts on letters too.
 - A number pad opens by itself in boxes that only take numbers: prices, codes from a text
@@ -347,7 +348,8 @@ Swipe to the Tools tab for:
   selection counts as one step, however much text it moved.
 - **Select all / Copy / Cut / Paste**, without leaving the keyboard. Every tool fits across the
   bar, nothing to scroll for.
-- **Bold, italic and strikethrough**, while text is selected. In WhatsApp, Telegram, Discord and
+- **Bold, italic and strikethrough**, while text is selected, where Undo, Redo and Select all
+  were, so Copy, Cut, Paste and Clipboard never move. In WhatsApp, Telegram, Discord and
   Slack it writes the app's own formatting (`*bold*` in WhatsApp); everywhere else it uses styled
   letters that show in any app, like 𝗯𝗼𝗹𝗱 and 𝘪𝘵𝘢𝘭𝘪𝘤. Tap again to take the style off.
 - **Clipboard history** — every recent copy, text and images, one tap away — including something
@@ -479,9 +481,9 @@ Neither sends anything you type, or any other data about you.
 
 ## Status
 
-omakey is on release 7.1.1: fixes to emoji by name, split words and moving between text boxes, on
-top of 7.1's Turkish and English (UK), your language's currency sign, the Backspace slide and
-removing dictionary words.
+omakey is on release 7.1.2: hiding the keys beside the spacebar, a Copy button that stays put and a
+navigation bar that matches the keyboard, on top of 7.1's Turkish and English (UK), your language's
+currency sign, the Backspace slide and removing dictionary words.
 
 Typing, gestures, autocorrect, prediction, both layout styles, the clipboard manager, and the emoji
 panel are all working today and getting updated regularly — see [CHANGELOG.md](CHANGELOG.md) for the

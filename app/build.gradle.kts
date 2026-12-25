@@ -27,8 +27,8 @@ android {
         // refuses same-or-lower versionCode as a downgrade and uninstalling first would wipe local
         // app data (learned words, settings, clipboard history). Bump versionName only when
         // actually cutting a release.
-        versionCode = 84
-        versionName = "7.1.1"
+        versionCode = 89
+        versionName = "7.1.2"
     }
 
     // Two distribution channels from one codebase. `sideload` is the GitHub Releases APK and keeps
