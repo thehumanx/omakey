@@ -63,7 +63,8 @@ class ChangelogTest {
         val root = generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "settings.gradle.kts").exists() }
         val releases = Changelog.parse(File(root, "CHANGELOG.md").readText())
         assertTrue(releases.size > 10)
-        assertTrue(releases.all { r -> r.sections.isNotEmpty() || r.summary != null })
+        // Unreleased is empty right after a release, and the app leaves it out then.
+        assertTrue(releases.filter { it.version != null }.all { r -> r.sections.isNotEmpty() || r.summary != null })
         assertTrue(releases.drop(1).all { it.version != null })
     }
 }
