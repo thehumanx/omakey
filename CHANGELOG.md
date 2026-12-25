@@ -5,7 +5,29 @@ All notable changes to omakey are documented here. Format loosely follows
 
 ## [Unreleased]
 
+## [7.1.2] — 2026-12-25
+
+Hide the keys beside the spacebar, a Copy button that stays put, and a navigation bar that matches
+the keyboard.
+
+Thank you to Maria, who asked for the keys beside the spacebar to go, and Grant, who reported the
+shaded navigation bar, both by email. And to u/Mega__Maniac on Reddit, who kept hitting
+strikethrough instead of Copy.
+
+### Added
+- **No keys beside the spacebar**, if you keep hitting them by accident: choose None for the left
+  key, the right key or both, and the spacebar grows into the space. When the emoji key goes, emoji
+  moves to the bar above the keys; the full stop stays on the symbols page. Settings → Keys →
+  Beside the spacebar.
+
+### Changed
+- Selecting text no longer moves Copy, Cut and Paste on the Tools page: bold, italic and
+  strikethrough take the places of Undo, Redo and Select all, and Clipboard stays. Undo is back
+  as soon as nothing is selected.
+
 ### Fixed
+- The strip under the keyboard with Android's back, home and recents buttons now matches the
+  keyboard instead of being shaded grey, with buttons that stay visible on light and dark themes.
 - The keyboard no longer fails to open when the last thing copied is a picture it isn't allowed to
   read any more.
 
