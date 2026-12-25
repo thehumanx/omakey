@@ -853,25 +853,69 @@ private fun ToolsTabContent(
     // an open action (see item 7: clipboard-mode top bar redesign).
     clipboardModeActive: Boolean = false,
     showKeyBackgrounds: Boolean = false,
-    /** Text is selected: Redo, Select all and Clipboard give way to bold, italic and strikethrough
-     * (see [TextStyleGlyph]). */
+    /** Text is selected: bold, italic and strikethrough stand in for Undo, Redo and Select all
+     * (see [barTools]). */
     textSelected: Boolean = false,
 ) {
-    val styling = textSelected && !clipboardModeActive
-    val styleTools = remember(viewModel) {
-        dev.omakey.core.edit.TextStyling.Style.entries.map { style ->
-            style to { feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION); viewModel.styleSelection(style) }
-        }
-    }
-    val editTools = remember(viewModel) {
-        listOf(
-            Triple("Select all", PhosphorSelectAll, viewModel::onSelectAll),
-            Triple("Copy", PhosphorCopy, viewModel::onCopy),
-            Triple("Cut", PhosphorCut, viewModel::onCut),
-            Triple("Paste", PhosphorPaste, viewModel::onPaste),
-        )
-    }
+    val groups = barTools(styling = textSelected && !clipboardModeActive)
     val isGridMode = dev.omakey.core.theme.LocalKeyboardLayoutMode.current == dev.omakey.core.theme.LayoutMode.GRID
+
+    @Composable
+    fun Tool(tool: BarTool, modifier: Modifier = Modifier) = ToolButton(
+        description = when (tool) {
+            BarTool.UNDO -> "Undo"
+            BarTool.REDO -> "Redo"
+            BarTool.SELECT_ALL -> "Select all"
+            BarTool.COPY -> "Copy"
+            BarTool.CUT -> "Cut"
+            BarTool.PASTE -> "Paste"
+            BarTool.CLIPBOARD -> if (clipboardModeActive) "Close clipboard" else "Clipboard"
+            BarTool.BOLD, BarTool.ITALIC, BarTool.STRIKETHROUGH -> tool.style!!.label
+        },
+        icon = when (tool) {
+            BarTool.UNDO -> PhosphorUndo
+            BarTool.REDO -> PhosphorRedo
+            BarTool.SELECT_ALL -> PhosphorSelectAll
+            BarTool.COPY -> PhosphorCopy
+            BarTool.CUT -> PhosphorCut
+            BarTool.PASTE -> PhosphorPaste
+            BarTool.CLIPBOARD -> PhosphorClipboardHistory
+            BarTool.BOLD, BarTool.ITALIC, BarTool.STRIKETHROUGH -> null
+        },
+        enabled = when (tool) {
+            BarTool.UNDO -> canUndo && !clipboardModeActive
+            BarTool.REDO -> canRedo && !clipboardModeActive
+            // Always enabled, since it's also how clipboard mode is exited.
+            BarTool.CLIPBOARD -> true
+            else -> !clipboardModeActive
+        },
+        theme = theme,
+        onClick = {
+            feedback.play(
+                when {
+                    tool != BarTool.CLIPBOARD -> dev.omakey.core.feedback.FeedbackEvent.ACTION
+                    clipboardModeActive -> dev.omakey.core.feedback.FeedbackEvent.PANEL_CLOSE
+                    else -> dev.omakey.core.feedback.FeedbackEvent.PANEL_OPEN
+                },
+            )
+            when (tool) {
+                BarTool.UNDO -> viewModel.undo()
+                BarTool.REDO -> viewModel.redo()
+                BarTool.SELECT_ALL -> viewModel.onSelectAll()
+                BarTool.COPY -> viewModel.onCopy()
+                BarTool.CUT -> viewModel.onCut()
+                BarTool.PASTE -> viewModel.onPaste()
+                BarTool.CLIPBOARD ->
+                    if (clipboardModeActive) viewModel.extensionHost.close() else viewModel.selectExtension("builtin.clipboard")
+                BarTool.BOLD, BarTool.ITALIC, BarTool.STRIKETHROUGH -> viewModel.styleSelection(tool.style!!)
+            }
+        },
+        modifier = modifier,
+        showKeyBackgrounds = showKeyBackgrounds,
+        compact = !isGridMode,
+        glyph = tool.style,
+    )
+
     if (isGridMode) {
         // Fixed, non-scrolling Row with every tool given equal weight — fills the whole strip
         // width edge-to-edge like every other bordered grid row, instead of a left-aligned
@@ -880,113 +924,23 @@ private fun ToolsTabContent(
         // floating chips never needed to visually "fill" anything). No group dividers here —
         // ToolGroupDivider already no-ops in Grid mode, so there'd be nothing to fit a slot for
         // anyway.
-        data class ToolAction(val description: String, val icon: ImageVector, val enabled: Boolean, val onClick: () -> Unit)
-        val actions = buildList {
-            add(ToolAction("Undo", PhosphorUndo, canUndo && !clipboardModeActive) { feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION); viewModel.undo() })
-            if (!styling) add(ToolAction("Redo", PhosphorRedo, canRedo && !clipboardModeActive) { feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION); viewModel.redo() })
-            editTools.forEach { (description, icon, action) ->
-                if (styling && description == "Select all") return@forEach
-                add(ToolAction(description, icon, !clipboardModeActive) { feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION); action() })
-            }
-            if (!styling) add(
-                ToolAction(
-                    if (clipboardModeActive) "Close clipboard" else "Clipboard",
-                    PhosphorClipboardHistory,
-                    true,
-                ) {
-                    feedback.play(if (clipboardModeActive) dev.omakey.core.feedback.FeedbackEvent.PANEL_CLOSE else dev.omakey.core.feedback.FeedbackEvent.PANEL_OPEN)
-                    if (clipboardModeActive) viewModel.extensionHost.close() else viewModel.selectExtension("builtin.clipboard")
-                },
-            )
-        }
         Row(Modifier.fillMaxWidth().fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
-            // Same order as Normal mode: Undo, then the styles where Redo was.
-            val undo = actions.first()
-            ToolButton(undo.description, undo.icon, undo.enabled, theme, undo.onClick, Modifier.weight(1f), showKeyBackgrounds)
-            if (styling) {
-                styleTools.forEach { (style, onClick) ->
-                    ToolButton(
-                        description = style.label,
-                        icon = null,
-                        enabled = true,
-                        theme = theme,
-                        onClick = onClick,
-                        modifier = Modifier.weight(1f),
-                        showKeyBackgrounds = showKeyBackgrounds,
-                        glyph = style,
-                    )
-                }
-            }
-            actions.drop(1).forEach { action ->
-                ToolButton(
-                    description = action.description,
-                    icon = action.icon,
-                    enabled = action.enabled,
-                    theme = theme,
-                    onClick = action.onClick,
-                    modifier = Modifier.weight(1f),
-                    showKeyBackgrounds = showKeyBackgrounds,
-                )
-            }
+            groups.flatten().forEach { Tool(it, Modifier.weight(1f)) }
         }
         return
     }
     // Every tool shares the strip's width, so all seven are always on screen. It was a scrolling
     // row of fixed-size buttons, about 400dp wide, so on most phones the first or last tool sat
     // just off the edge and the strip had to be nudged to reach it (real user report).
-    @Composable
-    fun androidx.compose.foundation.layout.RowScope.Tool(description: String, icon: ImageVector, enabled: Boolean, onClick: () -> Unit) {
-        Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-            ToolButton(
-                description = description,
-                icon = icon,
-                enabled = enabled,
-                theme = theme,
-                onClick = onClick,
-                showKeyBackgrounds = showKeyBackgrounds,
-                compact = true,
-            )
-        }
-    }
     Row(
         Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Group 1: Undo / Redo.
-        Tool("Undo", PhosphorUndo, canUndo && !clipboardModeActive) { feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION); viewModel.undo() }
-        if (styling) {
-            ToolGroupDivider(theme)
-            styleTools.forEach { (style, onClick) ->
-                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                    ToolButton(
-                        description = style.label,
-                        icon = null,
-                        enabled = true,
-                        theme = theme,
-                        onClick = onClick,
-                        showKeyBackgrounds = showKeyBackgrounds,
-                        compact = true,
-                        glyph = style,
-                    )
-                }
+        groups.forEachIndexed { index, group ->
+            if (index > 0) ToolGroupDivider(theme)
+            group.forEach { tool ->
+                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) { Tool(tool) }
             }
-        } else {
-            Tool("Redo", PhosphorRedo, canRedo && !clipboardModeActive) { feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION); viewModel.redo() }
-        }
-        ToolGroupDivider(theme)
-        // Group 2: Select all / Copy / Cut / Paste.
-        // While styling, Select all (already selected) and Clipboard give way to B I S (developer
-        // report: ten tools crowded the bar); both are back the moment the selection ends.
-        editTools.forEach { (description, icon, action) ->
-            if (styling && description == "Select all") return@forEach
-            Tool(description, icon, !clipboardModeActive) { feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION); action() }
-        }
-        if (styling) return@Row
-        ToolGroupDivider(theme)
-        // Group 3: Clipboard — always enabled, since it's also how clipboard mode is exited.
-        Tool(if (clipboardModeActive) "Close clipboard" else "Clipboard", PhosphorClipboardHistory, true) {
-            feedback.play(if (clipboardModeActive) dev.omakey.core.feedback.FeedbackEvent.PANEL_CLOSE else dev.omakey.core.feedback.FeedbackEvent.PANEL_OPEN)
-            if (clipboardModeActive) viewModel.extensionHost.close() else viewModel.selectExtension("builtin.clipboard")
         }
     }
 }
