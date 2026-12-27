@@ -25,6 +25,13 @@ Nothing you type ever leaves your phone.
 
 ---
 
+<p align="center">
+<img src="docs/screenshots/swipes.png" width="24%" alt="Swipe left to delete a word, up to undo a correction, right to add a space">
+<img src="docs/screenshots/trackpad.png" width="24%" alt="Hold the spacebar to move the cursor, and add a second finger to select text">
+<img src="docs/screenshots/snippets.png" width="24%" alt="Snippets in the bar above the keys: typing omw offers On my way!">
+<img src="docs/screenshots/themes.png" width="24%" alt="Six of the 18 designed themes, and the key sounds">
+</p>
+
 ## Getting started
 
 1. Get omakey from **[Google Play](https://play.google.com/store/apps/details?id=dev.omakey.app)**,
