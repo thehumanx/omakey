@@ -1,6 +1,6 @@
 # omakey privacy policy
 
-_Last updated: 2026-11-16_
+_Last updated: 2026-12-27_
 
 omakey is a keyboard, so it sees what you type. This page says what it does with that.
 
@@ -12,10 +12,10 @@ any third party. There are no analytics, no advertising, no crash-reporting and 
 libraries in the app.
 
 - **Learned words** are kept in a local database. You can review and delete them in
-  Settings → Privacy & data.
+  Settings → Privacy → Learned words.
 - **Clipboard history** is optional. Clips an app marks as sensitive (passwords, mostly) are never
   saved. Nothing is saved while incognito mode is on or a password field is focused. You can clear
-  the history or switch it off in Settings → Privacy & data.
+  the history or switch it off in Settings → Clipboard.
 - **Incognito mode** stops omakey learning from what you type.
 
 ## What uses the network
