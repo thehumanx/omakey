@@ -35,11 +35,7 @@ class HiddenKeyTest {
     fun `right of the spacebar hidden`() = assertOnlyMissing(shown(LayoutSettings(spacebarSideKey = HIDDEN_KEY)), right)
 
     @Test
-    fun `left of the spacebar hidden, and emoji moves to the bar`() {
-        assertOnlyMissing(shown(LayoutSettings(emojiSlotKey = HIDDEN_KEY)), left)
-        assertTrue(emojiKeyInBar(HIDDEN_KEY, languageCount = 1))
-        assertTrue(SuggestionBarButtons.Trailing.EMOJI in SuggestionBarButtons.trailing(1, HIDDEN_KEY, false))
-    }
+    fun `left of the spacebar hidden`() = assertOnlyMissing(shown(LayoutSettings(emojiSlotKey = HIDDEN_KEY)), left)
 
     @Test
     fun `both hidden`() =

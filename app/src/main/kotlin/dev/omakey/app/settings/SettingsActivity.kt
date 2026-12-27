@@ -481,7 +481,10 @@ private fun SettingsScreen(
                             AutoSpaceAfterPunctuationToggle(autocorrectSettings, autocorrectPreferences)
                             SmartPunctuationToggle(autocorrectSettings, autocorrectPreferences)
                         }
-                        SettingsSectionKey.GESTURES -> GestureSettingsSection(gesturePreferences)
+                        SettingsSectionKey.GESTURE_SWIPING -> SwipingSection(gesturePreferences)
+                        SettingsSectionKey.GESTURE_HOLDING -> HoldingSection(gesturePreferences)
+                        SettingsSectionKey.GESTURE_DELETING -> DeletingSection(gesturePreferences)
+                        SettingsSectionKey.GESTURE_TWO_THUMBS -> TwoThumbSwipeSection(gesturePreferences)
                         SettingsSectionKey.STATS -> TypingStatsRow(onOpen = { showTypingStats = true })
                         SettingsSectionKey.PER_APP -> AppsSection(onOpenRules = { showAppRules = true })
                         SettingsSectionKey.LEARNING -> {

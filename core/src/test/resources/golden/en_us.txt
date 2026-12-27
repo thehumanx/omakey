@@ -277,7 +277,7 @@ alts	booksand	books and,boolean
 correct	crie	null
 alts	crie	fire,crow,crime,cried,free,grid
 correct	qunnia	null
-alts	qunnia	
+alts	qunnia	quinoa
 correct	comety	null
 alts	comety	comedy,comet,comets,come,comfy,comes
 correct	indenfient	null
@@ -515,7 +515,7 @@ alts	permenately
 correct	permennently	null
 alts	permennently	permanently
 correct	reganded	null
-alts	reganded	regarded,demanded,retarded,regained,regard,regards
+alts	reganded	regarded,demanded,retarded,rebranded,regained,regard
 correct	cullateral	null
 alts	cullateral	collateral
 correct	cotaturall	null
@@ -1137,7 +1137,7 @@ alts	plosiouspy
 correct	filousity	null
 alts	filousity	
 correct	preffered	null
-alts	preffered	preferred,preceded,offered,referred,prefers
+alts	preffered	preferred,preceded,preordered,offered,referred,prefers
 correct	kindergarner	null
 alts	kindergarner	kindergarten
 correct	octohedral	null

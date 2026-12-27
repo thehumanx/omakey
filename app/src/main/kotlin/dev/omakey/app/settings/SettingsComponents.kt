@@ -606,7 +606,7 @@ private fun quickTileNote(t: dev.omakey.core.layout.QuickTileId, lastOne: Boolea
     t == dev.omakey.core.layout.QuickTileId.LANGUAGE -> "Shown with two or more languages"
     t == dev.omakey.core.layout.QuickTileId.AUTOCORRECT -> "Turn autocorrect on or off"
     t == dev.omakey.core.layout.QuickTileId.VOICE -> "Shown when the phone has voice typing"
-    t == dev.omakey.core.layout.QuickTileId.WORD_CHOICES -> "Turn the word choices on the keys on or off"
+    t == dev.omakey.core.layout.QuickTileId.WORD_CHOICES -> "Turn the word choices above the letters on or off"
     t == dev.omakey.core.layout.QuickTileId.NUMBER_ROW -> "Turn the number row on or off"
     else -> null
 }
@@ -823,8 +823,9 @@ internal fun UnindexedClickableSettingRow(title: String, description: String?, o
     )
 }
 
+/** One finger swiping across the letters or the spacebar. */
 @Composable
-internal fun GestureSettingsSection(gesturePreferences: GesturePreferences) {
+internal fun SwipingSection(gesturePreferences: GesturePreferences) {
     val settings by gesturePreferences.settings.collectAsState()
     SliderSetting(
         title = SettingKey.SWIPE_DISTANCE.title,
@@ -836,27 +837,39 @@ internal fun GestureSettingsSection(gesturePreferences: GesturePreferences) {
         high = "Long",
         modifier = rememberSettingHighlight(SettingKey.SWIPE_DISTANCE),
     )
+    SettingToggle(
+        key = SettingKey.RELAXED_SWIPE_ANGLE,
+        description = "Swipes left and right still count at a slant, up to about 45°. Handy for a thumb that swipes at an angle.",
+        checked = settings.relaxedSwipeAngle,
+        onCheckedChange = gesturePreferences::setRelaxedSwipeAngle,
+    )
+    SettingToggle(
+        key = SettingKey.SWIPE_RIGHT_FOR_SPACE,
+        description = "Swipe right across the keys to type a space.",
+        checked = settings.swipeRightForSpace,
+        onCheckedChange = gesturePreferences::setSwipeRightForSpace,
+    )
+    SettingToggle(
+        key = SettingKey.SWIPE_SPACEBAR_LANGUAGE,
+        description = "Swipe the spacebar sideways to switch language.",
+        checked = settings.swipeSpacebarForLanguage,
+        onCheckedChange = gesturePreferences::setSwipeSpacebarForLanguage,
+    )
+}
+
+/** What holding a key does, and how long a hold is. */
+@Composable
+internal fun HoldingSection(gesturePreferences: GesturePreferences) {
+    val settings by gesturePreferences.settings.collectAsState()
     SliderSetting(
         title = SettingKey.HOLD_TIME.title,
-        description = "How long to hold a key for accents, caps lock, the spacebar trackpad, repeat delete and emoji on Enter.",
+        description = "How long to hold a key for accents, caps lock, the spacebar trackpad, Backspace and emoji on Enter.",
         value = settings.longPressDelayMs.toFloat(),
         onValueChange = { gesturePreferences.setLongPressDelayMs(it.roundToInt()) },
         range = GestureSettings.MIN_LONG_PRESS_MS.toFloat()..GestureSettings.MAX_LONG_PRESS_MS.toFloat(),
         low = "Short",
         high = "Long",
         modifier = rememberSettingHighlight(SettingKey.HOLD_TIME),
-    )
-    // Stored as the time between deletes; the slider runs slow to fast, so it's flipped here.
-    val repeatSpan = GestureSettings.MIN_BACKSPACE_REPEAT_MS + GestureSettings.MAX_BACKSPACE_REPEAT_MS
-    SliderSetting(
-        title = SettingKey.BACKSPACE_REPEAT.title,
-        description = "How fast a held Backspace keeps deleting.",
-        value = (repeatSpan - settings.backspaceRepeatMs).toFloat(),
-        onValueChange = { gesturePreferences.setBackspaceRepeatMs(repeatSpan - it.roundToInt()) },
-        range = GestureSettings.MIN_BACKSPACE_REPEAT_MS.toFloat()..GestureSettings.MAX_BACKSPACE_REPEAT_MS.toFloat(),
-        low = "Slow",
-        high = "Fast",
-        modifier = rememberSettingHighlight(SettingKey.BACKSPACE_REPEAT),
     )
     SettingToggle(
         key = SettingKey.LONG_PRESS_SPECIAL,
@@ -870,17 +883,24 @@ internal fun GestureSettingsSection(gesturePreferences: GesturePreferences) {
         checked = settings.holdEnterForEmoji,
         onCheckedChange = gesturePreferences::setHoldEnterForEmoji,
     )
-    SettingToggle(
-        key = SettingKey.SWIPE_RIGHT_FOR_SPACE,
-        description = "Swipe right across the keys to type a space.",
-        checked = settings.swipeRightForSpace,
-        onCheckedChange = gesturePreferences::setSwipeRightForSpace,
-    )
-    SettingToggle(
-        key = SettingKey.RELAXED_SWIPE_ANGLE,
-        description = "Swipes left and right still count at a slant, up to about 45°. Handy for a thumb that swipes at an angle.",
-        checked = settings.relaxedSwipeAngle,
-        onCheckedChange = gesturePreferences::setRelaxedSwipeAngle,
+}
+
+/** Backspace held, and swipe left. */
+@Composable
+internal fun DeletingSection(gesturePreferences: GesturePreferences) {
+    val settings by gesturePreferences.settings.collectAsState()
+    BackspaceSlideSetting(settings, gesturePreferences)
+    // Stored as the time between deletes; the slider runs slow to fast, so it's flipped here.
+    val repeatSpan = GestureSettings.MIN_BACKSPACE_REPEAT_MS + GestureSettings.MAX_BACKSPACE_REPEAT_MS
+    SliderSetting(
+        title = SettingKey.BACKSPACE_REPEAT.title,
+        description = "How fast a held Backspace keeps deleting.",
+        value = (repeatSpan - settings.backspaceRepeatMs).toFloat(),
+        onValueChange = { gesturePreferences.setBackspaceRepeatMs(repeatSpan - it.roundToInt()) },
+        range = GestureSettings.MIN_BACKSPACE_REPEAT_MS.toFloat()..GestureSettings.MAX_BACKSPACE_REPEAT_MS.toFloat(),
+        low = "Slow",
+        high = "Fast",
+        modifier = rememberSettingHighlight(SettingKey.BACKSPACE_REPEAT),
     )
     SettingToggle(
         key = SettingKey.SWIPE_LEFT_SPACE_STEP,
@@ -888,20 +908,46 @@ internal fun GestureSettingsSection(gesturePreferences: GesturePreferences) {
         checked = settings.swipeLeftSpaceIsOwnStep,
         onCheckedChange = gesturePreferences::setSwipeLeftSpaceIsOwnStep,
     )
-    SettingToggle(
-        key = SettingKey.SWIPE_SPACEBAR_LANGUAGE,
-        description = "Swipe the spacebar sideways to switch language.",
-        checked = settings.swipeSpacebarForLanguage,
-        onCheckedChange = gesturePreferences::setSwipeSpacebarForLanguage,
+}
+
+/** What sliding left from a held Backspace highlights and, on release, deletes: words or letters. */
+@Composable
+private fun BackspaceSlideSetting(settings: GestureSettings, gesturePreferences: GesturePreferences) {
+    var choosing by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    SettingsRowLayout(
+        title = SettingKey.BACKSPACE_SLIDE.title,
+        description = if (settings.backspaceSlideLetters) "Letters" else "Whole words",
+        trailing = RowTrailing.Chevron,
+        horizontalPadding = 0.dp,
+        modifier = rememberSettingHighlight(SettingKey.BACKSPACE_SLIDE).clickable(role = Role.Button) { choosing = true },
     )
-    TwoThumbSwipeSettings(settings, gesturePreferences)
+    if (!choosing) return
+    OptionSheet(
+        title = SettingKey.BACKSPACE_SLIDE.title,
+        hint = "Hold Backspace, then slide left. Lift to delete what's highlighted.",
+        onDismiss = { choosing = false },
+    ) {
+        OptionRow(
+            title = "Whole words",
+            description = "One more word with each step",
+            selected = !settings.backspaceSlideLetters,
+            onClick = { gesturePreferences.setBackspaceSlideLetters(false); choosing = false },
+        )
+        OptionRow(
+            title = "Letters",
+            description = "For deleting an exact amount",
+            selected = settings.backspaceSlideLetters,
+            onClick = { gesturePreferences.setBackspaceSlideLetters(true); choosing = false },
+        )
+    }
 }
 
 /** Two thumbs from the bottom corners swiping up ([dev.omakey.core.gesture.TwoThumbSwipe]): what it
  * opens, how far to swipe, and whether swiping down from the top corners hides the keyboard. The
  * last two only while the gesture is on. */
 @Composable
-private fun TwoThumbSwipeSettings(settings: GestureSettings, gesturePreferences: GesturePreferences) {
+internal fun TwoThumbSwipeSection(gesturePreferences: GesturePreferences) {
+    val settings by gesturePreferences.settings.collectAsState()
     val action = dev.omakey.core.gesture.TwoThumbSwipe.Action.of(settings.twoThumbAction)
     // One row with the current choice; the eight choices are in a drawer (they crowded the page
     // as tiles: developer's request, 2026-12-21).
@@ -1212,11 +1258,11 @@ private val EMOJI_SLOT_CHOICES: List<Pair<String, KeyChoiceLabel>> =
         listOf(",", ".", "?", "!").map { it to KeyChoiceLabel.Char(it) }
 
 /** The key left of the spacebar (user request): emoji by default, the language key, any one
- * character, or no key. The emoji button moves up to the bar whenever its key is taken. */
+ * character, or no key. */
 @Composable
 internal fun EmojiSlotKeyRow(settings: LayoutSettings, layoutPreferences: LayoutPreferences, voiceAvailable: Boolean) = KeyChoiceRow(
     key = SettingKey.EMOJI_SLOT_KEY,
-    description = "Emoji, switch language (with two or more), voice typing, a character, or None for a longer spacebar. Emoji moves to the bar when it isn't.",
+    description = "Emoji, switch language (with two or more), voice typing, a character, or None for a longer spacebar. Without the emoji key, hold Enter for emoji.",
     choices = EMOJI_SLOT_CHOICES.withVoice(voiceAvailable),
     defaultValue = EMOJI_SLOT_DEFAULT,
     current = settings.emojiSlotKey,

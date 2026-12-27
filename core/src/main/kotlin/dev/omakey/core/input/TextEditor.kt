@@ -182,6 +182,21 @@ class TextEditor(
         return steps.toIntArray()
     }
 
+    /**
+     * [wordStepsBackward] by the letter: each step is what one tap of backspace deletes (see
+     * [BackspaceCluster]), so a whole emoji is one step.
+     */
+    fun letterStepsBackward(maxSteps: Int): IntArray {
+        val textBefore = ic?.getTextBeforeCursor(MAX_LETTER_STEP_CHARS, 0)?.toString().orEmpty()
+        val steps = ArrayList<Int>()
+        var end = textBefore.length
+        while (steps.size < maxSteps && end > 0) {
+            end -= BackspaceCluster.length(textBefore.subSequence(maxOf(0, end - BACKSPACE_LOOKBEHIND), end))
+            steps += textBefore.length - end
+        }
+        return steps.toIntArray()
+    }
+
     /** One word step back from [end] in [textBefore]: whitespace, then one run of one kind. The
      * start of that step, and whether its run is a word (null when it was all whitespace). */
     private fun runStartBefore(textBefore: String, end: Int): Pair<Int, Boolean?> {
@@ -379,6 +394,17 @@ class TextEditor(
 
     data class WordBeforeCursor(val word: String, val separator: String)
 
+    /** The word in front of the one the cursor is in or after ([wordAtCursor], or else
+     * [wordBeforeCursor]): "have" for "have yo|", "have y|o" and "have yo |". Null when only
+     * punctuation or a line break leads up to the word, so it starts afresh. */
+    fun wordPrecedingWordInFocus(): String? {
+        val before = ic?.getTextBeforeCursor(MAX_CURSOR_CONTEXT_CHARS, 0)?.toString().orEmpty()
+        val focused = before.dropLastWhile { !isWordChar(it) }.dropLastWhile { isWordChar(it) }
+        val previous = focused.trimEnd(' ')
+        if (previous.length == focused.length) return null
+        return previous.takeLastWhile { isWordChar(it) }.ifEmpty { null }
+    }
+
     /**
      * Replaces [word] with [replacement] when it is the last word before the cursor — touching it,
      * or followed only by a separator (spaces, punctuation), which stays where it is. Returns that
@@ -497,5 +523,9 @@ class TextEditor(
         private const val MAX_SEPARATOR_CHARS = 4
         /** Enough text before the cursor to see the longest emoji sequence in use. */
         private const val BACKSPACE_LOOKBEHIND = 64
+
+        /** Read back for [letterStepsBackward]: room for a slide across the screen over emoji
+         * made of many units each. */
+        private const val MAX_LETTER_STEP_CHARS = 1024
     }
 }

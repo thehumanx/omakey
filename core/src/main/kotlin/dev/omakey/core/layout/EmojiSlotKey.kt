@@ -13,9 +13,10 @@ const val EMOJI_SLOT_LANGUAGE = "language"
  * character, or no key ([HIDDEN_KEY], the spacebar takes its width). Same idea as [withSpacebarSideKey], applied at display time so every language follows
  * it without a pack update.
  *
- * Nothing becomes unreachable: whenever the emoji key is taken, the emoji button moves to the
- * suggestion bar ([emojiKeyInBar], read by [SuggestionBarButtons]). The language key needs a second
- * language; with one, the emoji key stays.
+ * A taken emoji key is gone: it doesn't come back as a button in the suggestion bar, where nobody
+ * could remove it (developer, 2026-12-27). Holding Enter ([EnterLongPress], on by default), the
+ * two-thumb swipe and the quick access tile open emoji. The language key needs a second language;
+ * with one, the emoji key stays.
  */
 fun KeyboardLayout.withEmojiSlotKey(choice: String, languageCount: Int, voiceAvailable: Boolean = false): KeyboardLayout = when {
     choice == EMOJI_SLOT_DEFAULT -> this
@@ -51,14 +52,6 @@ fun KeyboardLayout.withEmojiSlotKey(choice: String, languageCount: Int, voiceAva
             )
         },
     )
-}
-
-/** Whether the emoji button sits in the suggestion bar because its key was given to [choice]. */
-fun emojiKeyInBar(choice: String, languageCount: Int, voiceAvailable: Boolean = false): Boolean = when (choice) {
-    EMOJI_SLOT_DEFAULT -> false
-    EMOJI_SLOT_LANGUAGE -> languageCount >= 2
-    VOICE_KEY -> voiceAvailable
-    else -> true
 }
 
 /** [value] if it is the language key, the microphone, no key ([HIDDEN_KEY]) or exactly one visible character, else the default. */

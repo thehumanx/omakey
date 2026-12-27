@@ -58,6 +58,7 @@ import dev.omakey.core.theme.toDp
 import dev.omakey.core.theme.gridCellBorder
 import dev.omakey.core.icons.PhosphorArrowLeft
 import dev.omakey.core.icons.PhosphorArrowRight
+import dev.omakey.core.gesture.BackspaceHold
 import dev.omakey.core.icons.PhosphorBackspace
 import dev.omakey.core.icons.PhosphorCheck
 import dev.omakey.core.icons.PhosphorEnter
@@ -115,6 +116,10 @@ private val POPUP_PADDING = 8.dp
 
 /** How far a Backspace slide moves for each further word it highlights: about a key's width. */
 private val BACKSPACE_SLIDE_STEP = 30.dp
+
+/** The same when it highlights letters: short enough to clear a word in one slide, long enough to
+ * stop on the letter you mean. */
+private val BACKSPACE_SLIDE_LETTER_STEP = 10.dp
 private val POPUP_MIN_CELL = 36.dp
 private val POPUP_MAX_CELL = 56.dp
 private val POPUP_STRIP_HEIGHT = 56.dp
@@ -256,7 +261,7 @@ internal fun KeyGrid(
                     // sensitivity/showKeyPopup are keys here (not just captured) so a change made
                     // in Settings while the keyboard is open takes effect on the very next gesture,
                     // not only after the layout itself changes.
-                    base.pointerInput(uiState.layout.id, uiState.currency, gestureSettings.twoThumbAction, gestureSettings.twoThumbDistance, gestureSettings.twoThumbDownHides, touchSlopPx, gestureSettings.swipeSensitivity, gestureSettings.relaxedSwipeAngle, gestureSettings.showKeyPopup, gestureSettings.longPressDelayMs, gestureSettings.backspaceRepeatMs, layoutSettings.secondarySymbolsShown, layoutSettings.popupSymbols, swipeRightSpace, effectiveRows.size, uiState.baseRowCount) {
+                    base.pointerInput(uiState.layout.id, uiState.currency, gestureSettings.twoThumbAction, gestureSettings.twoThumbDistance, gestureSettings.twoThumbDownHides, touchSlopPx, gestureSettings.swipeSensitivity, gestureSettings.relaxedSwipeAngle, gestureSettings.showKeyPopup, gestureSettings.longPressDelayMs, gestureSettings.backspaceRepeatMs, gestureSettings.backspaceSlideLetters, layoutSettings.secondarySymbolsShown, layoutSettings.popupSymbols, swipeRightSpace, effectiveRows.size, uiState.baseRowCount) {
                         val thresholds = GestureThresholds(
                             // Was previously hardcoded to 12f — smaller than the system's real
                             // touch slop, which meant ordinary finger movement during normal
@@ -354,14 +359,15 @@ internal fun KeyGrid(
                             // when hints are shown — instead of whatever cell happens to be drawn
                             // under the spot the finger is already resting on.
                             var accentMoved = false
-                            // Backspace slide (Reddit, 2026-12-20, as on Gboard): a touch that
-                            // starts on Backspace and slides left highlights a word per step, back
-                            // right gives them back, and lifting deletes what is highlighted.
-                            val downOnBackspace = keyEntryAt(down.position.x, down.position.y)
-                                ?.let { keyBoundsState.value[it]?.first?.code } == SpecialKeyCode.BACKSPACE
+                            // Backspace slide (Reddit, 2026-12-20, as on Gboard): Backspace held,
+                            // then slid left, highlights a word (or a letter, by setting) per
+                            // step, back right gives them back, and lifting deletes what is
+                            // highlighted. See BackspaceHold.
+                            var backspaceHeldAt: androidx.compose.ui.geometry.Offset? = null
+                            var backspaceRepeating = false
                             var backspaceSlide = false
                             var backspaceSlideAnchorX = 0f
-                            val backspaceSlideStepPx = BACKSPACE_SLIDE_STEP.toPx()
+                            val backspaceSlideStepPx = (if (gestureSettings.backspaceSlideLetters) BACKSPACE_SLIDE_LETTER_STEP else BACKSPACE_SLIDE_STEP).toPx()
 
                             val longPressJob: Job = scope.launch(touchJobsParent) {
                                 delay(gestureSettings.longPressDelayMs.toLong())
@@ -369,12 +375,17 @@ internal fun KeyGrid(
                                     val event = machine.onLongPressTimerFired(down.position.x, down.position.y)
                                     val heldKey = (event as? GestureEvent.KeyLongPress)?.let { keyLookupByCode(it.keyCode) }
                                     if (heldKey?.code == SpecialKeyCode.BACKSPACE) {
+                                        // Held: from here a slide left highlights. A tick says so.
+                                        backspaceHeldAt = lastPointer
+                                        feedback.play(FeedbackEvent.VARIANT_PICK)
+                                        touchPlan.suppressRelease(down.id.value)
+                                        delay(BackspaceHold.REPEAT_PAUSE_MS)
+                                        backspaceRepeating = true
                                         // Repeat-delete while held, matching standard keyboard
                                         // convention — stops as soon as the finger lifts, since
                                         // that cancels this whole job (see the UP branch below).
                                         // Stops once there is nothing left to delete, so it
                                         // doesn't keep vibrating at an empty field.
-                                        touchPlan.suppressRelease(down.id.value)
                                         var repeats = 0
                                         while (isActive && viewModel.canDeleteBackward()) {
                                             // Each repeat a little lighter and quieter, so a
@@ -568,6 +579,13 @@ internal fun KeyGrid(
                                                         onPreviewKey, onOpenSettings, feedback,
                                                         onSwipeDeleteTriggered = onSwipeDeleteTriggeredStable,
                                                     )
+                                                } else if (backspaceHeldAt != null && !backspaceRepeating && !backspaceSlide) {
+                                                    // A held Backspace whose delete waits for the
+                                                    // lift: now, or it would take this key's letter.
+                                                    longPressJob.cancel()
+                                                    backspaceHeldAt = null
+                                                    feedback.play(FeedbackEvent.BACKSPACE)
+                                                    viewModel.onKeyTap(SpecialKeyCode.BACKSPACE)
                                                 }
                                                 keyDownFeedback(other.id.value, other.position.x, other.position.y)
                                                 // The copy this finger is on, so a split keyboard's
@@ -628,10 +646,18 @@ internal fun KeyGrid(
                                         settled = true
                                     } else if (backspaceSlide) {
                                         // A consumed lift is Compose cancelling the touch: give the
-                                        // highlighted words back rather than delete them.
+                                        // highlighted text back rather than delete them.
                                         if (viewModel.endBackspaceSelect(delete = !change.isConsumed)) {
                                             feedback.play(FeedbackEvent.SWIPE_DELETE)
                                             onSwipeDeleteTriggeredStable()
+                                        }
+                                        machine.onTouch(TouchSample(change.position.x, change.position.y, now, TouchAction.UP))
+                                        touchPlan.up(down.id.value, cancelled = true, tapResolved = false)
+                                        settled = true
+                                    } else if (backspaceHeldAt != null) {
+                                        if (BackspaceHold.liftDeletesOne(held = true, backspaceRepeating, cancelled = change.isConsumed)) {
+                                            feedback.play(FeedbackEvent.BACKSPACE)
+                                            viewModel.onKeyTap(SpecialKeyCode.BACKSPACE)
                                         }
                                         machine.onTouch(TouchSample(change.position.x, change.position.y, now, TouchAction.UP))
                                         touchPlan.up(down.id.value, cancelled = true, tapResolved = false)
@@ -760,10 +786,10 @@ internal fun KeyGrid(
                                         }
                                     }
                                 } else if (backspaceSlide) {
-                                    // One word per step left of where the slide began; the first
-                                    // as soon as it begins, so a short flick still takes a word.
-                                    val words = 1 + kotlin.math.floor((backspaceSlideAnchorX - change.position.x) / backspaceSlideStepPx).toInt()
-                                    if (viewModel.backspaceSelectWords(words.coerceAtLeast(0))) feedback.play(FeedbackEvent.CURSOR_STEP)
+                                    // One word or letter per step left of where the slide began; the first
+                                    // as soon as it begins, so a short slide still takes one.
+                                    val steps = 1 + kotlin.math.floor((backspaceSlideAnchorX - change.position.x) / backspaceSlideStepPx).toInt()
+                                    if (viewModel.backspaceSelectSteps(steps.coerceAtLeast(0))) feedback.play(FeedbackEvent.CURSOR_STEP)
                                 } else if (dragState != null) {
                                     // The option drawn under the finger is the one selected — the
                                     // cells' positions come from the same PopupStripGeometry the
@@ -819,18 +845,19 @@ internal fun KeyGrid(
                                             accentDragState = dragState.copy(options = options, highlightedIndex = index)
                                         }
                                     }
-                                } else if (downOnBackspace && change.position.x - down.position.x < -touchSlopPx &&
-                                    kotlin.math.abs(change.position.x - down.position.x) > kotlin.math.abs(change.position.y - down.position.y) &&
-                                    viewModel.beginBackspaceSelect()
+                                } else if (backspaceHeldAt?.let { at ->
+                                        BackspaceHold.slides(
+                                            change.position.x - at.x, change.position.y - at.y, backspaceRepeating,
+                                            slopPx = touchSlopPx, repeatingSlidePx = BACKSPACE_SLIDE_STEP.toPx(),
+                                        )
+                                    } == true && viewModel.beginBackspaceSelect()
                                 ) {
-                                    // Leftwards from Backspace: the slide takes over this touch,
-                                    // instead of the swipe-left word delete and its hold-repeat.
+                                    // The slide takes over from the repeated delete.
                                     longPressJob.cancel()
-                                    touchPlan.suppressRelease(down.id.value)
                                     tapPreview.hide()
                                     backspaceSlide = true
                                     backspaceSlideAnchorX = change.position.x
-                                    if (viewModel.backspaceSelectWords(1)) feedback.play(FeedbackEvent.CURSOR_STEP)
+                                    if (viewModel.backspaceSelectSteps(1)) feedback.play(FeedbackEvent.CURSOR_STEP)
                                 } else {
                                     val gestureEvent = machine.onTouch(
                                         TouchSample(change.position.x, change.position.y, now, TouchAction.MOVE),

@@ -85,6 +85,8 @@ class KeyboardHarness(
 
     init {
         autocorrectPreferences.setAutocorrectEnabled(autocorrect)
+        // On, though installs default to off: the lists these tests pin were written with it.
+        predictionPreferences.setCandidatesOnKeys(true)
         Settings(autocorrectPreferences, predictionPreferences, layoutPreferences, gesturePreferences).configure()
         vm = KeyboardViewModel(
             textEditor = TextEditor({ input }),
@@ -136,6 +138,16 @@ class KeyboardHarness(
     fun tap(code: Int) = act { vm.onKeyTap(code) }
     fun space() = tap(SpecialKeyCode.SPACE)
     fun backspace(times: Int = 1) = repeat(times) { tap(SpecialKeyCode.BACKSPACE) }
+
+    /** Press Backspace and slide left through each of [steps] highlighted steps, then lift
+     * ([cancel]: the touch is taken away instead). */
+    fun slideFromBackspace(vararg steps: Int, cancel: Boolean = false) {
+        act { vm.beginBackspaceSelect() }
+        steps.forEach { act { vm.backspaceSelectSteps(it) } }
+        act { vm.endBackspaceSelect(delete = !cancel) }
+    }
+
+    fun undo() = act { vm.undo() }
     fun swipeUp() = act { vm.onSwipeUp() }
     fun swipeDown() = act { vm.onSwipeDown() }
     fun swipeLeft() = act { vm.onSwipeLeft() }

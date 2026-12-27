@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
@@ -54,7 +55,6 @@ import dev.omakey.core.icons.PhosphorClipboardHistory
 import dev.omakey.core.icons.PhosphorCopy
 import dev.omakey.core.icons.PhosphorCut
 import dev.omakey.core.icons.PhosphorGlobe
-import dev.omakey.core.icons.PhosphorSmiley
 import dev.omakey.core.icons.PhosphorPaste
 import dev.omakey.core.icons.PhosphorQuickAccess
 import dev.omakey.core.icons.PhosphorRedo
@@ -79,7 +79,7 @@ private fun tabToPage(pages: List<dev.omakey.app.keyboard.TopStripTab>, tab: dev
  * The strip above the key grid — one shared slot with three horizontally swipeable pages
  * (Fleksy-style, not tap-driven tabs):
  *  1. **Suggestion bar** — quick access on the left, suggested words and emoji in the middle, and
- *     the language button (or the emoji button, if the user swapped the two) on the right.
+ *     the language button on the right.
  *  2. **Numbers.**
  *  3. **Text tools** — undo/redo, select/copy/cut/paste, clipboard.
  *
@@ -196,9 +196,10 @@ internal fun TopStrip(
                 dev.omakey.app.keyboard.TopStripTab.SUGGESTIONS -> SuggestionBar(viewModel, uiState, theme, fontFamily, feedback, quickAccessOpen, showKeyBackgrounds, gesturesActive)
                 dev.omakey.app.keyboard.TopStripTab.SNIPPETS -> SnippetsTabContent(theme, fontFamily, viewModel, feedback, showKeyBackgrounds)
                 dev.omakey.app.keyboard.TopStripTab.NUMBERS -> NumbersTabContent(theme, fontFamily, viewModel, feedback, uiState.layout.id, uiState.digits, showKeyBackgrounds, symbolPeekOpen = uiState.symbolPeekOpen)
-                dev.omakey.app.keyboard.TopStripTab.TOOLS -> ToolsTabContent(
-                    theme, fontFamily, viewModel, feedback, uiState.canUndo, uiState.canRedo,
-                    clipboardModeActive = clipboardModeActive,
+                dev.omakey.app.keyboard.TopStripTab.TOOLS -> if (clipboardModeActive) {
+                    ClipboardBarContent(theme, fontFamily, viewModel, feedback, uiState.clipboardSearchable, showKeyBackgrounds)
+                } else ToolsTabContent(
+                    theme, viewModel, feedback, uiState.canUndo, uiState.canRedo,
                     textSelected = uiState.textSelected,
                     showKeyBackgrounds = showKeyBackgrounds,
                 )
@@ -417,12 +418,6 @@ private fun SuggestionBar(
                 onClick = { feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION); viewModel.nextLanguage() },
                 onLongClick = { feedback.play(dev.omakey.core.feedback.FeedbackEvent.PANEL_OPEN); viewModel.openLanguagePicker() },
             ) { tint -> Icon(PhosphorGlobe, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp)) }
-            dev.omakey.core.layout.SuggestionBarButtons.Trailing.EMOJI -> StripButton(
-                theme = theme,
-                active = uiState.activeExtensionId != null,
-                description = "Emoji and extensions",
-                onClick = { feedback.play(if (uiState.activeExtensionId != null) dev.omakey.core.feedback.FeedbackEvent.PANEL_CLOSE else dev.omakey.core.feedback.FeedbackEvent.PANEL_OPEN); viewModel.onKeyTap(dev.omakey.core.layout.SpecialKeyCode.EXTENSIONS) },
-            ) { tint -> Icon(PhosphorSmiley, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp)) }
             dev.omakey.core.layout.SuggestionBarButtons.Trailing.VOICE -> StripButton(
                 theme = theme,
                 active = false,
@@ -840,24 +835,102 @@ private const val FITTED_EMOJI_MAX = 2
 /** An emoji chip's room beyond the glyph: 4 dp outside and 8 dp inside on each side. */
 private const val EMOJI_CELL_PADDING_DP = 24f
 
+/**
+ * The bar over the clipboard panel: search in the left of it, where the tools stood greyed out, and
+ * the Clipboard button in its usual place, which goes back to the keys. In the bar rather than on
+ * top of the list so the clips get that room (developer request, 2026-12-27).
+ */
 @Composable
-private fun ToolsTabContent(
+private fun ClipboardBarContent(
     theme: OmakeyTheme,
     fontFamily: androidx.compose.ui.text.font.FontFamily?,
     viewModel: KeyboardViewModel,
     feedback: KeyboardFeedback,
+    searchable: Boolean,
+    showKeyBackgrounds: Boolean,
+) {
+    val isGridMode = dev.omakey.core.theme.LocalKeyboardLayoutMode.current == dev.omakey.core.theme.LayoutMode.GRID
+    val tools = barTools(styling = false)
+    val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    Row(
+        Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = if (isGridMode) 0.dp else 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // As wide as the tools it replaces, so Clipboard doesn't move when the panel opens.
+        Box(
+            Modifier
+                .weight((tools.flatten().size - 1).toFloat())
+                .fillMaxHeight()
+                .let { m ->
+                    when {
+                        isGridMode -> m.background((if (isPressed) theme.keyBackgroundPressed else theme.keyboardBackground).toComposeColor())
+                            .gridCellBorder(theme.gridBorderColor.toComposeColor(), theme.gridBorderWidth.toDp(), includeBottom = false)
+                        isPressed -> m.padding(vertical = 4.dp).background(theme.keyBackgroundPressed.toComposeColor(), androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+                        else -> m
+                    }
+                }
+                .let { m ->
+                    if (!searchable) return@let m
+                    m.clickable(interactionSource = interactionSource, indication = null, role = androidx.compose.ui.semantics.Role.Button) {
+                        feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION)
+                        viewModel.openClipboardSearch()
+                    }
+                },
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            if (searchable) {
+                val surface = theme.stripCellSurface(isGridMode, false, isPressed)
+                Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(dev.omakey.core.icons.OmakeyIcons.Search, contentDescription = null, tint = theme.labelOn(surface).toComposeColor(), modifier = Modifier.size(20.dp))
+                    Text(
+                        "Search clipboard",
+                        color = theme.fadedLabelOn(surface, 0.6f).toComposeColor(),
+                        fontSize = 14.sp,
+                        fontFamily = fontFamily,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(start = 10.dp),
+                    )
+                }
+            }
+        }
+        // The same room the dividers between the tools take.
+        if (!isGridMode) Spacer(Modifier.width(TOOL_DIVIDER_WIDTH_DP.dp * (tools.size - 1)))
+        Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+            ToolButton(
+                description = "Close clipboard",
+                icon = PhosphorClipboardHistory,
+                enabled = true,
+                theme = theme,
+                onClick = {
+                    feedback.play(dev.omakey.core.feedback.FeedbackEvent.PANEL_CLOSE)
+                    viewModel.extensionHost.close()
+                },
+                modifier = if (isGridMode) Modifier.fillMaxWidth() else Modifier,
+                showKeyBackgrounds = showKeyBackgrounds,
+                compact = !isGridMode,
+            )
+        }
+    }
+}
+
+/** [ToolGroupDivider]'s line and the room either side of it. */
+private const val TOOL_DIVIDER_WIDTH_DP = 9
+
+@Composable
+private fun ToolsTabContent(
+    theme: OmakeyTheme,
+    viewModel: KeyboardViewModel,
+    feedback: KeyboardFeedback,
     canUndo: Boolean,
     canRedo: Boolean,
-    // Non-null while the clipboard panel is open — every icon except Clipboard itself renders
-    // dimmed and non-interactive, and Clipboard becomes a toggle-back-to-keys button instead of
-    // an open action (see item 7: clipboard-mode top bar redesign).
-    clipboardModeActive: Boolean = false,
     showKeyBackgrounds: Boolean = false,
     /** Text is selected: bold, italic and strikethrough stand in for Undo, Redo and Select all
      * (see [barTools]). */
     textSelected: Boolean = false,
 ) {
-    val groups = barTools(styling = textSelected && !clipboardModeActive)
+    val groups = barTools(styling = textSelected)
     val isGridMode = dev.omakey.core.theme.LocalKeyboardLayoutMode.current == dev.omakey.core.theme.LayoutMode.GRID
 
     @Composable
@@ -869,7 +942,7 @@ private fun ToolsTabContent(
             BarTool.COPY -> "Copy"
             BarTool.CUT -> "Cut"
             BarTool.PASTE -> "Paste"
-            BarTool.CLIPBOARD -> if (clipboardModeActive) "Close clipboard" else "Clipboard"
+            BarTool.CLIPBOARD -> "Clipboard"
             BarTool.BOLD, BarTool.ITALIC, BarTool.STRIKETHROUGH -> tool.style!!.label
         },
         icon = when (tool) {
@@ -883,20 +956,15 @@ private fun ToolsTabContent(
             BarTool.BOLD, BarTool.ITALIC, BarTool.STRIKETHROUGH -> null
         },
         enabled = when (tool) {
-            BarTool.UNDO -> canUndo && !clipboardModeActive
-            BarTool.REDO -> canRedo && !clipboardModeActive
-            // Always enabled, since it's also how clipboard mode is exited.
-            BarTool.CLIPBOARD -> true
-            else -> !clipboardModeActive
+            BarTool.UNDO -> canUndo
+            BarTool.REDO -> canRedo
+            else -> true
         },
         theme = theme,
         onClick = {
             feedback.play(
-                when {
-                    tool != BarTool.CLIPBOARD -> dev.omakey.core.feedback.FeedbackEvent.ACTION
-                    clipboardModeActive -> dev.omakey.core.feedback.FeedbackEvent.PANEL_CLOSE
-                    else -> dev.omakey.core.feedback.FeedbackEvent.PANEL_OPEN
-                },
+                if (tool == BarTool.CLIPBOARD) dev.omakey.core.feedback.FeedbackEvent.PANEL_OPEN
+                else dev.omakey.core.feedback.FeedbackEvent.ACTION,
             )
             when (tool) {
                 BarTool.UNDO -> viewModel.undo()
@@ -905,8 +973,7 @@ private fun ToolsTabContent(
                 BarTool.COPY -> viewModel.onCopy()
                 BarTool.CUT -> viewModel.onCut()
                 BarTool.PASTE -> viewModel.onPaste()
-                BarTool.CLIPBOARD ->
-                    if (clipboardModeActive) viewModel.extensionHost.close() else viewModel.selectExtension("builtin.clipboard")
+                BarTool.CLIPBOARD -> viewModel.selectExtension("builtin.clipboard")
                 BarTool.BOLD, BarTool.ITALIC, BarTool.STRIKETHROUGH -> viewModel.styleSelection(tool.style!!)
             }
         },

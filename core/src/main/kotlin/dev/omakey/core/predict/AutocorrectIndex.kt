@@ -610,11 +610,12 @@ class AutocorrectIndex(
     }
 
     /** [lower]'s own language score (-∞ when it isn't a word) and its one-edit fixes, best first;
-     * null without a model, or for a word the user taught. */
+     * null without a model, or for a word the user taught. A dictionary word merely typed often is
+     * not one: "yo" for "to" a few times over, and it lost the fixes it was in need of. */
     internal fun shortWordScores(lower: String, context: Context, taps: TouchTrace.Taps?): Pair<Float, List<Scored>>? {
         val languageModel = model ?: return null
-        if (personal.isTrusted(lower)) return null
         val typedId = languageModel.indexOf(lower)
+        if (personal.isExplicit(lower) || (typedId == LanguageModel.NO_WORD && personal.isTrusted(lower))) return null
         val typedScore = if (typedId == LanguageModel.NO_WORD || languageModel.isFragment(typedId) || lower in removedWords()) {
             Float.NEGATIVE_INFINITY
         } else {

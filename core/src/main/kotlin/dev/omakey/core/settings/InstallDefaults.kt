@@ -28,8 +28,9 @@ object InstallDefaults {
     const val KEY_ERA = "defaults_era"
     private const val DATABASE_NAME = "omakey.db"
 
-    /** 1: the defaults up to 5.8. 2: the design pass. */
-    const val CURRENT_ERA = 2
+    /** 1: the defaults up to 5.8. 2: the design pass. 3: word choices above the letters off (after
+     * 7.1.2). */
+    const val CURRENT_ERA = 3
 
     const val KEY_THEME_JSON = ThemeRepository.KEY_THEME_JSON
 
@@ -39,7 +40,8 @@ object InstallDefaults {
 
     fun actionFor(storedEra: Int, ranBefore: Boolean): Action = when {
         storedEra >= CURRENT_ERA -> Action.NOTHING
-        ranBefore -> Action.PIN_PREVIOUS
+        // Marked by an earlier version, so it ran.
+        storedEra > 0 || ranBefore -> Action.PIN_PREVIOUS
         else -> Action.MARK_ONLY
     }
 
@@ -68,9 +70,15 @@ object InstallDefaults {
         )
     }
 
-    /** The previous defaults for keys that aren't set yet. */
-    fun pinsToWrite(isSet: (prefs: String, key: String) -> Boolean): List<Pin> =
-        previous.filterNot { isSet(it.prefs, it.key) }
+    /** What era 2 had and era 3 changed. Not for an install older than era 2: it never had word
+     * choices above the letters, so it has nothing to keep. */
+    private val sinceDesignPass = listOf(
+        Pin(PredictionPreferences.PREFS_NAME, PredictionPreferences.KEY_CANDIDATES_ON_KEYS, true),
+    )
+
+    /** The defaults an install marked [storedEra] (0: never marked) had, for keys not set yet. */
+    fun pinsToWrite(storedEra: Int, isSet: (prefs: String, key: String) -> Boolean): List<Pin> =
+        (if (storedEra >= 2) sinceDesignPass else previous).filterNot { isSet(it.prefs, it.key) }
 
     fun apply(context: Context) {
         val marker = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -79,10 +87,11 @@ object InstallDefaults {
             prefFiles = prefsDir.list()?.toList().orEmpty(),
             databaseExists = context.getDatabasePath(DATABASE_NAME).exists(),
         )
-        when (actionFor(marker.getInt(KEY_ERA, 0), ran)) {
+        val storedEra = marker.getInt(KEY_ERA, 0)
+        when (actionFor(storedEra, ran)) {
             Action.NOTHING -> return
             Action.MARK_ONLY -> Unit
-            Action.PIN_PREVIOUS -> pinsToWrite { prefs, key ->
+            Action.PIN_PREVIOUS -> pinsToWrite(storedEra) { prefs, key ->
                 context.getSharedPreferences(prefs, Context.MODE_PRIVATE).contains(key)
             }.groupBy { it.prefs }.forEach { (prefs, pins) ->
                 val editor = context.getSharedPreferences(prefs, Context.MODE_PRIVATE).edit()

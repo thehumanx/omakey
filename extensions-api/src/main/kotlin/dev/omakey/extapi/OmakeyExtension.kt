@@ -132,9 +132,9 @@ interface ExtensionHost {
      * calls it. A no-op by default. */
     fun openEmojiSearch() {}
 
-    /** Clipboard search over [items] (the panel's list): the panel gives way to the keys, which
-     * type the search, and the matching clips show in a row under it. Default: nothing. */
-    fun openClipboardSearch(items: List<ClipboardItem>) {}
+    /** The clipboard panel's list, each time it changes: what the search button in the bar above the
+     * panel looks through. The button shows only while there is text in it. Default: nothing. */
+    fun clipboardItemsShown(items: List<ClipboardItem>) {}
 }
 
 /**
