@@ -50,8 +50,7 @@ data class LayoutSettings(
      * buttons. Independent of the floating size for the same reason as above. */
     val oneHandedWidthDp: Int = DEFAULT_ONE_HANDED_WIDTH_DP,
     /** What the key left of the spacebar is: the emoji key ([EMOJI_SLOT_DEFAULT]), the language key
-     * ([EMOJI_SLOT_LANGUAGE], with two or more languages), a key typing one character, or none ([HIDDEN_KEY]). When it
-     * isn't the emoji key, the emoji button moves to the suggestion bar. See [withEmojiSlotKey]. */
+     * ([EMOJI_SLOT_LANGUAGE], with two or more languages), a key typing one character, or none ([HIDDEN_KEY]). See [withEmojiSlotKey]. */
     val emojiSlotKey: String = EMOJI_SLOT_DEFAULT,
     /** A small secondary character in the corner of each letter key — the digit or symbol its
      * long-press types ([KeyDefinition.secondarySymbol]). Off by default: it is visual noise for

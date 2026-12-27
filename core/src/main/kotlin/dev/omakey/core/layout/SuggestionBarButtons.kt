@@ -8,11 +8,11 @@ package dev.omakey.core.layout
 object SuggestionBarButtons {
 
     /** A button at the right end of the bar. */
-    enum class Trailing { LANGUAGE, EMOJI, VOICE }
+    enum class Trailing { LANGUAGE, VOICE }
 
     /**
-     * The right-end buttons, left to right. The emoji button is there whenever the key left of the
-     * spacebar was given to something else ([emojiKeyInBar]), so emoji is always one tap away.
+     * The right-end buttons, left to right. Never emoji: someone who took its key off the keyboard
+     * doesn't want it back up here (see [withEmojiSlotKey]).
      * The language button needs two or more languages, and is left out when the language key is
      * on the keyboard already, or when the spacebar swipe switches language
      * ([swipeSpacebarForLanguage]): two controls for one job. That only holds while swipes work at
@@ -32,7 +32,6 @@ object SuggestionBarButtons {
         val languageOnKeyboard = emojiSlotKey == EMOJI_SLOT_LANGUAGE && languageCount >= 2
         val language = languageCount >= 2 && !languageOnKeyboard && !(swipeSpacebarForLanguage && gesturesActive)
         return listOfNotNull(
-            Trailing.EMOJI.takeIf { emojiKeyInBar(emojiSlotKey, languageCount, voiceAvailable) },
             Trailing.LANGUAGE.takeIf { language },
             // Last, so it is the top-right corner.
             Trailing.VOICE.takeIf { voiceInBar && voiceAvailable },

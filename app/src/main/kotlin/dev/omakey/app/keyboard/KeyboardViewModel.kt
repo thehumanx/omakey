@@ -507,7 +507,10 @@ class KeyboardViewModel(
             return canDeleteBackward()
         }
         override fun openEmojiSearch() = this@KeyboardViewModel.openEmojiSearch()
-        override fun openClipboardSearch(items: List<dev.omakey.extapi.ClipboardItem>) = this@KeyboardViewModel.openClipboardSearch(items)
+        override fun clipboardItemsShown(items: List<dev.omakey.extapi.ClipboardItem>) {
+            clipboardPanelItems = items.filter { it.contentType == dev.omakey.extapi.ClipboardContentType.TEXT }
+            _uiState.update { it.copy(clipboardSearchable = clipboardPanelItems.isNotEmpty()) }
+        }
     }
 
     // --- emoji search ------------------------------------------------------------------------------
@@ -608,15 +611,17 @@ class KeyboardViewModel(
     /** The text clips clipboard search looks through, pinned first, as the panel listed them. */
     private var clipSearchItems: List<ClipSearchResult> = emptyList()
 
+    /** The text clips the clipboard panel lists right now. Images are left out; there is no text
+     * in them to match. */
+    private var clipboardPanelItems: List<dev.omakey.extapi.ClipboardItem> = emptyList()
+
     /**
-     * Opens clipboard search over [items], the clipboard panel's own list: the same in-keyboard
-     * search box emoji search types into (see [searchField]), with the matching clips shown under
-     * it. Images are left out; there is no text in them to match.
+     * Opens clipboard search over the clipboard panel's own list: the same in-keyboard search box
+     * emoji search types into (see [searchField]), with the matching clips shown under it.
      */
-    fun openClipboardSearch(items: List<dev.omakey.extapi.ClipboardItem>) {
-        if (searchField != null) return
-        clipSearchItems = items
-            .filter { it.contentType == dev.omakey.extapi.ClipboardContentType.TEXT }
+    fun openClipboardSearch() {
+        if (searchField != null || clipboardPanelItems.isEmpty()) return
+        clipSearchItems = clipboardPanelItems
             .sortedByDescending { it.pinned }
             .map { ClipSearchResult(it.id, it.content, it.pinned) }
         searchField = dev.omakey.core.input.BufferInputConnection(onChange = ::onSearchQueryChanged)
@@ -1100,7 +1105,7 @@ class KeyboardViewModel(
 
     fun toggleNumberRow() = layoutPreferences.setNumberRow(!layoutPreferences.settings.value.numberRow)
 
-    /** For the Quick access Word choices tile: the "Word choices on the keys" setting. */
+    /** For the Quick access Word choices tile: the "Word choices above letters" setting. */
     fun toggleCandidatesOnKeys() =
         predictionPreferences.setCandidatesOnKeys(!predictionPreferences.settings.value.candidatesOnKeys)
 
@@ -1434,10 +1439,11 @@ class KeyboardViewModel(
             swipesWaitingForWord++
             return
         }
-        // The app reset its text and the keyboard lost the word just typed: found again in the
-        // text, so the swipe changes it rather than typing a guess after it.
-        if (activeCorrection == null && suggestionCycleIndex < 0 && words.isBufferEmpty && words.lastCommitted == null) {
-            focusWordBeforeCursor(singleSpaceOnly = true)
+        // The keyboard lost the word before the cursor (the app reset its text, or the cursor was
+        // elsewhere in between): found again in the text, so the swipe changes it rather than
+        // typing a guess after it.
+        if (activeCorrection == null && suggestionCycleIndex < 0 && words.isBufferEmpty) {
+            if (words.lastCommitted == null) focusWordBeforeCursor(singleSpaceOnly = true) else focusUnknownWordBeforeCursor()
         }
         val suggestions = _uiState.value.suggestions
         if (suggestions.isEmpty()) return
@@ -1853,7 +1859,9 @@ class KeyboardViewModel(
         if (wordAtCursor == null || isOrdinaryTypingPosition) {
             if (activeCorrection?.mode == CorrectionApplyMode.CURSOR) {
                 activeCorrection = null
-                refreshSuggestions()
+                // Moved from a word to just past its space: it keeps its choices on the bar, as
+                // when the space was just typed. The app reporting the cursor late looks the same.
+                if (words.isBufferNotEmpty || !focusWordBeforeCursor(singleSpaceOnly = true)) refreshSuggestions()
             }
             return
         }
@@ -2450,46 +2458,50 @@ class KeyboardViewModel(
      * it before each repeat, so they stop (and stop vibrating) once the field is empty instead of
      * buzzing on at nothing — reported on a Galaxy S25 Ultra.
      */
-    /** The Backspace slide in progress: the cursor it started from, how far back each word step
-     * reaches ([TextEditor.wordStepsBackward]), and how many are highlighted. Null when none. */
-    private class BackspaceSlide(val cursor: Int, val steps: IntArray, var words: Int = 0)
+    /** The Backspace slide in progress: the cursor it started from, how far back each step
+     * reaches ([TextEditor.wordStepsBackward], or by the letter), and how many are highlighted. Null when none. */
+    private class BackspaceSlide(val cursor: Int, val steps: IntArray, var count: Int = 0)
     private var backspaceSlide: BackspaceSlide? = null
 
     /**
-     * Starts a Backspace slide (press Backspace and slide left, as on Gboard; Reddit 2026-12-20):
+     * Starts a Backspace slide (hold Backspace and slide left; Reddit 2026-12-20):
      * false, and nothing changes, when there is nothing before the cursor to highlight, text is
      * already selected, or a word is being transliterated (its composing text isn't the field's).
      */
     fun beginBackspaceSelect(): Boolean {
         if (translit.isComposing || textEditor.hasSelection() || backspaceSlide != null) return false
-        val steps = textEditor.wordStepsBackward(BACKSPACE_SLIDE_MAX_WORDS)
+        val steps = if (_uiState.value.gestureSettings.backspaceSlideLetters) {
+            textEditor.letterStepsBackward(BACKSPACE_SLIDE_MAX_LETTERS)
+        } else {
+            textEditor.wordStepsBackward(BACKSPACE_SLIDE_MAX_WORDS)
+        }
         if (steps.isEmpty()) return false
         backspaceSlide = BackspaceSlide(selectionEndPos, steps)
         return true
     }
 
-    /** Highlights the last [words] words before where the slide started (none at 0). True when
-     * the highlight changed, for a tick. */
-    fun backspaceSelectWords(words: Int): Boolean {
+    /** Highlights the last [steps] words (or letters, see `backspaceSlideLetters`) before where
+     * the slide started (none at 0). True when the highlight changed, for a tick. */
+    fun backspaceSelectSteps(steps: Int): Boolean {
         val slide = backspaceSlide ?: return false
-        val count = words.coerceIn(0, slide.steps.size)
-        if (count == slide.words) return false
-        slide.words = count
+        val count = steps.coerceIn(0, slide.steps.size)
+        if (count == slide.count) return false
+        slide.count = count
         val start = if (count == 0) slide.cursor else slide.cursor - slide.steps[count - 1]
         textEditor.setSelection(start, slide.cursor)
         return true
     }
 
-    /** Ends the slide: deletes the highlighted words as one backspace (one undo step), or with
+    /** Ends the slide: deletes the highlighted text as one backspace (one undo step), or with
      * [delete] false, or nothing highlighted, puts the cursor back. True when it deleted. */
     fun endBackspaceSelect(delete: Boolean): Boolean {
         val slide = backspaceSlide ?: return false
         backspaceSlide = null
-        if (delete && slide.words > 0) {
+        if (delete && slide.count > 0) {
             onKeyTap(SpecialKeyCode.BACKSPACE)
             return true
         }
-        if (slide.words > 0) textEditor.setSelection(slide.cursor, slide.cursor)
+        if (slide.count > 0) textEditor.setSelection(slide.cursor, slide.cursor)
         // The selection changes the slide made were held back from the bar; settle it now.
         refreshSuggestions()
         return false
@@ -2605,11 +2617,23 @@ class KeyboardViewModel(
             occupiedAfter = 0,
             separator = wordBeforeCursor.separator,
         )
+        // Guesses still being looked up would land on the bar as this word's choices.
+        refreshJob?.cancel()
         words.retargetLastCommitted(wordBeforeCursor.word)
         suggestionCycleIndex = -1
         _uiState.update { it.copy(suggestions = alternatives, suggestionsAreCandidates = true, firstSuggestionKind = SuggestionKind.CORRECTION) }
         refreshNextWords()
         return true
+    }
+
+    /** [focusWordBeforeCursor] for a finished word the dictionary doesn't know, one space back: it
+     * wants fixing, where after a known word the bar guesses the next one. "myslef " said "No
+     * other spellings" without looking, once the cursor had been on it (developer, 2026-12-27). */
+    private fun focusUnknownWordBeforeCursor(): Boolean {
+        if (words.isBufferNotEmpty) return false
+        val before = textEditor.wordBeforeCursor() ?: return false
+        if (before.separator != " " || autocorrectIndex.isKnown(before.word)) return false
+        return focusWordBeforeCursor(singleSpaceOnly = true)
     }
 
     /**
@@ -3464,9 +3488,15 @@ class KeyboardViewModel(
 
     /** [SuggestionComposer.alternatives] for a word the cursor happens to be sitting on, rather
      * than one being typed — used by the two cursor-driven paths ([onCursorMoved],
-     * [refreshSuggestionsAfterDeletion]), which know the word but have no in-progress buffer. */
-    private fun wordAlternatives(word: String): List<String> =
-        suggestionComposer.alternatives(word, correctionContext())
+     * [refreshSuggestionsAfterDeletion]), which know the word but have no in-progress buffer.
+     *
+     * The word before it is read from the text. What was typed last is often [word] itself: after
+     * "have yo go" with "go" deleted, "yo" was judged as following "yo", which made it so likely
+     * that "to" and "go" were dropped and the bar guessed a next word (developer, 2026-12-27). */
+    private fun wordAlternatives(word: String): List<String> = suggestionComposer.alternatives(
+        word,
+        autocorrectIndex.contextOf(textEditor.wordPrecedingWordInFocus(), null),
+    )
 
     /**
      * Left context for correction scoring: the two words before whatever is being corrected.
@@ -3609,6 +3639,8 @@ class KeyboardViewModel(
 
         /** How many words back a Backspace slide can reach: a long paragraph's worth. */
         const val BACKSPACE_SLIDE_MAX_WORDS = 60
+        /** The same by the letter: more than a slide across a phone on its side can reach. */
+        const val BACKSPACE_SLIDE_MAX_LETTERS = 100
         /** How much text [dev.omakey.core.emoji.SentenceEmoji] reads back for the sentence. */
         const val SENTENCE_EMOJI_CONTEXT_CHARS = 160
 

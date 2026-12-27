@@ -320,6 +320,18 @@ class AutocorrectIndexTest {
     }
 
     @Test
+    fun `a two-letter slip typed often keeps its fixes, one saved on purpose doesn't`() {
+        val personal = PersonalLanguageModel()
+        val learning = AutocorrectIndex().apply { load(TestLanguageModel.load(), personal) }
+        repeat(PersonalLanguageModel.IMPLICIT_TRUST_THRESHOLD.toInt()) { personal.record("yo", explicit = false) }
+        val fixes = learning.alternatives("yo", 6, learning.contextOf("have", null))
+        assertTrue(fixes.toString(), "to" in fixes)
+        assertEquals(null, learning.correct("yo"))
+        personal.record("yo", explicit = true)
+        assertEquals(emptyList<String>(), learning.alternatives("yo", 6, learning.contextOf("have", null)))
+    }
+
+    @Test
     fun `a two-letter word that is a word gets no fixes`() {
         assertTrue(index.alternatives("to", 6).none { it == "go" || it == "do" })
     }

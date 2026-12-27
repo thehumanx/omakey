@@ -287,7 +287,32 @@ class TextEditorTest {
     }
 
     @Test
+    fun `the word before the one in focus is read from the text`() {
+        fun preceding(text: String) = editorOver(FakeInputConnection(text)).wordPrecedingWordInFocus()
+        assertEquals("have", preceding("would have yo"))
+        assertEquals("have", preceding("would have yo "))
+        assertEquals(null, preceding("yo "))
+        assertEquals(null, preceding("I have. Yo "))
+        assertEquals(null, preceding("have\nyo "))
+        assertEquals(null, preceding(""))
+    }
+
+    @Test
+    fun `letter steps back take one letter, space or whole emoji each`() {
+        val editor = editorOver(FakeInputConnection("a b👍🏽c"))
+        assertEquals(listOf(1, 5, 6, 7, 8), editor.letterStepsBackward(10).toList())
+        assertEquals(listOf(1, 5), editor.letterStepsBackward(2).toList())
+    }
+
+    @Test
+    fun `letter steps never cut a long row of emoji in half`() {
+        val editor = editorOver(FakeInputConnection("👨‍👩‍👧".repeat(40)))
+        assertEquals((1..40).map { it * 8 }, editor.letterStepsBackward(100).toList())
+    }
+
+    @Test
     fun `no text before the cursor is no steps`() {
         assertEquals(emptyList<Int>(), editorOver(FakeInputConnection("")).wordStepsBackward(3).toList())
+        assertEquals(emptyList<Int>(), editorOver(FakeInputConnection("")).letterStepsBackward(3).toList())
     }
 }

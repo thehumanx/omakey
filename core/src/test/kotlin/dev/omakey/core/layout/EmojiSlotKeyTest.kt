@@ -1,10 +1,8 @@
 package dev.omakey.core.layout
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EmojiSlotKeyTest {
@@ -18,7 +16,6 @@ class EmojiSlotKeyTest {
     @Test
     fun `the default keeps the emoji key`() {
         assertSame(Layouts.QwertyEnUS, Layouts.QwertyEnUS.withEmojiSlotKey(EMOJI_SLOT_DEFAULT, languageCount = 2))
-        assertFalse(emojiKeyInBar(EMOJI_SLOT_DEFAULT, languageCount = 2))
     }
 
     @Test
@@ -44,15 +41,8 @@ class EmojiSlotKeyTest {
     }
 
     @Test
-    fun `emoji moves to the bar whenever its key is taken`() {
-        assertTrue(emojiKeyInBar(",", languageCount = 1))
-        assertTrue(emojiKeyInBar(EMOJI_SLOT_LANGUAGE, languageCount = 2))
-    }
-
-    @Test
     fun `the language key needs a second language to switch to`() {
         assertSame(Layouts.QwertyEnUS, Layouts.QwertyEnUS.withEmojiSlotKey(EMOJI_SLOT_LANGUAGE, languageCount = 1))
-        assertFalse(emojiKeyInBar(EMOJI_SLOT_LANGUAGE, languageCount = 1))
         val key = slotKey(Layouts.QwertyEnUS.withEmojiSlotKey(EMOJI_SLOT_LANGUAGE, languageCount = 2))
         assertEquals(SpecialKeyCode.LANGUAGE, key.code)
     }

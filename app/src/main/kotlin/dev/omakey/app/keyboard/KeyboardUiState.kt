@@ -69,7 +69,7 @@ data class KeyboardUiState(
     val nextWords: List<String> = emptyList(),
     /** Mirrors the "Word candidates on the keys" setting; the keyboard still keeps them in the bar
      * where the keys can't hold them (accessible mode, see CandidatePlacement). */
-    val candidatesOnKeysSetting: Boolean = true,
+    val candidatesOnKeysSetting: Boolean = false,
     /** Emoji matching the word currently being typed/just finished (see
      * [dev.omakey.core.emoji.WordEmojiSuggestions]), rendered as extra chips alongside
      * [suggestions] — an entirely separate, independent row: tapping one inserts the emoji next
@@ -154,6 +154,8 @@ data class KeyboardUiState(
      * and typing fills the search. Shares the in-keyboard search box with [emojiSearch]; only one
      * of the two is ever open. */
     val clipboardSearch: ClipboardSearchUi? = null,
+    /** The clipboard panel lists text, so the bar above it offers search. */
+    val clipboardSearchable: Boolean = false,
 )
 
 /** What the emoji search bar shows: the query as typed and the emoji it found, best first. */

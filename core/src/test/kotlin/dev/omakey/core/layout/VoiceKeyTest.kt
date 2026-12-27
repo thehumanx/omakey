@@ -36,11 +36,10 @@ class VoiceSlotsTest {
     private fun bottomCodes(layout: KeyboardLayout) = layout.rows.last().keys.map { it.code }
 
     @Test
-    fun `left of the spacebar becomes the microphone, and emoji moves to the bar`() {
+    fun `left of the spacebar becomes the microphone`() {
         val codes = bottomCodes(shown(LayoutSettings(emojiSlotKey = VOICE_KEY), voice = true))
         org.junit.Assert.assertTrue(SpecialKeyCode.VOICE in codes)
         org.junit.Assert.assertFalse(SpecialKeyCode.EXTENSIONS in codes)
-        org.junit.Assert.assertTrue(emojiKeyInBar(VOICE_KEY, 1, voiceAvailable = true))
     }
 
     @Test
@@ -62,7 +61,6 @@ class VoiceSlotsTest {
         val codes = bottomCodes(shown(LayoutSettings(emojiSlotKey = VOICE_KEY, spacebarSideKey = VOICE_KEY), voice = false))
         org.junit.Assert.assertFalse(SpecialKeyCode.VOICE in codes)
         org.junit.Assert.assertTrue(SpecialKeyCode.EXTENSIONS in codes)
-        org.junit.Assert.assertFalse(emojiKeyInBar(VOICE_KEY, 1, voiceAvailable = false))
     }
 
     @Test

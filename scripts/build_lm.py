@@ -622,6 +622,57 @@ def read_v1(data: bytes) -> Sections:
     )
 
 
+MODERN_WORDS = Path(__file__).resolve().parent / "modern_words_en.txt"
+
+# What a modern word is worth at least: as much as the word at this rank, AutocorrectIndex's
+# CORRECTION_RANK, the rarest a correction may aim for. Exactly that and no more: any higher, and the
+# new words would push as many others past the rank, out of every suggestion ("dob", "bade").
+MODERN_WORD_RANK = 25_000
+
+
+def with_modern_words(data: bytes) -> bytes:
+    """[data], a format-2 English model, with every word of [MODERN_WORDS] in it at no less than
+    the probability at [MODERN_WORD_RANK]. Every other probability and n-gram stays exactly as it was, so this can
+    extend the shipped asset without rebuilding it from sources that have moved on. Running it
+    again changes nothing."""
+    from build_en_gb import read_v2  # there because it was written first; it imports this module
+
+    words = [w for w in (line.strip() for line in MODERN_WORDS.read_text(encoding="utf-8").splitlines())
+             if w and not w.startswith("#")]
+    for word in words:
+        if normalize(word) != word:
+            raise ValidationError(f"{word!r} in {MODERN_WORDS.name} is not a plain lowercase word")
+
+    old = read_v2(data)
+    logp = dict(zip(old.vocabulary, old.unigram_logp))
+    floor = sorted(old.unigram_logp, reverse=True)[MODERN_WORD_RANK]
+    for word in words:
+        logp[word] = max(logp.get(word, floor), floor)
+    vocabulary = sorted(logp)
+    index = {word: i for i, word in enumerate(vocabulary)}
+    moved = [index[word] for word in old.vocabulary]  # old id -> new id; keeps the order of ids
+
+    # Bigram rows are addressed by word id: an added word gets an empty row.
+    bigram_start = [0] * (len(vocabulary) + 1)
+    for old_id, new_id in enumerate(moved):
+        bigram_start[new_id + 1] = old.bigram_start[old_id + 1]
+    for i in range(1, len(bigram_start)):
+        bigram_start[i] = max(bigram_start[i], bigram_start[i - 1])
+
+    size = struct.unpack_from("<II", data, 32)  # alphabet, metadata
+    at = HEADER_BYTES + size[0] * 2 + (-(size[0] * 2) % 4)
+    metadata = json.loads(data[at:at + size[1]].decode("utf-8"))
+    metadata["modernWords"] = len(words)
+    return write_binary(Sections(
+        vocabulary=vocabulary, unigram_logp=[logp[w] for w in vocabulary],
+        top_unigrams=[moved[i] for i in old.top_unigrams],
+        bigram_start=bigram_start, bigram_word=[moved[i] for i in old.bigram_word], bigram_logp=old.bigram_logp,
+        trigram_a=[moved[i] for i in old.trigram_a], trigram_b=[moved[i] for i in old.trigram_b],
+        trigram_start=old.trigram_start, trigram_word=[moved[i] for i in old.trigram_word],
+        trigram_logp=old.trigram_logp,
+    ), metadata)
+
+
 # Provenance of the English asset, carried in the binary's metadata section (AGENTS.md §66 Phase 3)
 # so a licences screen can list it without a table in the app that can drift from the data.
 ENGLISH_METADATA = {
@@ -645,7 +696,17 @@ def main() -> int:
         help="re-encode an existing format-1 asset as format 2 without rebuilding it — identical "
              "words and probabilities, so English behaviour cannot change across the format bump",
     )
+    parser.add_argument(
+        "--add-modern-words", action="store_true",
+        help="only add modern_words_en.txt to the model at --out, leaving the rest of it as it is",
+    )
     args = parser.parse_args()
+
+    if args.add_modern_words:
+        payload = with_modern_words(args.out.read_bytes())
+        args.out.write_bytes(payload)
+        print(f"added modern words to {args.out} ({len(payload) / 1e6:.1f} MB)")
+        return 0
 
     if args.convert_v1:
         sections = read_v1(args.convert_v1.read_bytes())
@@ -665,7 +726,7 @@ def main() -> int:
         return 1
     log(args.verbose, "validation passed")
 
-    payload = pack(model, dict(ENGLISH_METADATA, built=date.today().isoformat()))
+    payload = with_modern_words(pack(model, dict(ENGLISH_METADATA, built=date.today().isoformat())))
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_bytes(payload)
     print(f"wrote {args.out} ({len(payload) / 1e6:.1f} MB, {len(model['vocabulary']):,} words)")

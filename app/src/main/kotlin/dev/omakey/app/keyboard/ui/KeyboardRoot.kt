@@ -500,9 +500,8 @@ fun KeyboardRoot(
                 // keyboard icons) is redundant here — keep the normal suggestions/tools/numbers
                 // top strip instead, exactly like the regular typing view.
                 "emoji" -> TopStrip(viewModel = viewModel, uiState = uiState, theme = theme, fontFamily = fontFamily, feedback = feedback, quickAccessOpen = uiState.quickAccessOpen, gesturesActive = !accessibleMode)
-                // Locked to the Tools page with everything except Clipboard dimmed and swiping
-                // between pages disabled — the top strip becomes a single-purpose "you're in
-                // clipboard mode" bar. Tapping the (still enabled) Clipboard icon again exits.
+                // Locked to one page, swiping between pages off: search on the left, and the
+                // Clipboard button, which tapped again goes back to the keys.
                 "clipboard" -> TopStrip(
                     viewModel = viewModel, uiState = uiState, theme = theme, fontFamily = fontFamily,
                     feedback = feedback, clipboardModeActive = true,

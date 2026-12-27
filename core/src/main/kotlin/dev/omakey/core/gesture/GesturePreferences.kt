@@ -32,6 +32,9 @@ data class GestureSettings(
     val longPressDelayMs: Int = DEFAULT_LONG_PRESS_MS,
     /** Time between deletes while Backspace is held, after [longPressDelayMs]. Lower is faster. */
     val backspaceRepeatMs: Int = DEFAULT_BACKSPACE_REPEAT_MS,
+    /** Off by default: sliding left from a held Backspace highlights whole words. On, it highlights
+     * letter by letter; either way lifting deletes what's highlighted. */
+    val backspaceSlideLetters: Boolean = false,
     /** Two thumbs up from the bottom corners: what opens ([TwoThumbSwipe.Action] id). */
     val twoThumbAction: String = TwoThumbSwipe.Action.QUICK_SETTINGS.id,
     /** How far both thumbs travel, as a share of the keyboard's height. */
@@ -98,6 +101,8 @@ class GesturePreferences(context: Context) {
         it.copy(backspaceRepeatMs = value.coerceIn(GestureSettings.MIN_BACKSPACE_REPEAT_MS, GestureSettings.MAX_BACKSPACE_REPEAT_MS))
     }
 
+    fun setBackspaceSlideLetters(letters: Boolean) = update { it.copy(backspaceSlideLetters = letters) }
+
     private fun update(transform: (GestureSettings) -> GestureSettings) {
         val next = transform(store.settings.value)
         store.edit {
@@ -109,6 +114,7 @@ class GesturePreferences(context: Context) {
             putBoolean(KEY_HOLD_ENTER_FOR_EMOJI, next.holdEnterForEmoji)
             putInt(KEY_LONG_PRESS_MS, next.longPressDelayMs)
             putInt(KEY_BACKSPACE_REPEAT_MS, next.backspaceRepeatMs)
+            putBoolean(KEY_BACKSPACE_SLIDE_LETTERS, next.backspaceSlideLetters)
             putString(KEY_TWO_THUMB_ACTION, next.twoThumbAction)
             putFloat(KEY_TWO_THUMB_DISTANCE, next.twoThumbDistance)
             putBoolean(KEY_TWO_THUMB_DOWN_HIDES, next.twoThumbDownHides)
@@ -129,6 +135,7 @@ class GesturePreferences(context: Context) {
             .coerceIn(GestureSettings.MIN_LONG_PRESS_MS, GestureSettings.MAX_LONG_PRESS_MS),
         backspaceRepeatMs = prefs.getInt(KEY_BACKSPACE_REPEAT_MS, GestureSettings.DEFAULT_BACKSPACE_REPEAT_MS)
             .coerceIn(GestureSettings.MIN_BACKSPACE_REPEAT_MS, GestureSettings.MAX_BACKSPACE_REPEAT_MS),
+        backspaceSlideLetters = prefs.getBoolean(KEY_BACKSPACE_SLIDE_LETTERS, false),
         twoThumbAction = TwoThumbSwipe.Action.of(prefs.getString(KEY_TWO_THUMB_ACTION, null)).id,
         twoThumbDistance = prefs.getFloat(KEY_TWO_THUMB_DISTANCE, TwoThumbSwipe.DEFAULT_DISTANCE)
             .coerceIn(TwoThumbSwipe.MIN_DISTANCE, TwoThumbSwipe.MAX_DISTANCE),
@@ -142,6 +149,7 @@ class GesturePreferences(context: Context) {
         const val KEY_SHOW_POPUP = "show_key_popup"
         const val KEY_LONG_PRESS_MS = "long_press_ms"
         const val KEY_BACKSPACE_REPEAT_MS = "backspace_repeat_ms"
+        const val KEY_BACKSPACE_SLIDE_LETTERS = "backspace_slide_letters"
         const val KEY_SWIPE_RIGHT_FOR_SPACE = "swipe_right_for_space"
         const val KEY_SWIPE_LEFT_SPACE_OWN_STEP = "swipe_left_space_is_own_step"
         const val KEY_SWIPE_SPACEBAR_LANGUAGE = "swipe_spacebar_for_language"

@@ -17,9 +17,9 @@ data class PredictionSettings(
     /** ":smil" offers 😊 in the bar ([dev.omakey.core.emoji.ColonEmoji]). */
     val colonEmojiSearch: Boolean = true,
     /** The word in focus shows its candidates over the first letter row, and the bar holds the
-     * next word ([CandidatePlacement]). On by default, updating installs included: it is the fix
-     * for suggestions cut to look-alikes on phones with large text. */
-    val candidatesOnKeys: Boolean = true,
+     * next word ([CandidatePlacement]). Off by default (developer, 2026-12-27); it was on up to
+     * 7.1.2, and InstallDefaults keeps it on for installs that had it. */
+    val candidatesOnKeys: Boolean = false,
 )
 
 /** Persists the next-word-prediction on/off preference. Same SharedPreferences + cross-instance-
@@ -52,7 +52,7 @@ class PredictionPreferences(context: Context) {
         nextWordPredictionEnabled = prefs.getBoolean(KEY_NEXT_WORD_ENABLED, true),
         sentenceEmojiEnabled = prefs.getBoolean(KEY_SENTENCE_EMOJI, true),
         colonEmojiSearch = prefs.getBoolean(KEY_COLON_EMOJI, true),
-        candidatesOnKeys = prefs.getBoolean(KEY_CANDIDATES_ON_KEYS, true),
+        candidatesOnKeys = prefs.getBoolean(KEY_CANDIDATES_ON_KEYS, false),
     )
 
     internal companion object {

@@ -37,12 +37,12 @@ class InstallDefaultsTest {
 
     @Test fun `a stored choice is never overwritten`() {
         val stored = setOf(AutocorrectPreferences.PREFS_NAME to AutocorrectPreferences.KEY_AUTOCORRECT_ENABLED)
-        val pins = InstallDefaults.pinsToWrite { prefs, key -> (prefs to key) in stored }
+        val pins = InstallDefaults.pinsToWrite(storedEra = 0) { prefs, key -> (prefs to key) in stored }
         assertTrue(pins.none { it.key == AutocorrectPreferences.KEY_AUTOCORRECT_ENABLED })
     }
 
     @Test fun `an updating user keeps every old default`() {
-        val pins = InstallDefaults.pinsToWrite { _, _ -> false }.associate { it.key to it.value }
+        val pins = InstallDefaults.pinsToWrite(storedEra = 0) { _, _ -> false }.associate { it.key to it.value }
         assertEquals(false, pins[PredictionPreferences.KEY_NEXT_WORD_ENABLED])
         assertEquals(false, pins[AutocorrectPreferences.KEY_AUTO_CAPITALIZE_ENABLED])
         assertEquals(false, pins[AutocorrectPreferences.KEY_DOUBLE_TAP_SPACE_FOR_PERIOD])
@@ -56,7 +56,16 @@ class InstallDefaultsTest {
         assertTrue(pins.containsKey(InstallDefaults.KEY_THEME_JSON))
     }
 
+    // Word choices above the letters went off by default after 7.1.2.
+    @Test fun `an install from the design pass keeps its word choices above the letters, and only that`() {
+        assertEquals(InstallDefaults.Action.PIN_PREVIOUS, InstallDefaults.actionFor(storedEra = 2, ranBefore = false))
+        val pins = InstallDefaults.pinsToWrite(storedEra = 2) { _, _ -> false }
+        assertEquals(mapOf<String, Any>(PredictionPreferences.KEY_CANDIDATES_ON_KEYS to true), pins.associate { it.key to it.value })
+        assertTrue(InstallDefaults.pinsToWrite(storedEra = 2) { _, _ -> true }.isEmpty())
+    }
+
     @Test fun `the new defaults are what the developer chose`() {
+        assertEquals(false, dev.omakey.core.predict.PredictionSettings().candidatesOnKeys)
         val layout = dev.omakey.core.layout.LayoutSettings()
         assertEquals(false, layout.showKeyBackgrounds)
         assertEquals(true, layout.showMiddleRowStripe)

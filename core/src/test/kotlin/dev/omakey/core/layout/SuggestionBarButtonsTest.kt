@@ -29,17 +29,18 @@ class SuggestionBarButtonsTest {
     }
 
     @Test
-    fun `language key on the keyboard puts the emoji button in the bar, even with the spacebar swipe on`() {
-        assertEquals(listOf(Trailing.EMOJI), trailing(2, EMOJI_SLOT_LANGUAGE))
-        assertEquals(listOf(Trailing.EMOJI), trailing(2, EMOJI_SLOT_LANGUAGE, swipe = true))
+    fun `language key on the keyboard leaves the bar empty`() {
+        assertEquals(emptyList<Trailing>(), trailing(2, EMOJI_SLOT_LANGUAGE))
+        assertEquals(emptyList<Trailing>(), trailing(2, EMOJI_SLOT_LANGUAGE, swipe = true))
     }
 
     @Test
-    fun `a character in the emoji key's place keeps both emoji and language one tap away`() {
-        assertEquals(listOf(Trailing.EMOJI), trailing(1, ","))
-        assertEquals(listOf(Trailing.EMOJI, Trailing.LANGUAGE), trailing(2, ","))
-        assertEquals(3, SuggestionBarButtons.count(2, ",", false))
-        assertEquals(listOf(Trailing.EMOJI), trailing(2, ",", swipe = true))
+    fun `an emoji key taken off the keyboard doesn't come back in the bar`() {
+        for (slot in listOf(HIDDEN_KEY, VOICE_KEY, ",")) {
+            assertEquals(emptyList<Trailing>(), SuggestionBarButtons.trailing(1, slot, false, voiceAvailable = true))
+            assertEquals(1, SuggestionBarButtons.count(1, slot, false, voiceAvailable = true))
+            assertEquals(listOf(Trailing.LANGUAGE), trailing(2, slot))
+        }
     }
 
     @Test

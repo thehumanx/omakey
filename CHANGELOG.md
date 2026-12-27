@@ -5,6 +5,42 @@ All notable changes to omakey are documented here. Format loosely follows
 
 ## [Unreleased]
 
+## [7.2.0] — 2026-12-27
+
+Backspace waits for a hold before it slides, and can go letter by letter. More room for your clips,
+no emoji button you can't remove, a tidier Gestures page, and typos that used to come up empty now
+get their fixes.
+
+### Added
+- **Slide from Backspace by the letter.** Highlight letters instead of whole words, for deleting an
+  exact amount; lifting still deletes what's highlighted. Settings → Gestures → Hold Backspace and
+  slide. Whole words stays the default.
+- **Newer English words**, about 115 of them: onboarding, dropdown, livestream, backend, roadmap,
+  wishlist, autocorrect and more, so "omboarding" becomes "onboarding". Another 50 or so the
+  keyboard knew but never offered as a fix, like selfie, startups and hashtag, now are.
+
+### Changed
+- **Hold Backspace, then slide left** to highlight and delete. It used to start without the hold, so
+  a quick swipe left that began on Backspace could take several words; that now deletes one word,
+  as it does from any other key. The hold is as long as the spacebar's (Settings → Gestures → Hold
+  time). Keep holding still and it deletes repeatedly as before, starting a moment later.
+- **"Word choices on the keys" is now "Word choices above letters"**, and off on a new install. If
+  you already use omakey, it stays as you have it.
+- **A removed emoji key stays removed.** Taking the emoji key off the left of the spacebar used to
+  put an emoji button in the bar above the keys. It no longer does: hold Enter for emoji, set the
+  two-thumb swipe to open it, or add the Emoji tile to quick access.
+- **The Gestures page is in four groups**: Swiping, Holding, Deleting and Two thumbs, instead of one
+  long list. Every setting is still there, set as you had it.
+- **More room for your clips.** Clipboard search moved into the bar above the panel, in place of the
+  greyed-out tools.
+
+### Fixed
+- **"No other spellings" for a word that has some.** Once the cursor had been on a finished word,
+  the keyboard lost track of it, and swiping down on "myslef" said there was nothing to change it
+  to. It now looks again, and the word's choices stay on the bar.
+- **Short slips like "yo" for "to" keep their fixes** when you delete the word after them, or have
+  made the same slip often. The bar guessed a next word instead.
+
 ## [7.1.2] — 2026-12-25
 
 Hide the keys beside the spacebar, a Copy button that stays put, and a navigation bar that matches

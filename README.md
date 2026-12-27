@@ -48,7 +48,7 @@ ever leaves your phone.
 
 ## App Updates / Plans and PSA
 - I've publicly shared this keyboard only on Reddit threads (besides my website) and few kind volunteers have tried and provided feedback on fixes/improvements and features. 
-- **7.1.2** lets you hide the keys beside the spacebar if you keep hitting them by accident, keeps Copy, Cut and Paste in the same place when you select text, and makes the strip with Android's back, home and recents buttons match the keyboard. It also fixes the keyboard not opening after copying some pictures. Earlier releases are in the [changelog](CHANGELOG.md).
+- **7.2.0** makes the Backspace slide wait for a hold, so fast typing no longer deletes words by accident, and lets it go letter by letter if you prefer. Clipboard search moved into the bar so your clips get the whole panel, the emoji button no longer comes back once you remove its key, the Gestures page is in groups, and the keyboard knows about 115 newer words like onboarding and livestream. Earlier releases are in the [changelog](CHANGELOG.md).
 - omakey is now live on the **[Google Play Store](https://play.google.com/store/apps/details?id=dev.omakey.app)**. Thanks to everyone who tested it before launch.
 - I am prioritizing more on optimizing the UX and autocorrection/prediction engine as its being written from the scratch.
 - The keyboard is optimized for battery usage as well. Fleksy used to take around 5-10%, while this takes just around 1%.
@@ -109,7 +109,7 @@ ever leaves your phone.
 - The symbols page is laid out like Fleksy's, with sentence punctuation right where your thumb
   already is. Hold a letter and the keys turn into that page while you hold: slide to any symbol
   and lift to type it, or lift without moving for the symbol in that letter's spot. Prefer
-  omakey's original symbols page? Settings → Keyboard → Symbols.
+  omakey's original symbols page? Settings → Keys → Symbols.
 - Voice typing: the microphone on the symbols page, where Fleksy has it, hands over to your
   phone's own voice typing (like Google voice typing) and comes back when you're done. omakey
   doesn't listen itself. Want it closer? Put the microphone left or right of the spacebar, or in
@@ -118,17 +118,17 @@ ever leaves your phone.
 - Optional secondary symbols on the keys — the digit or symbol each key types when held, shown
   small above its letter, so you can type `1` or `@` without leaving the letters. Off by default.
 - Your own long-press symbols: list up to 10 you use most (`@ # $ _ &`, say) and holding any letter
-  shows exactly those, in your order, on the row you're holding. Settings → Keyboard → Symbols.
+  shows exactly those, in your order, on the row you're holding. Settings → Keys → Symbols.
 - Pick the keys on both sides of the spacebar. On the right: your language's own (a full stop, or
   "।" in Nepali), a comma, or any single character you like; what it replaces moves to its
-  long-press. On the left: emoji, the language switch, or any single character; emoji then moves
-  to the bar above the keys. Keep hitting them by accident? Choose None for either side and the
+  long-press. On the left: emoji, the language switch, or any single character. Without the
+  emoji key, hold Enter for emoji. Keep hitting them by accident? Choose None for either side and the
   spacebar grows into the space. Settings → Keys → Beside the spacebar.
 - Type a symbol, then hit space — it drops you straight back into letters, no manual switch back
   needed. Send a message from the symbols page and the next one starts on letters too.
 - A number pad opens by itself in boxes that only take numbers: prices, codes from a text
   message, phone numbers, dates and times. Delete and Enter stay right where they are on the
-  letters. You can switch it off, or switch it off for just one kind of box, in Settings → Keyboard
+  letters. You can switch it off, or switch it off for just one kind of box, in Settings → Keys
   → Number pad.
 - The Enter key adapts to what you're typing into — "Go," "Search," "Send," "Next," "Done" —
   instead of always being a plain return key.
@@ -143,7 +143,7 @@ ever leaves your phone.
   suggestion bar when you tap a login box, on Android 11 and newer. Swipe or tap › when there are
   more than fit. The keyboard only shows them; it never sees what they contain.
 - Choose what the bar above the keys shows — suggestions, your snippets, a row of numbers, text tools, or any mix — and the order you swipe through them.
-  Hide suggestions and tools and you have a fixed number row. Settings → Keyboard.
+  Hide suggestions and tools and you have a fixed number row. Settings → Extension bar pages.
 - Or a real number row above the letters: Settings → Keys → Number row. Hold a digit for its
   symbol (1 → !, 2 → @).
 - Bigger or smaller letters on the keys: Settings → Keys → Key text size.
@@ -177,8 +177,8 @@ menus involved:
 | **Two thumbs swiping up** from the bottom corner keys (?123 and Enter) | Opens Quick access, or emoji, symbols, the clipboard, voice typing or Settings: your pick in Settings → Gestures. Or pick Undo and redo: two thumbs up undo, and two thumbs down from Q and P redo. Two thumbs swiping down go back to the letters. Hiding the keyboard with a two-thumb swipe down from Q and P is there too, off by default. |
 | Adjustable swipe sensitivity | A Settings slider tunes how far a swipe has to travel before it registers. |
 | Relaxed swipe angle | Settings → Gestures, off by default: swipes left and right still count at a slant, up to about 45°, for a thumb that swipes at an angle. Up and down swipes keep their own angle. |
-| **Press Backspace and slide left** | Highlights one more word with each step; slide back right to give them back, lift to delete what's highlighted. A quick flick from Backspace still deletes one word. |
-| Adjustable hold time and Backspace speed | Settings → Gestures: how long a hold takes (accents, caps lock, the trackpad, repeat delete) and how fast a held Backspace deletes. |
+| **Hold Backspace, then slide left** | Highlights one more word with each step; slide back right to give them back, lift to delete what's highlighted. A quick swipe left from Backspace deletes one word. Prefer letters? Settings → Gestures → Hold Backspace and slide. |
+| Adjustable hold time and Backspace speed | Settings → Gestures: how long a hold takes (accents, caps lock, the trackpad, Backspace, emoji on Enter) and how fast a held Backspace deletes. |
 
 ### Put the keyboard where you want it
 
@@ -268,7 +268,7 @@ tap it to step through every language and layout, hold it to pick one. Only use 
 language's layouts? Switch the others off under that language in Settings → Languages, and the
 globe skips them. The spacebar quietly shows
 where you are ("PT BR - QWERTY"). Prefer the globe down by the spacebar? Put it in the emoji key's
-place under Settings → Keyboard → Buttons. The keyboard tells Android which language you're typing, so the system
+place under Settings → Keys → Beside the spacebar. The keyboard tells Android which language you're typing, so the system
 spell checker doesn't underline Russian or Spanish as misspelt English. Each language learns its own words, so switching never mixes one
 language's vocabulary into another. Removing a language keeps what it
 learned, in case you add it back.
@@ -315,6 +315,9 @@ learned, in case you add it back.
   fields are never learned from at all, automatically. None of it ever leaves your phone.
 - Next-word prediction: after a space, the bar offers the words most likely to come next. On for
   new installs; switch it off in Settings → Corrections & suggestions.
+- Word choices above the letters, off for new installs: the choices for the word you're typing sit
+  just over the top row and the bar suggests the next word instead. Settings → Corrections &
+  suggestions → Word choices above letters.
 - Auto-capitalize, on for new installs: new sentences, new lines, and "i" as "I". Never in
   email, web address or password fields.
 - Save a name with a swipe up and it keeps its capital, even at the start of a sentence.
@@ -356,7 +359,7 @@ Swipe to the Tools tab for:
   you copied with the keyboard closed, like "Select all" and Copy on a web page. Tap an image to
   paste it into apps that accept pictures, like most chat apps. Long-press an entry to
   pin or remove it; pinned entries stay at the top and are never cleared out to make room for newer
-  ones. Opening clipboard mode dims everything else so it's clearly its own space.
+  ones. Search is in the bar above them, so the clips get the whole panel.
 - Copied something a moment ago? It's offered in the suggestion bar for a minute and a half, so
   pasting it into the next app is one tap. Only what clipboard history would keep is offered, and
   never in a password field.
@@ -481,9 +484,8 @@ Neither sends anything you type, or any other data about you.
 
 ## Status
 
-omakey is on release 7.1.2: hiding the keys beside the spacebar, a Copy button that stays put and a
-navigation bar that matches the keyboard, on top of 7.1's Turkish and English (UK), your language's
-currency sign, the Backspace slide and removing dictionary words.
+omakey is on release 7.2.0: hold Backspace and slide to delete by the word or the letter, more room
+for your clips, a tidier Gestures page and newer English words.
 
 Typing, gestures, autocorrect, prediction, both layout styles, the clipboard manager, and the emoji
 panel are all working today and getting updated regularly — see [CHANGELOG.md](CHANGELOG.md) for the

@@ -133,6 +133,59 @@ class TypingBehaviourTest {
         assertEquals("Your |", withCursor)
     }
 
+    @Test fun `a typo the cursor has been on still gets its fixes`() = with(keyboard(autocorrect = false)) {
+        type("i saw myslef ")
+        moveCursor(text.length - 1)
+        moveCursor(text.length)
+        assertEquals("myself", suggestions.first())
+        swipeDown()
+        assertEquals("I saw myself |", withCursor)
+        assertEquals(emptyList<String>(), banners)
+    }
+
+    @Test fun `a typo already in the text is fixed after typing somewhere else`() = with(keyboard(autocorrect = false)) {
+        openField("saw myslef ")
+        moveCursor(0)
+        type("so ")
+        moveCursor(text.length)
+        swipeDown()
+        assertEquals("So saw myself |", withCursor)
+    }
+
+    @Test fun `a typo cut back to by a Backspace slide that was cancelled is still fixed`() = with(keyboard(autocorrect = false)) {
+        type("i saw myslef ")
+        slideFromBackspace(1, cancel = true)
+        swipeDown()
+        assertEquals("I saw myself |", withCursor)
+    }
+
+    @Test fun `a short slip keeps its fixes when the word after it is deleted`() = with(keyboard()) {
+        type("i would have yo go")
+        swipeLeft()
+        assertEquals("I would have yo |", withCursor)
+        assertEquals(listOf("to", "go", "you"), suggestions)
+        swipeDown()
+        assertEquals("I would have to |", withCursor)
+    }
+
+    @Test fun `a short slip typed often still gets its fixes`() = with(keyboard()) {
+        repeat(4) { type("yo ") }
+        type("have yo ")
+        assertEquals("to", suggestions.first())
+    }
+
+    @Test fun `a word with no other spellings says so, and nothing is typed`() = with(keyboard(autocorrect = false)) {
+        type("xqzvkj ")
+        swipeDown()
+        assertEquals("Xqzvkj |", withCursor)
+        assertEquals(listOf("No other spellings for Xqzvkj"), banners)
+    }
+
+    @Test fun `newer words are known, so slips in them are fixed`() = with(keyboard()) {
+        type("new customer omboarding ")
+        assertEquals("New customer onboarding |", withCursor)
+    }
+
     // --- picking from the bar ------------------------------------------------------------------
 
     @Test fun `a picked word gets its space, and a space typed by habit is swallowed`() = with(keyboard()) {
@@ -208,6 +261,50 @@ class TypingBehaviourTest {
         assertTrue(shiftOn)
     }
 
+    @Test fun `a slide from Backspace deletes whole words`() = with(keyboard()) {
+        type("one two three")
+        slideFromBackspace(1, 2)
+        assertEquals("One |", withCursor)
+    }
+
+    private fun letterSlide() = keyboard { gestures.setBackspaceSlideLetters(true) }
+
+    @Test fun `a slide by letters deletes that many, and one undo brings them back`() = with(letterSlide()) {
+        type("one two three")
+        space()
+        slideFromBackspace(1, 2, 3, 4)
+        assertEquals("One two th|", withCursor)
+        undo()
+        assertEquals("One two three |", withCursor)
+    }
+
+    @Test fun `sliding back gives letters back, all the way or cancelled deletes nothing`() = with(letterSlide()) {
+        type("one two")
+        slideFromBackspace(1, 2, 3, 0)
+        assertEquals("One two|", withCursor)
+        slideFromBackspace(1, 2, 3, cancel = true)
+        assertEquals("One two|", withCursor)
+        slideFromBackspace(1, 2, 3, 1)
+        assertEquals("One tw|", withCursor)
+    }
+
+    @Test fun `a word cut short by a letter slide is carried on as one word`() = with(letterSlide()) {
+        type("say helxx")
+        slideFromBackspace(1, 2)
+        assertEquals("Say hel|", withCursor)
+        type("lo")
+        assertTrue(suggestions.toString(), suggestions.any { it.equals("hello", ignoreCase = true) })
+        space()
+        assertEquals("Say hello |", withCursor)
+    }
+
+    @Test fun `a letter slide right after a correction deletes the letters, not the correction`() = with(letterSlide()) {
+        type("teh ")
+        assertEquals("The |", withCursor)
+        slideFromBackspace(1, 2)
+        assertEquals("Th|", withCursor)
+    }
+
     @Test fun `a finished word can be resumed after backspacing its space`() = with(keyboard()) {
         type("pack")
         space()
@@ -225,6 +322,23 @@ class TypingBehaviourTest {
         assertEquals("He|llo", withCursor)
         type("x")
         assertEquals("Hex|llo", withCursor)
+    }
+
+    // --- clipboard search ----------------------------------------------------------------------
+
+    @Test fun `the bar offers clipboard search only while there is text to search`() = with(keyboard()) {
+        fun clip(id: Long, type: dev.omakey.extapi.ClipboardContentType, content: String) =
+            dev.omakey.extapi.ClipboardItem(id = id, content = content, contentType = type, imagePath = null, timestamp = id, pinned = false)
+        val image = clip(1, dev.omakey.extapi.ClipboardContentType.IMAGE, "")
+        vm.extensionHost.clipboardItemsShown(listOf(image))
+        assertFalse(vm.uiState.value.clipboardSearchable)
+        vm.openClipboardSearch()
+        assertEquals(null, vm.uiState.value.clipboardSearch)
+
+        vm.extensionHost.clipboardItemsShown(listOf(image, clip(2, dev.omakey.extapi.ClipboardContentType.TEXT, "a link")))
+        assertTrue(vm.uiState.value.clipboardSearchable)
+        vm.openClipboardSearch()
+        assertEquals(listOf("a link"), vm.uiState.value.clipboardSearch?.results?.map { it.text })
     }
 
     // --- another field ------------------------------------------------------------------------
