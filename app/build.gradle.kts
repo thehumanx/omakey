@@ -27,7 +27,7 @@ android {
         // refuses same-or-lower versionCode as a downgrade and uninstalling first would wipe local
         // app data (learned words, settings, clipboard history). Bump versionName only when
         // actually cutting a release.
-        versionCode = 93
+        versionCode = 94
         versionName = "7.2.0"
     }
 
