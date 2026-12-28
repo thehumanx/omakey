@@ -2,7 +2,6 @@ package dev.omakey.app.keyboard
 
 import dev.omakey.app.keyboard.testing.KeyboardHarness
 import dev.omakey.core.layout.SpecialKeyCode
-import dev.omakey.core.layout.SymbolsSlot
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -19,8 +18,10 @@ class LeftKeyHoldTargetTest {
     }
 
     @Test fun `on the symbols page itself the key keeps its own hold`() = with(keyboard()) {
-        layoutPreferences.setSymbolsSlot(SymbolsSlot.EMOJI)
+        type("hi")
         tap(SpecialKeyCode.SYMBOLS)
+        assertEquals(dev.omakey.core.layout.Layouts.Symbols1.id, vm.uiState.value.layout.id)
+        // The default slot has another key than emoji, so on the letters this would be Settings.
         assertNull(vm.leftKeyHoldTarget(SpecialKeyCode.EXTENSIONS))
     }
 

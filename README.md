@@ -267,8 +267,9 @@ English is built in. Get the others in Settings → Languages → "Get more lang
 Accents and spellings are put back when autocorrect is on. German, Polish and Ukrainian need omakey
 6.3.0 or newer. Turkish and English (UK) need 7.1.0 or newer.
 
-- **Switching:** with two or more languages, a globe appears in the bar. Tap it for the next one, hold
-  it to choose. You can also put it beside the spacebar.
+- **Switching:** with two or more languages, a globe appears in the bar, unless you picked another
+  button for that spot. Tap it for the next one, hold it to choose. You can also put it beside the
+  spacebar, and Quick access has the whole list.
 - **Your currency sign** takes the dollar's place. The dollar is still on the symbols pages.
 - **Each language learns its own words,** and keeps them if you remove it and add it back.
 - **No internet on that phone?** Download a pack's `.zip` from the

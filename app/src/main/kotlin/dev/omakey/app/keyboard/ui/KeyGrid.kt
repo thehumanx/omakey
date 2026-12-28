@@ -303,8 +303,12 @@ internal fun KeyGrid(
                         // keyboard closed; parented here they end with the handler.
                         val touchJobsParent = Job(currentCoroutineContext()[Job])
                         // A handler that restarts or leaves composition mid-hold never sees the
-                        // finger lift; bring the keys back anyway so they can't stay hidden.
+                        // finger lift; bring the keys back anyway so they can't stay hidden, and
+                        // let go of the held key: a hold that switches language or opens a panel
+                        // ends the handler itself, and left its key lit with its bubble up.
                         touchJobsParent.invokeOnCompletion {
+                            onPressedKeyChange(null)
+                            tapPreview.hide()
                             trackpadShown = false
                             trackpadOnPill = false
                             trackpadSelectedAll = false

@@ -21,7 +21,8 @@ object SpecialKeyCode {
      * row — they used to simply omit that slot entirely, one widthWeight short of QwertyEnUS's
      * total). */
     const val SETTINGS = -8
-    /** Switches to the next enabled language; long-press opens the language picker. Never part of
+    /** Switches to the next enabled language; long-press opens the language picker, except
+     * left of the spacebar when the symbols page has another key there ([LeftKeyHold]). Never part of
      * a stored layout: normally the language button lives in the suggestion bar, and this key only
      * replaces the emoji key when the user swaps the two (see `withLanguageKeyInsteadOfEmoji`). */
     const val LANGUAGE = -9

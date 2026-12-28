@@ -497,8 +497,10 @@ class KeyboardViewModel(
             pushUndo(TextEdit(inserted = text))
             resetTypingState()
         }
+        /** The emoji panel's ABC: back to the letters, even when a symbols page opened it. */
         override fun close() {
             _uiState.update { it.copy(activeExtensionId = null) }
+            if (_uiState.value.layout.id in SYMBOLS_LAYOUT_IDS) onKeyTap(SpecialKeyCode.LETTERS)
         }
         /** The same backspace as the key: selection, undo and whole-emoji rules included. The emoji
          * panel's backspace used to delete through the text editor directly and skipped all three. */

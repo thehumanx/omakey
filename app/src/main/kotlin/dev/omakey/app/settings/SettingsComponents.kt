@@ -865,7 +865,7 @@ internal fun HoldingSection(gesturePreferences: GesturePreferences) {
     val settings by gesturePreferences.settings.collectAsState()
     SliderSetting(
         title = SettingKey.HOLD_TIME.title,
-        description = "How long to hold a key for accents, caps lock, the spacebar trackpad, Backspace and emoji on Enter.",
+        description = "How long to hold a key for accents, caps lock, the spacebar trackpad, Backspace, emoji on Enter and the key left of the spacebar.",
         value = settings.longPressDelayMs.toFloat(),
         onValueChange = { gesturePreferences.setLongPressDelayMs(it.roundToInt()) },
         range = GestureSettings.MIN_LONG_PRESS_MS.toFloat()..GestureSettings.MAX_LONG_PRESS_MS.toFloat(),

@@ -48,3 +48,21 @@ class BarPanelButtonTest {
         assertTrue(emojiShowing)
     }
 }
+
+/** ABC in the emoji panel means letters, also when the panel was opened from a symbols page. */
+class EmojiPanelAbcTest {
+    private val open = mutableListOf<KeyboardHarness>()
+    private fun keyboard() = KeyboardHarness().also { open += it }
+    @After fun closeAll() = open.forEach { it.close() }
+
+    @Test fun `ABC goes to the letters from a symbols page`() = with(keyboard()) {
+        val letters = vm.uiState.value.layout.id
+        type("hi")
+        tap(dev.omakey.core.layout.SpecialKeyCode.SYMBOLS)
+        org.junit.Assert.assertNotEquals(letters, vm.uiState.value.layout.id)
+        vm.toggleExtension("builtin.emoji")
+        vm.extensionHost.close()
+        assertFalse(vm.uiState.value.panelShowing("builtin.emoji"))
+        org.junit.Assert.assertEquals(letters, vm.uiState.value.layout.id)
+    }
+}
