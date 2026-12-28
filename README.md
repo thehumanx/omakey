@@ -158,7 +158,9 @@ A few finer points:
   is in Settings → Keys → Symbols, and so are your own long-press symbols, up to 10 of them.
 - **Your pick beside the spacebar.** On the right: a full stop, a comma or any character. On the left:
   emoji, the language switch, the microphone or any character. Keep hitting them by accident? Choose
-  None and the spacebar grows. Settings → Keys → Beside the spacebar.
+  None and the spacebar grows. Hold the left key for whatever the symbols page has in its place, which
+  is yours to pick too, and so is the button at the end of the suggestion bar. Settings → Keys →
+  Beside the spacebar.
 - **Voice typing** hands over to your phone's own voice keyboard and comes back when you're done.
   omakey never listens itself.
 - **A number pad** opens by itself for prices, codes, phone numbers, dates and times. You can turn it

@@ -1378,8 +1378,7 @@ private fun handleGestureEvent(
             // Its sound and buzz already played on the key's down (KeyGrid's keyDownFeedback).
             if (event.keyCode != 0) {
                 if (event.keyCode == SpecialKeyCode.SETTINGS) {
-                    // Opens Settings directly, same as long-pressing the emoji/extensions key
-                    // does — intercepted here rather than routed through KeyboardViewModel.
+                    // Opens Settings directly — intercepted here rather than routed through KeyboardViewModel.
                     // onKeyTap(), which has no concept of "open the host Activity" (that
                     // callback lives at the UI layer, passed down from OmakeyInputMethodService).
                     onOpenSettings()
@@ -1427,7 +1426,14 @@ private fun handleGestureEvent(
         }
         is GestureEvent.KeyLongPress -> {
             val key = keyLookupByCode(event.keyCode)
+            val leftKeyTarget = viewModel.leftKeyHoldTarget(event.keyCode)
             when {
+                // The key left of the spacebar: what the symbols page has in its place. Before the
+                // globe's own hold, which that replaces.
+                leftKeyTarget != null -> {
+                    feedback.play(if (leftKeyTarget == SpecialKeyCode.EXTENSIONS) FeedbackEvent.PANEL_OPEN else FeedbackEvent.ACTION)
+                    if (leftKeyTarget == SpecialKeyCode.SETTINGS) onOpenSettings() else viewModel.onKeyTap(leftKeyTarget)
+                }
                 key?.code == SpecialKeyCode.LANGUAGE -> {
                     feedback.play(FeedbackEvent.PANEL_OPEN)
                     viewModel.openLanguagePicker()

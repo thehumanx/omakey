@@ -5,6 +5,18 @@ All notable changes to omakey are documented here. Format loosely follows
 
 ## [Unreleased]
 
+### Added
+- **Pick the button at the end of the suggestion bar**: language, emoji, voice typing or clipboard.
+  Settings → Keys → Beside the spacebar. It replaces the "Voice button in the bar" switch; if you had
+  that on, you keep the microphone.
+- **Pick the left key on the symbols page**: voice typing, emoji, language or Settings.
+
+### Changed
+- **Hold the key left of the spacebar for the one the symbols page has there**, the way holding a
+  letter gives its symbol. Unless you change it, holding emoji now starts voice typing, or opens
+  Settings if your phone has no voice keyboard. If that key is the globe, holding it no longer opens
+  the language list, unless the symbols page has the globe there too; the list is also in Quick access.
+
 ## [7.2.0] — 2026-12-27
 
 Backspace waits for a hold before it slides, and can go letter by letter. More room for your clips,

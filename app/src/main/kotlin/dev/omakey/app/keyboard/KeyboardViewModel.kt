@@ -3248,6 +3248,16 @@ class KeyboardViewModel(
         if (_uiState.value.symbolPeekOpen != open) _uiState.update { it.copy(symbolPeekOpen = open) }
     }
 
+    /** The key to act on when [heldCode] is held, if it is the key left of the spacebar on the
+     * letters; null when the key keeps its own hold. In a search box a hold is a plain press. See
+     * [dev.omakey.core.layout.LeftKeyHold]. */
+    fun leftKeyHoldTarget(heldCode: Int): Int? {
+        val shown = _uiState.value.layout
+        val letters = locale().letterLayout
+        if (searchField != null || (shown.id != letters.id && shown.id != letters.shiftLayoutId)) return null
+        return dev.omakey.core.layout.LeftKeyHold.target(shown, symbolsPage(), heldCode)
+    }
+
     /** Enter held: the emoji panel, or a plain Enter where emoji make no sense. See
      * [dev.omakey.core.layout.EnterLongPress]. Returns whether the panel opened. */
     fun onEnterLongPress(): Boolean {
