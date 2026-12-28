@@ -75,9 +75,9 @@ data class LayoutSettings(
     /** What the key right of the spacebar types: one character, [HIDDEN_KEY] for
      * no key, or [DEFAULT_SPACEBAR_SIDE_KEY] for the language's own ("." / "।"). See [withSpacebarSideKey]. */
     val spacebarSideKey: String = DEFAULT_SPACEBAR_SIDE_KEY,
-    /** A microphone at the suggestion bar's right end, the top-right corner, when the phone has a
-     * voice keyboard ([SuggestionBarButtons.Trailing.VOICE]). Off by default. */
-    val voiceInBar: Boolean = false,
+    /** The button at the suggestion bar's right end, the top-right corner. See
+     * [SuggestionBarButtons.trailing] for when it shows. */
+    val barButton: BarButton = BarButton.LANGUAGE,
     /** What the spacebar says, a [SpacebarLabel] mode. */
     val spacebarLabel: String = SpacebarLabel.LANGUAGE,
     /** Compact mode (quick access "Compact" tile): the letter layout's bottom row is hidden and
@@ -150,7 +150,7 @@ class LayoutPreferences(context: Context) {
     fun setPopupSymbols(input: String) = update { it.copy(popupSymbols = parsePopupSymbols(input)) }
     fun setSpacebarSideKey(value: String) = update { it.copy(spacebarSideKey = sanitizeSpacebarSideKey(value)) }
 
-    fun setVoiceInBar(value: Boolean) = update { it.copy(voiceInBar = value) }
+    fun setBarButton(value: BarButton) = update { it.copy(barButton = value) }
     fun setSpacebarLabel(mode: String) = update { it.copy(spacebarLabel = SpacebarLabel.sanitize(mode)) }
     fun setNumberPad(enabled: Boolean) = update { it.copy(numberPad = enabled) }
     fun setNumberPadFor(kind: NumberPadKind, enabled: Boolean) = update {
@@ -206,7 +206,9 @@ class LayoutPreferences(context: Context) {
             putBoolean(KEY_NUMBER_PAD_PHONE, next.numberPadPhone)
             putBoolean(KEY_NUMBER_PAD_DATETIME, next.numberPadDateTime)
             putString(KEY_SPACEBAR_SIDE_KEY, next.spacebarSideKey)
-            putBoolean(KEY_VOICE_IN_BAR, next.voiceInBar)
+            putString(KEY_BAR_BUTTON, next.barButton.name)
+            // Still written, so a downgrade to a build with only the voice switch keeps it.
+            putBoolean(KEY_VOICE_IN_BAR, next.barButton == BarButton.VOICE)
             putString(KEY_SPACEBAR_LABEL, next.spacebarLabel)
             putBoolean(KEY_COMPACT_MODE, next.compactMode)
             putBoolean(KEY_SPLIT_ON_WIDE, next.splitOnWide)
@@ -251,7 +253,10 @@ class LayoutPreferences(context: Context) {
         numberPadPhone = prefs.getBoolean(KEY_NUMBER_PAD_PHONE, true),
         numberPadDateTime = prefs.getBoolean(KEY_NUMBER_PAD_DATETIME, true),
         spacebarSideKey = sanitizeSpacebarSideKey(prefs.getString(KEY_SPACEBAR_SIDE_KEY, null)),
-        voiceInBar = prefs.getBoolean(KEY_VOICE_IN_BAR, false),
+        barButton = BarButton.fromStored(
+            prefs.getString(KEY_BAR_BUTTON, null),
+            legacyVoiceInBar = prefs.getBoolean(KEY_VOICE_IN_BAR, false),
+        ),
         spacebarLabel = SpacebarLabel.sanitize(prefs.getString(KEY_SPACEBAR_LABEL, null)),
         compactMode = prefs.getBoolean(KEY_COMPACT_MODE, false),
         splitOnWide = prefs.getBoolean(KEY_SPLIT_ON_WIDE, true),
@@ -273,6 +278,7 @@ class LayoutPreferences(context: Context) {
         const val KEY_NUMBER_PAD_PHONE = "number_pad_phone"
         const val KEY_NUMBER_PAD_DATETIME = "number_pad_datetime"
         const val KEY_SPACEBAR_SIDE_KEY = "spacebar_side_key"
+        const val KEY_BAR_BUTTON = "bar_button"
         const val KEY_VOICE_IN_BAR = "voice_in_bar"
         const val KEY_SPACEBAR_LABEL = "spacebar_label"
         const val KEY_COMPACT_MODE = "compact_mode"

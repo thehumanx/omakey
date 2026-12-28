@@ -458,7 +458,7 @@ private fun SettingsScreen(
                         SettingsSectionKey.BUTTONS -> {
                             EmojiSlotKeyRow(layoutSettings, layoutPreferences, voiceAvailable)
                             SpacebarSideKeyRow(layoutSettings, layoutPreferences, voiceAvailable)
-                            VoiceInBarToggle(layoutSettings, layoutPreferences, voiceAvailable)
+                            BarButtonRow(layoutSettings, layoutPreferences, voiceAvailable)
                             SpacebarLabelRow(layoutSettings, layoutPreferences)
                         }
                         SettingsSectionKey.SYMBOLS -> {

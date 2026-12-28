@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.sp
 import dev.omakey.app.keyboard.KeyboardFeedback
 import dev.omakey.core.input.InlineAutofill
 import dev.omakey.app.keyboard.KeyboardViewModel
+import dev.omakey.app.keyboard.panelShowing
 import dev.omakey.core.theme.toComposeColor
 import dev.omakey.core.theme.toDp
 import dev.omakey.core.theme.gridCellBorder
@@ -314,7 +315,7 @@ private fun InlineAutofillChips(
     }
 }
 
-/** Page one of the strip: quick access, then suggestions, then the language (or emoji) button. */
+/** Page one of the strip: quick access, then suggestions, then the button the user picked for the right end. */
 @Composable
 private fun SuggestionBar(
     viewModel: KeyboardViewModel,
@@ -331,10 +332,10 @@ private fun SuggestionBar(
         emojiSlotKey = uiState.layoutSettings.emojiSlotKey,
         swipeSpacebarForLanguage = uiState.gestureSettings.swipeSpacebarForLanguage,
         gesturesActive = gesturesActive,
-        voiceInBar = uiState.layoutSettings.voiceInBar,
+        choice = uiState.layoutSettings.barButton,
         voiceAvailable = uiState.voiceAvailable,
     )
-    val hasTrailing = trailing.isNotEmpty()
+    val hasTrailing = trailing != null
     // gesturesActive is false exactly in accessible mode, where candidates stay tappable here.
     val candidatesOnKeys = uiState.showsCandidatesOnKeys(accessibleMode = !gesturesActive)
     val fitWholeWords = uiState.candidatesOnKeysSetting && gesturesActive
@@ -410,22 +411,50 @@ private fun SuggestionBar(
         }
         // Which button (if any) goes here is SuggestionBarButtons' rule, shared with the autofill
         // request so its chips are sized to the room left.
-        for (button in trailing) when (button) {
-            dev.omakey.core.layout.SuggestionBarButtons.Trailing.LANGUAGE -> StripButton(
+        when (trailing) {
+            null -> Unit
+            dev.omakey.core.layout.BarButton.LANGUAGE -> StripButton(
                 theme = theme,
                 active = uiState.languagePickerOpen,
                 description = "Switch language",
                 onClick = { feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION); viewModel.nextLanguage() },
                 onLongClick = { feedback.play(dev.omakey.core.feedback.FeedbackEvent.PANEL_OPEN); viewModel.openLanguagePicker() },
             ) { tint -> Icon(PhosphorGlobe, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp)) }
-            dev.omakey.core.layout.SuggestionBarButtons.Trailing.VOICE -> StripButton(
+            dev.omakey.core.layout.BarButton.VOICE -> StripButton(
                 theme = theme,
                 active = false,
                 description = "Voice typing",
                 onClick = { feedback.play(dev.omakey.core.feedback.FeedbackEvent.ACTION); viewModel.onKeyTap(dev.omakey.core.layout.SpecialKeyCode.VOICE) },
             ) { tint -> Icon(dev.omakey.core.icons.OmakeyIcons.Mic, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp)) }
+            dev.omakey.core.layout.BarButton.EMOJI ->
+                PanelButton("builtin.emoji", "Emoji", dev.omakey.core.icons.OmakeyIcons.Emoji, viewModel, uiState, theme, feedback)
+            dev.omakey.core.layout.BarButton.CLIPBOARD ->
+                PanelButton("builtin.clipboard", "Clipboard", dev.omakey.core.icons.OmakeyIcons.Clipboard, viewModel, uiState, theme, feedback)
         }
     }
+}
+
+/** A bar button that opens one of the keyboard's panels, and closes it again while it is open. */
+@Composable
+private fun PanelButton(
+    panelId: String,
+    name: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    viewModel: KeyboardViewModel,
+    uiState: dev.omakey.app.keyboard.KeyboardUiState,
+    theme: OmakeyTheme,
+    feedback: KeyboardFeedback,
+) {
+    val open = uiState.panelShowing(panelId)
+    StripButton(
+        theme = theme,
+        active = open,
+        description = if (open) "Close ${name.lowercase()}" else name,
+        onClick = {
+            feedback.play(if (open) dev.omakey.core.feedback.FeedbackEvent.PANEL_CLOSE else dev.omakey.core.feedback.FeedbackEvent.PANEL_OPEN)
+            viewModel.toggleExtension(panelId)
+        },
+    ) { tint -> Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp)) }
 }
 
 /**

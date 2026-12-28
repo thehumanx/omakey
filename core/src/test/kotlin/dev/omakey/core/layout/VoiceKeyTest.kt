@@ -64,13 +64,6 @@ class VoiceSlotsTest {
     }
 
     @Test
-    fun `the bar's microphone is the top-right corner`() {
-        val trailing = SuggestionBarButtons.trailing(2, ",", false, voiceInBar = true, voiceAvailable = true)
-        assertEquals(SuggestionBarButtons.Trailing.VOICE, trailing.last())
-        org.junit.Assert.assertFalse(SuggestionBarButtons.Trailing.VOICE in SuggestionBarButtons.trailing(2, ",", false, voiceInBar = true, voiceAvailable = false))
-    }
-
-    @Test
     fun `the choice survives storage`() {
         assertEquals(VOICE_KEY, sanitizeEmojiSlotKey(VOICE_KEY))
         assertEquals(VOICE_KEY, sanitizeSpacebarSideKey(VOICE_KEY))

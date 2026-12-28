@@ -62,6 +62,7 @@ import androidx.compose.material3.SegmentedButton
 import dev.omakey.core.layout.LayoutPreferences
 import dev.omakey.core.layout.LayoutSettings
 import dev.omakey.core.layout.DEFAULT_SPACEBAR_SIDE_KEY
+import dev.omakey.core.layout.BarButton
 import dev.omakey.core.layout.EMOJI_SLOT_DEFAULT
 import dev.omakey.core.layout.EMOJI_SLOT_LANGUAGE
 import dev.omakey.core.layout.HIDDEN_KEY
@@ -1288,20 +1289,48 @@ private fun List<Pair<String, KeyChoiceLabel>>.withVoice(available: Boolean): Li
 private fun voiceDescription(available: Boolean): String =
     if (available) "Voice typing: hands over to your phone's voice keyboard" else "Voice typing, but this phone has no voice keyboard: the key shows its default"
 
-/** The microphone at the bar's right end, the top-right corner; only offered with voice typing. */
+/** The button at the suggestion bar's right end, the top-right corner. Voice is only offered with a
+ * voice keyboard; chosen before that one went away, the corner follows the language rule. */
 @Composable
-internal fun VoiceInBarToggle(settings: LayoutSettings, layoutPreferences: LayoutPreferences, voiceAvailable: Boolean) {
-    if (!voiceAvailable && !settings.voiceInBar) return
-    SettingToggle(
-        key = SettingKey.VOICE_IN_BAR,
-        description = if (voiceAvailable) {
-            "A microphone in the top-right corner, at the end of the suggestion bar. It hands over to your phone's voice typing."
-        } else {
-            "This phone has no voice keyboard, so the button isn't shown."
-        },
-        checked = settings.voiceInBar,
-        onCheckedChange = layoutPreferences::setVoiceInBar,
-    )
+internal fun BarButtonRow(settings: LayoutSettings, layoutPreferences: LayoutPreferences, voiceAvailable: Boolean) = IconChoiceRow(
+    key = SettingKey.BAR_BUTTON,
+    description = "The top-right corner, above the keys. Language shows with two or more, unless the globe is on the keyboard or you swipe the spacebar to switch.",
+    choices = listOfNotNull(
+        IconChoice(BarButton.LANGUAGE, OmakeyIcons.Globe, "Switch language"),
+        IconChoice(BarButton.EMOJI, OmakeyIcons.Emoji, "Emoji"),
+        IconChoice(BarButton.VOICE, OmakeyIcons.Mic, "Voice typing").takeIf { voiceAvailable },
+        IconChoice(BarButton.CLIPBOARD, OmakeyIcons.Clipboard, "Clipboard"),
+    ),
+    selected = settings.barButton.takeUnless { it == BarButton.VOICE && !voiceAvailable } ?: BarButton.LANGUAGE,
+    onChoose = layoutPreferences::setBarButton,
+)
+
+private class IconChoice<T>(val value: T, val icon: androidx.compose.ui.graphics.vector.ImageVector, val name: String)
+
+/** One of a few [choices], each an icon tile. */
+@Composable
+private fun <T> IconChoiceRow(
+    key: SettingKey,
+    description: String,
+    choices: List<IconChoice<T>>,
+    selected: T,
+    onChoose: (T) -> Unit,
+) {
+    SettingBlock(rememberSettingHighlight(key)) {
+        SettingText(key.title, description)
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (choice in choices) {
+                ChoiceTile(
+                    selected = choice.value == selected,
+                    onClick = { onChoose(choice.value) },
+                    label = choice.name,
+                    modifier = Modifier.weight(1f).height(44.dp),
+                ) {
+                    Icon(choice.icon, contentDescription = null, tint = Omakey.colors.ink, modifier = Modifier.size(20.dp))
+                }
+            }
+        }
+    }
 }
 
 /** A key that can be one of a few one-tap [choices] or any one character typed in the field below. */

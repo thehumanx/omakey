@@ -112,7 +112,7 @@ internal enum class SettingKey(
     QUICK_ACCESS_TILES("Quick access", SettingsSectionKey.QUICK_ACCESS, listOf("quick settings", "tiles", "shortcuts", "toggles", "panel"), sectionLevel = true),
     AUTOFILL("Password manager logins", SettingsSectionKey.SUGGESTION_BAR, listOf("autofill suggestions", "password", "login", "bitwarden")),
     SPACEBAR_SIDE_KEY("Key next to the spacebar", SettingsSectionKey.BUTTONS, listOf("period", "comma", "full stop", "dot", ".", "voice", "microphone", "mic", "hide", "remove", "none")),
-    VOICE_IN_BAR("Voice button in the bar", SettingsSectionKey.BUTTONS, listOf("voice", "microphone", "mic", "dictation", "speech", "talk", "top right")),
+    BAR_BUTTON("Button at the end of the suggestion bar", SettingsSectionKey.BUTTONS, listOf("voice", "microphone", "mic", "dictation", "speech", "talk", "language", "globe", "emoji", "clipboard", "top right", "corner")),
     SPACEBAR_LABEL("Spacebar label", SettingsSectionKey.BUTTONS, listOf("spacebar", "language name", "omakey", "space bar text")),
     EMOJI_SLOT_KEY("Key left of the spacebar", SettingsSectionKey.BUTTONS, listOf("emoji", "swap", "switch", "globe", "language", "comma", "voice", "microphone", "mic", "hide", "remove", "none")),
     KEY_TEXT_SIZE("Key text size", SettingsSectionKey.KEYS, listOf("font size", "bigger letters", "smaller letters", "larger", "label")),

@@ -3268,6 +3268,20 @@ class KeyboardViewModel(
         }
     }
 
+    /** The bar's own panel button: brings the panel to the front, or closes it when it is what shows. */
+    fun toggleExtension(id: String) {
+        // The bar stays on screen beside the language list and resizing, which also use the key area.
+        languagePickerReturnsToQuickAccess = false
+        _uiState.update {
+            it.copy(
+                activeExtensionId = if (it.panelShowing(id)) null else id,
+                quickAccessOpen = false,
+                languagePickerOpen = false,
+                resizing = false,
+            )
+        }
+    }
+
     fun selectExtension(id: String) {
         // Closes quick access on the way in: both occupy the key-grid slot, so leaving the flag set
         // would mean the panel reappears the moment the extension closes.
