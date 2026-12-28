@@ -60,12 +60,14 @@ it too, and kind people from Reddit, GitHub and email keep making it better.
 
 ## What's new
 
-**7.2.0**
-- Hold Backspace, then slide left to delete. Typing fast no longer deletes words by accident.
-- Prefer to delete letter by letter? Now you can.
-- Clipboard search moved into the bar, so your clips get more room.
-- Remove the emoji key and it stays removed.
-- About 115 newer words, like "onboarding" and "livestream".
+**7.2.1**
+- Pick the button at the end of the suggestion bar: language, emoji, voice or clipboard.
+- Pick the left key on the symbols page too, then hold the key left of the spacebar to use it
+  without leaving the letters.
+- Search emoji in your own language. "gato", "Katze" and "кошка" all find a cat, once you update your
+  language pack.
+- English (UK) learned the newer words, like "onboarding" and "livestream". Update its pack too.
+- With TalkBack on, the Settings key on the symbols page works.
 
 Older releases are in the [changelog](CHANGELOG.md).
 

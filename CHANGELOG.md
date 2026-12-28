@@ -3,7 +3,10 @@
 All notable changes to omakey are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/).
 
-## [Unreleased]
+## [7.2.1] — 2026-12-28
+
+Pick the button at the end of the suggestion bar and the left key on the symbols page, hold the left
+key for it, and search emoji in your own language.
 
 ### Added
 - **Pick the button at the end of the suggestion bar**: language, emoji, voice typing or clipboard.
