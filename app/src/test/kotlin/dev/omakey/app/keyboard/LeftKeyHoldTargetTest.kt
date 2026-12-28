@@ -17,6 +17,13 @@ class LeftKeyHoldTargetTest {
         assertEquals(SpecialKeyCode.SETTINGS, vm.leftKeyHoldTarget(SpecialKeyCode.EXTENSIONS))
     }
 
+    @Test fun `accessible mode knows the held key and what it does, or that there is none`() = with(keyboard()) {
+        assertEquals(SpecialKeyCode.EXTENSIONS to SpecialKeyCode.SETTINGS, vm.leftKeyHold())
+        layoutPreferences.setEmojiSlotKey(dev.omakey.core.layout.HIDDEN_KEY)
+        pause(1)
+        assertNull(vm.leftKeyHold())
+    }
+
     @Test fun `on the symbols page itself the key keeps its own hold`() = with(keyboard()) {
         type("hi")
         tap(SpecialKeyCode.SYMBOLS)

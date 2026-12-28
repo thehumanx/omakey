@@ -3260,6 +3260,11 @@ class KeyboardViewModel(
         return dev.omakey.core.layout.LeftKeyHold.target(shown, symbolsPage(), heldCode)
     }
 
+    /** The key left of the spacebar and what holding it does, or null when it has no hold of its
+     * own right now. For accessible mode, which needs to know before the key is touched. */
+    fun leftKeyHold(): Pair<Int, Int>? =
+        dev.omakey.core.layout.LeftKeyHold.LEFT_KEYS.firstNotNullOfOrNull { code -> leftKeyHoldTarget(code)?.let { code to it } }
+
     /** Enter held: the emoji panel, or a plain Enter where emoji make no sense. See
      * [dev.omakey.core.layout.EnterLongPress]. Returns whether the panel opened. */
     fun onEnterLongPress(): Boolean {

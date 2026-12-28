@@ -21,7 +21,7 @@ object LeftKeyHold {
     }
 
     /** Everything the left key can be. With none, ?123 is what sits there, and it isn't one. */
-    private val LEFT_KEYS = setOf(
+    val LEFT_KEYS = setOf(
         SpecialKeyCode.EXTENSIONS, SpecialKeyCode.LANGUAGE, SpecialKeyCode.VOICE, SpecialKeyCode.EMOJI_SLOT_CHARACTER,
     )
 }

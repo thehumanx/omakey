@@ -4,6 +4,7 @@ import dev.omakey.app.keyboard.showsCandidatesOnKeys
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -925,6 +926,24 @@ internal fun KeyGrid(
                 .alpha(1f - maxOf(symbolModeAlpha.value, trackpadAlpha.value)),
         ) {
             val rowCount = androidx.compose.runtime.rememberUpdatedState(effectiveRows.size)
+            // With TalkBack the keys are plain buttons, so what the gesture handler does elsewhere
+            // is given to them here: the Settings key (the view model can't open Settings, so it
+            // did nothing) and the hold on the key left of the spacebar.
+            val openSettings by androidx.compose.runtime.rememberUpdatedState(onOpenSettings)
+            val onAccessibleTap = remember(onKeyTapStable) {
+                { code: Int -> if (code == SpecialKeyCode.SETTINGS) openSettings() else onKeyTapStable(code) }
+            }
+            val leftKeyHold = if (accessibleMode) {
+                remember(uiState.layout, uiState.layoutSettings, uiState.emojiSearch != null, uiState.clipboardSearch != null) {
+                    viewModel.leftKeyHold()?.let { (held, target) ->
+                        AccessibleHold(held, describeKey(KeyDefinition("", target))) {
+                            actOnLeftKeyHold(target, viewModel, { openSettings() }, feedback)
+                        }
+                    }
+                }
+            } else {
+                null
+            }
             effectiveRows.forEachIndexed { rowIndex, row ->
                 val onBoundsMeasuredStable = remember(rowIndex) {
                     { measured: List<Triple<Int, KeyDefinition, Rect>> ->
@@ -958,7 +977,8 @@ internal fun KeyGrid(
                             0.dp
                         },
                     homeRowTinted = layoutSettings.showMiddleRowStripe,
-                    onKeyTap = onKeyTapStable,
+                    onKeyTap = if (accessibleMode) onAccessibleTap else onKeyTapStable,
+                    accessibleHold = leftKeyHold,
                     ancestorCoordinates = ancestorCoordinatesStable,
                     onBoundsMeasured = onBoundsMeasuredStable,
                     fontFamily = fontFamily,
@@ -1367,6 +1387,12 @@ private fun describeKey(key: KeyDefinition, enterAction: Int = android.view.inpu
     else -> key.label
 }
 
+/** The key left of the spacebar was held: does [target], what the symbols page has in its place. */
+private fun actOnLeftKeyHold(target: Int, viewModel: KeyboardViewModel, onOpenSettings: () -> Unit, feedback: KeyboardFeedback) {
+    feedback.play(if (target == SpecialKeyCode.EXTENSIONS) FeedbackEvent.PANEL_OPEN else FeedbackEvent.ACTION)
+    if (target == SpecialKeyCode.SETTINGS) onOpenSettings() else viewModel.onKeyTap(target)
+}
+
 private fun handleGestureEvent(
     event: GestureEvent?,
     viewModel: KeyboardViewModel,
@@ -1434,10 +1460,7 @@ private fun handleGestureEvent(
             when {
                 // The key left of the spacebar: what the symbols page has in its place. Before the
                 // globe's own hold, which that replaces.
-                leftKeyTarget != null -> {
-                    feedback.play(if (leftKeyTarget == SpecialKeyCode.EXTENSIONS) FeedbackEvent.PANEL_OPEN else FeedbackEvent.ACTION)
-                    if (leftKeyTarget == SpecialKeyCode.SETTINGS) onOpenSettings() else viewModel.onKeyTap(leftKeyTarget)
-                }
+                leftKeyTarget != null -> actOnLeftKeyHold(leftKeyTarget, viewModel, onOpenSettings, feedback)
                 key?.code == SpecialKeyCode.LANGUAGE -> {
                     feedback.play(FeedbackEvent.PANEL_OPEN)
                     viewModel.openLanguagePicker()
@@ -1482,6 +1505,8 @@ internal fun KeyRowView(
     isHomeRow: Boolean,
     homeRowTinted: Boolean = true,
     onKeyTap: (Int) -> Unit,
+    /** The one key with a hold in accessible mode, where the gesture handler is off. */
+    accessibleHold: AccessibleHold? = null,
     ancestorCoordinates: () -> androidx.compose.ui.layout.LayoutCoordinates?,
     onBoundsMeasured: (List<Triple<Int, KeyDefinition, Rect>>) -> Unit,
     fontFamily: androidx.compose.ui.text.font.FontFamily? = null,
@@ -1663,6 +1688,7 @@ internal fun KeyRowView(
                     isHomeRow = isHomeRow,
                     homeRowTinted = homeRowTinted,
                     onKeyTap = onKeyTap,
+                    accessibleHold = accessibleHold?.takeIf { it.code == key.code },
                     fontFamily = fontFamily,
                     enterAction = enterAction,
                     alwaysShowUppercaseLetters = alwaysShowUppercaseLetters,
@@ -1677,8 +1703,12 @@ internal fun KeyRowView(
     }
 }
 
+/** What holding the key [code] does with TalkBack on, and how that is announced. */
+internal class AccessibleHold(val code: Int, val label: String, val action: () -> Unit)
+
 /** One key of [KeyRowView]. Its own composable so that a press or release recomposes just this
  * key: [isPressedState] is read only here. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun KeyCell(
     key: KeyDefinition,
@@ -1691,6 +1721,7 @@ private fun KeyCell(
     isHomeRow: Boolean,
     homeRowTinted: Boolean,
     onKeyTap: (Int) -> Unit,
+    accessibleHold: AccessibleHold? = null,
     fontFamily: androidx.compose.ui.text.font.FontFamily?,
     enterAction: Int,
     alwaysShowUppercaseLetters: Boolean,
@@ -1787,7 +1818,11 @@ private fun KeyCell(
             }
             .let { m ->
                 if (accessibleMode) {
-                    m.clickable(onClickLabel = keyDescription) { onKeyTap(key.code) }
+                    m.combinedClickable(
+                        onClickLabel = keyDescription,
+                        onLongClickLabel = accessibleHold?.label,
+                        onLongClick = accessibleHold?.action,
+                    ) { onKeyTap(key.code) }
                         .semantics { contentDescription = keyDescription }
                 } else {
                     m.semantics { contentDescription = keyDescription }

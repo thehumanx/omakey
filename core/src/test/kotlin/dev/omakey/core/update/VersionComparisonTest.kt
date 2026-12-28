@@ -1,6 +1,8 @@
 package dev.omakey.core.update
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -10,6 +12,14 @@ import org.junit.Test
  * numeric.
  */
 class VersionComparisonTest {
+
+    @Test
+    fun `only v and a number is an app release`() {
+        assertEquals("7.2.0", appVersionOf("v7.2.0"))
+        assertEquals("8", appVersionOf("v8"))
+        assertEquals("4.0.0-rc1", appVersionOf("v4.0.0-rc1"))
+        for (tag in listOf("packs", "packs-2027", "2027.1", "v", "vnext", "version9", "")) assertNull(tag, appVersionOf(tag))
+    }
 
     @Test
     fun `a higher patch version is newer`() {
