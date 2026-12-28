@@ -28,7 +28,7 @@ import dev.omakey.core.input.WordTracker
 import dev.omakey.core.layout.KeyDefinition
 import dev.omakey.core.layout.KeyboardLayout
 import dev.omakey.core.layout.KeyboardPlacement
-import dev.omakey.core.layout.withVoiceKey
+import dev.omakey.core.layout.withSymbolsSlot
 import dev.omakey.core.layout.LayoutPreferences
 import dev.omakey.core.layout.LayoutRepository
 import dev.omakey.core.layout.flippedOneHandedSide
@@ -497,8 +497,10 @@ class KeyboardViewModel(
             pushUndo(TextEdit(inserted = text))
             resetTypingState()
         }
+        /** The emoji panel's ABC: back to the letters, even when a symbols page opened it. */
         override fun close() {
             _uiState.update { it.copy(activeExtensionId = null) }
+            if (_uiState.value.layout.id in SYMBOLS_LAYOUT_IDS) onKeyTap(SpecialKeyCode.LETTERS)
         }
         /** The same backspace as the key: selection, undo and whole-emoji rules included. The emoji
          * panel's backspace used to delete through the text editor directly and skipped all three. */
@@ -3213,13 +3215,15 @@ class KeyboardViewModel(
         val digits = locale.profile.digits
         // The symbols page is shared by every language, but its digit row is the language's own.
         val voice = voiceAvailable
+        val slot = layoutPreferences.settings.value.symbolsSlot
+        val switchTargets = localeController.enabled.value.switchTargets()
         if (layout.id == Layouts.Symbols1.id) {
             return dev.omakey.core.layout.NumberRow.apply(
-                (if (fleksy) Layouts.Symbols1 else Layouts.ClassicSymbols1).withDigits(digits).withVoiceKey(voice), numberRow, digits,
+                (if (fleksy) Layouts.Symbols1 else Layouts.ClassicSymbols1).withDigits(digits).withSymbolsSlot(slot, switchTargets, voice), numberRow, digits,
             )
         }
         // Rebuilt from the bundled page, so re-displaying it (a setting changed) never stacks rows.
-        if (layout.id == Layouts.Symbols2.id) return dev.omakey.core.layout.NumberRow.apply(Layouts.Symbols2.withVoiceKey(voice), numberRow, digits)
+        if (layout.id == Layouts.Symbols2.id) return dev.omakey.core.layout.NumberRow.apply(Layouts.Symbols2.withSymbolsSlot(slot, switchTargets, voice), numberRow, digits)
         val letterLayers = setOfNotNull(locale.letterLayout.id, locale.letterLayout.shiftLayoutId)
         if (layout.id !in letterLayers) return layout
         // Shared with Settings' preview, so the two can't disagree about which keys there are.
@@ -3229,7 +3233,7 @@ class KeyboardViewModel(
         return dev.omakey.core.layout.LetterDisplay.apply(
             layout = layouts[layout.id] ?: locale.letterLayout.takeIf { it.id == layout.id } ?: layout,
             settings = layoutPreferences.settings.value,
-            switchTargets = localeController.enabled.value.switchTargets(),
+            switchTargets = switchTargets,
             languageLabel = spacebarLabel(locale),
             digits = digits,
             voiceAvailable = voice,
@@ -3245,6 +3249,21 @@ class KeyboardViewModel(
     fun onSymbolPeekChanged(open: Boolean) {
         if (_uiState.value.symbolPeekOpen != open) _uiState.update { it.copy(symbolPeekOpen = open) }
     }
+
+    /** The key to act on when [heldCode] is held, if it is the key left of the spacebar on the
+     * letters; null when the key keeps its own hold. In a search box a hold is a plain press. See
+     * [dev.omakey.core.layout.LeftKeyHold]. */
+    fun leftKeyHoldTarget(heldCode: Int): Int? {
+        val shown = _uiState.value.layout
+        val letters = locale().letterLayout
+        if (searchField != null || (shown.id != letters.id && shown.id != letters.shiftLayoutId)) return null
+        return dev.omakey.core.layout.LeftKeyHold.target(shown, symbolsPage(), heldCode)
+    }
+
+    /** The key left of the spacebar and what holding it does, or null when it has no hold of its
+     * own right now. For accessible mode, which needs to know before the key is touched. */
+    fun leftKeyHold(): Pair<Int, Int>? =
+        dev.omakey.core.layout.LeftKeyHold.LEFT_KEYS.firstNotNullOfOrNull { code -> leftKeyHoldTarget(code)?.let { code to it } }
 
     /** Enter held: the emoji panel, or a plain Enter where emoji make no sense. See
      * [dev.omakey.core.layout.EnterLongPress]. Returns whether the panel opened. */
@@ -3265,6 +3284,20 @@ class KeyboardViewModel(
             ?: return
         _uiState.update {
             it.copy(activeExtensionId = if (it.activeExtensionId != null) null else preferredId)
+        }
+    }
+
+    /** The bar's own panel button: brings the panel to the front, or closes it when it is what shows. */
+    fun toggleExtension(id: String) {
+        // The bar stays on screen beside the language list and resizing, which also use the key area.
+        languagePickerReturnsToQuickAccess = false
+        _uiState.update {
+            it.copy(
+                activeExtensionId = if (it.panelShowing(id)) null else id,
+                quickAccessOpen = false,
+                languagePickerOpen = false,
+                resizing = false,
+            )
         }
     }
 

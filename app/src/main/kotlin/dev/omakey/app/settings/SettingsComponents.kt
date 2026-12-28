@@ -62,9 +62,11 @@ import androidx.compose.material3.SegmentedButton
 import dev.omakey.core.layout.LayoutPreferences
 import dev.omakey.core.layout.LayoutSettings
 import dev.omakey.core.layout.DEFAULT_SPACEBAR_SIDE_KEY
+import dev.omakey.core.layout.BarButton
 import dev.omakey.core.layout.EMOJI_SLOT_DEFAULT
 import dev.omakey.core.layout.EMOJI_SLOT_LANGUAGE
 import dev.omakey.core.layout.HIDDEN_KEY
+import dev.omakey.core.layout.SymbolsSlot
 import dev.omakey.core.layout.VOICE_KEY
 import dev.omakey.core.layout.sanitizeEmojiSlotKey
 import dev.omakey.core.layout.MAX_POPUP_SYMBOLS
@@ -470,7 +472,12 @@ internal fun TapPreviewStylePicker(settings: LayoutSettings, layoutPreferences: 
  * page shown can't be turned off — see [dev.omakey.app.keyboard.TopStripSettings].
  */
 @Composable
-internal fun BarPagesPage(topStripPreferences: dev.omakey.app.keyboard.TopStripTabPreferences, numberRow: Boolean) {
+internal fun BarPagesPage(
+    topStripPreferences: dev.omakey.app.keyboard.TopStripTabPreferences,
+    numberRow: Boolean,
+    /** The button at the bar's end, set under Suggestions, the one page that shows it. */
+    barButton: @Composable () -> Unit,
+) {
     val settings by topStripPreferences.settings.collectAsState()
     val pages = settings.pages(numberRow)
     val context = LocalContext.current
@@ -490,6 +497,7 @@ internal fun BarPagesPage(topStripPreferences: dev.omakey.app.keyboard.TopStripT
                     onValueChange = { topStripPreferences.setPageShown(dev.omakey.app.keyboard.TopStripTab.SUGGESTIONS, it, numberRow) },
                 ),
             )
+            Box(Modifier.padding(horizontal = 16.dp)) { barButton() }
             Box(Modifier.padding(start = 54.dp)) {
                 SettingsRowLayout(
                     title = SettingKey.AUTOFILL.title,
@@ -863,7 +871,7 @@ internal fun HoldingSection(gesturePreferences: GesturePreferences) {
     val settings by gesturePreferences.settings.collectAsState()
     SliderSetting(
         title = SettingKey.HOLD_TIME.title,
-        description = "How long to hold a key for accents, caps lock, the spacebar trackpad, Backspace and emoji on Enter.",
+        description = "How long to hold a key for accents, caps lock, the spacebar trackpad, Backspace, emoji on Enter and the key left of the spacebar.",
         value = settings.longPressDelayMs.toFloat(),
         onValueChange = { gesturePreferences.setLongPressDelayMs(it.roundToInt()) },
         range = GestureSettings.MIN_LONG_PRESS_MS.toFloat()..GestureSettings.MAX_LONG_PRESS_MS.toFloat(),
@@ -1288,20 +1296,64 @@ private fun List<Pair<String, KeyChoiceLabel>>.withVoice(available: Boolean): Li
 private fun voiceDescription(available: Boolean): String =
     if (available) "Voice typing: hands over to your phone's voice keyboard" else "Voice typing, but this phone has no voice keyboard: the key shows its default"
 
-/** The microphone at the bar's right end, the top-right corner; only offered with voice typing. */
+/** The key left of the spacebar on the symbols pages, which is also what holding the one on the
+ * letters does. Voice is only offered with a voice keyboard; without one that key is Settings. */
 @Composable
-internal fun VoiceInBarToggle(settings: LayoutSettings, layoutPreferences: LayoutPreferences, voiceAvailable: Boolean) {
-    if (!voiceAvailable && !settings.voiceInBar) return
-    SettingToggle(
-        key = SettingKey.VOICE_IN_BAR,
-        description = if (voiceAvailable) {
-            "A microphone in the top-right corner, at the end of the suggestion bar. It hands over to your phone's voice typing."
-        } else {
-            "This phone has no voice keyboard, so the button isn't shown."
-        },
-        checked = settings.voiceInBar,
-        onCheckedChange = layoutPreferences::setVoiceInBar,
-    )
+internal fun SymbolsSlotRow(settings: LayoutSettings, layoutPreferences: LayoutPreferences, voiceAvailable: Boolean) = IconChoiceRow(
+    key = SettingKey.SYMBOLS_SLOT,
+    description = "Holding the left key on the letters does this too, like holding a letter for its symbol. Language needs two or more.",
+    choices = listOfNotNull(
+        IconChoice(SymbolsSlot.VOICE, OmakeyIcons.Mic, "Voice typing").takeIf { voiceAvailable },
+        IconChoice(SymbolsSlot.EMOJI, OmakeyIcons.Emoji, "Emoji"),
+        IconChoice(SymbolsSlot.LANGUAGE, OmakeyIcons.Globe, "Switch language"),
+        IconChoice(SymbolsSlot.SETTINGS, dev.omakey.core.icons.PhosphorGear, "Settings"),
+    ),
+    selected = settings.symbolsSlot.takeUnless { it == SymbolsSlot.VOICE && !voiceAvailable } ?: SymbolsSlot.SETTINGS,
+    onChoose = layoutPreferences::setSymbolsSlot,
+)
+
+/** The button at the suggestion bar's right end, the top-right corner. Voice is only offered with a
+ * voice keyboard; chosen before that one went away, the corner follows the language rule. */
+@Composable
+internal fun BarButtonRow(settings: LayoutSettings, layoutPreferences: LayoutPreferences, voiceAvailable: Boolean) = IconChoiceRow(
+    key = SettingKey.BAR_BUTTON,
+    description = "The top-right corner, above the keys. Language shows with two or more, unless the globe is on the keyboard or you swipe the spacebar to switch.",
+    choices = listOfNotNull(
+        IconChoice(BarButton.LANGUAGE, OmakeyIcons.Globe, "Switch language"),
+        IconChoice(BarButton.EMOJI, OmakeyIcons.Emoji, "Emoji"),
+        IconChoice(BarButton.VOICE, OmakeyIcons.Mic, "Voice typing").takeIf { voiceAvailable },
+        IconChoice(BarButton.CLIPBOARD, OmakeyIcons.Clipboard, "Clipboard"),
+    ),
+    selected = settings.barButton.takeUnless { it == BarButton.VOICE && !voiceAvailable } ?: BarButton.LANGUAGE,
+    onChoose = layoutPreferences::setBarButton,
+)
+
+private class IconChoice<T>(val value: T, val icon: androidx.compose.ui.graphics.vector.ImageVector, val name: String)
+
+/** One of a few [choices], each an icon tile. */
+@Composable
+private fun <T> IconChoiceRow(
+    key: SettingKey,
+    description: String,
+    choices: List<IconChoice<T>>,
+    selected: T,
+    onChoose: (T) -> Unit,
+) {
+    SettingBlock(rememberSettingHighlight(key)) {
+        SettingText(key.title, description)
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (choice in choices) {
+                ChoiceTile(
+                    selected = choice.value == selected,
+                    onClick = { onChoose(choice.value) },
+                    label = choice.name,
+                    modifier = Modifier.weight(1f).height(44.dp),
+                ) {
+                    Icon(choice.icon, contentDescription = null, tint = Omakey.colors.ink, modifier = Modifier.size(20.dp))
+                }
+            }
+        }
+    }
 }
 
 /** A key that can be one of a few one-tap [choices] or any one character typed in the field below. */

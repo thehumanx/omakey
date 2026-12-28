@@ -60,12 +60,14 @@ it too, and kind people from Reddit, GitHub and email keep making it better.
 
 ## What's new
 
-**7.2.0**
-- Hold Backspace, then slide left to delete. Typing fast no longer deletes words by accident.
-- Prefer to delete letter by letter? Now you can.
-- Clipboard search moved into the bar, so your clips get more room.
-- Remove the emoji key and it stays removed.
-- About 115 newer words, like "onboarding" and "livestream".
+**7.2.1**
+- Pick the button at the end of the suggestion bar: language, emoji, voice or clipboard.
+- Pick the left key on the symbols page too, then hold the key left of the spacebar to use it
+  without leaving the letters.
+- Search emoji in your own language. "gato", "Katze" and "кошка" all find a cat, once you update your
+  language pack.
+- English (UK) learned the newer words, like "onboarding" and "livestream". Update its pack too.
+- With TalkBack on, the Settings key on the symbols page works.
 
 Older releases are in the [changelog](CHANGELOG.md).
 
@@ -158,7 +160,8 @@ A few finer points:
   is in Settings → Keys → Symbols, and so are your own long-press symbols, up to 10 of them.
 - **Your pick beside the spacebar.** On the right: a full stop, a comma or any character. On the left:
   emoji, the language switch, the microphone or any character. Keep hitting them by accident? Choose
-  None and the spacebar grows. Settings → Keys → Beside the spacebar.
+  None and the spacebar grows. Hold the left key for whatever the symbols page has in its place, which
+  is yours to pick too. Settings → Keys → Beside the spacebar.
 - **Voice typing** hands over to your phone's own voice keyboard and comes back when you're done.
   omakey never listens itself.
 - **A number pad** opens by itself for prices, codes, phone numbers, dates and times. You can turn it
@@ -200,7 +203,8 @@ Autocorrect is off when you install omakey. Turn it on in Settings → Correctio
 ### Clipboard, snippets and text tools
 
 The bar above the keys has pages for suggestions, snippets, numbers and tools. Swipe between them, and
-choose which ones show in Settings → Extension bar pages.
+choose which ones show in Settings → Extension bar pages. The button at the end of the suggestions is
+your pick there too: language, emoji, voice or clipboard.
 
 - **Clipboard history** keeps text and images, even ones you copied with the keyboard closed. Hold a
   clip to pin or remove it. Pinned ones stay at the top. Clips can clear themselves after an hour, a
@@ -265,8 +269,9 @@ English is built in. Get the others in Settings → Languages → "Get more lang
 Accents and spellings are put back when autocorrect is on. German, Polish and Ukrainian need omakey
 6.3.0 or newer. Turkish and English (UK) need 7.1.0 or newer.
 
-- **Switching:** with two or more languages, a globe appears in the bar. Tap it for the next one, hold
-  it to choose. You can also put it beside the spacebar.
+- **Switching:** with two or more languages, a globe appears in the bar, unless you picked another
+  button for that spot. Tap it for the next one, hold it to choose. You can also put it beside the
+  spacebar, and Quick access has the whole list.
 - **Your currency sign** takes the dollar's place. The dollar is still on the symbols pages.
 - **Each language learns its own words,** and keeps them if you remove it and add it back.
 - **No internet on that phone?** Download a pack's `.zip` from the

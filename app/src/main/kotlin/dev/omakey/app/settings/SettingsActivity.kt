@@ -441,6 +441,7 @@ private fun SettingsScreen(
                             CapitalizationToggleSection(layoutSettings, layoutPreferences)
                             SecondarySymbolsToggle(layoutSettings, layoutPreferences)
                             KeyTextSizePicker(layoutSettings, layoutPreferences)
+                            SpacebarLabelRow(layoutSettings, layoutPreferences)
                             TapPreviewStylePicker(layoutSettings, layoutPreferences)
                         }
                         SettingsSectionKey.FONT -> FontPicker(fontPreferences, currentFontId)
@@ -453,13 +454,14 @@ private fun SettingsScreen(
                             EdgePaddingToggle(layoutSettings, layoutPreferences)
                             SplitDuplicateKeysToggle(layoutSettings, layoutPreferences)
                         }
-                        SettingsSectionKey.SUGGESTION_BAR -> BarPagesPage(topStripPreferences, layoutSettings.numberRow)
+                        SettingsSectionKey.SUGGESTION_BAR -> BarPagesPage(topStripPreferences, layoutSettings.numberRow) {
+                            BarButtonRow(layoutSettings, layoutPreferences, voiceAvailable)
+                        }
                         SettingsSectionKey.QUICK_ACCESS -> QuickAccessTilesPage()
                         SettingsSectionKey.BUTTONS -> {
                             EmojiSlotKeyRow(layoutSettings, layoutPreferences, voiceAvailable)
                             SpacebarSideKeyRow(layoutSettings, layoutPreferences, voiceAvailable)
-                            VoiceInBarToggle(layoutSettings, layoutPreferences, voiceAvailable)
-                            SpacebarLabelRow(layoutSettings, layoutPreferences)
+                            SymbolsSlotRow(layoutSettings, layoutPreferences, voiceAvailable)
                         }
                         SettingsSectionKey.SYMBOLS -> {
                             FleksySymbolsToggle(layoutSettings, layoutPreferences)

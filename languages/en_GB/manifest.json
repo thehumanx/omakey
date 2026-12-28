@@ -4,7 +4,7 @@
  "nativeName": "English (UK)",
  "currency": "£",
  "shortLabel": "EN GB",
- "packVersion": "1.0.0",
+ "packVersion": "1.1.0",
  "packFormat": 1,
  "minAppVersionCode": 78,
  "base": "en_US",

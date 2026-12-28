@@ -598,7 +598,7 @@ class OmakeyInputMethodService :
             // Same test KeyboardRoot uses for accessible mode, where swipes are off.
             gesturesActive = !accessibilityPreferences.forceAccessibleMode.value &&
                 getSystemService(android.view.accessibility.AccessibilityManager::class.java)?.isTouchExplorationEnabled != true,
-            voiceInBar = state?.layoutSettings?.voiceInBar ?: false,
+            choice = state?.layoutSettings?.barButton ?: dev.omakey.core.layout.BarButton.LANGUAGE,
             voiceAvailable = state?.voiceAvailable ?: false,
         )
         return InlineAutofillStyle.request(

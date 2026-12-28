@@ -198,3 +198,8 @@ fun KeyboardUiState.showsCandidatesOnKeys(accessibleMode: Boolean): Boolean =
         layoutId = layout.id,
         emojiSearchOpen = emojiSearch != null || clipboardSearch != null,
     )
+
+/** Whether the extension panel [id] is what the key area shows now. The language list and quick
+ * access are drawn in front of an open panel, so it can be open without showing. */
+fun KeyboardUiState.panelShowing(id: String): Boolean =
+    activeExtensionId == id && !languagePickerOpen && !quickAccessOpen

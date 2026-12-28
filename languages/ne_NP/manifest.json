@@ -3,7 +3,7 @@
  "displayName": "Nepali",
  "nativeName": "नेपाली",
  "currency": "₨",
- "packVersion": "1.1.0",
+ "packVersion": "1.2.0",
  "packFormat": 1,
  "letterLayout": "qwerty_ne",
  "letterLayoutChoices": [
@@ -16,6 +16,7 @@
   "layouts/devanagari_ne_shift.json"
  ],
  "model": "lm.bin",
+ "emojiKeywords": "emoji_keywords.tsv",
  "profile": "profile.json",
  "license": "CC BY-SA 4.0 (derived from Nepali Wikipedia); see sources"
 }

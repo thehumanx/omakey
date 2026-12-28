@@ -91,10 +91,10 @@ class EmojiSearch internal constructor(internal val entries: List<Entry>) {
                 .toList(),
         )
 
-        /** Lowercase letter/digit runs: "flag: Côte d’Ivoire" → flag, côte, d, ivoire. */
+        /** Lowercase letter/digit runs, vowel signs included: "flag: Côte d’Ivoire" → flag, côte, d, ivoire. */
         private fun words(text: String): List<String> =
             text.lowercase(Locale.ROOT).split(NON_WORD).filter { it.isNotEmpty() }
 
-        private val NON_WORD = Regex("[^\\p{L}\\p{N}]+")
+        private val NON_WORD = Regex("[^\\p{L}\\p{M}\\p{N}]+")
     }
 }

@@ -16,22 +16,3 @@ internal fun micKey(key: KeyDefinition): KeyDefinition = key.copy(
     keyType = KeyType.SPECIAL,
     popupChars = emptyList(),
 )
-
-/**
- * The symbols pages with the Settings key turned into a microphone, where Fleksy has it, when the
- * phone has a voice typing keyboard to hand over to ([available]). Unchanged otherwise, so there is
- * never a microphone that does nothing. Settings stays a long-press on the emoji key away, and in
- * Quick access.
- */
-fun KeyboardLayout.withVoiceKey(available: Boolean): KeyboardLayout {
-    if (!available || keyForCode(SpecialKeyCode.SETTINGS) == null) return this
-    return copy(
-        rows = rows.map { row ->
-            row.copy(
-                keys = row.keys.map { key ->
-                    if (key.code == SpecialKeyCode.SETTINGS) micKey(key) else key
-                },
-            )
-        },
-    )
-}

@@ -66,7 +66,9 @@ class GithubReleaseUpdateChecker(
                     val json = JSONObject(body)
                     val tagName = json.getString("tag_name")
                     val releaseUrl = json.getString("html_url")
-                    val latestVersion = tagName.removePrefix("v")
+                    // "Latest" is whatever release was marked so; `packs` must never be, but if it
+                    // were, say the check failed rather than "up to date".
+                    val latestVersion = appVersionOf(tagName) ?: return@withContext UpdateCheckOutcome.Error
                     UpdateCheckOutcome.Success(
                         UpdateCheckResult(
                             updateAvailable = isNewerVersion(latestVersion, currentVersion),
@@ -106,6 +108,13 @@ class GithubReleaseUpdateChecker(
         const val TIMEOUT_MS = 10_000
     }
 }
+
+/** The app version a release [tag] names ("v7.2.0" is 7.2.0), or null for a tag that isn't an app
+ * release, such as the language packs' `packs`. */
+internal fun appVersionOf(tag: String): String? =
+    tag.takeIf { APP_TAG.matches(it) }?.removePrefix("v")
+
+private val APP_TAG = Regex("""v\d+(\.\d+)*([-+.]?[A-Za-z0-9.]+)?""")
 
 /**
  * Whether [latest] is a release the user does not already have.

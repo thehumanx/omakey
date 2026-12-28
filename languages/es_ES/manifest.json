@@ -3,13 +3,14 @@
  "displayName": "Spanish",
  "nativeName": "Español",
  "currency": "€",
- "packVersion": "1.1.0",
+ "packVersion": "1.2.0",
  "packFormat": 1,
  "letterLayout": "qwerty_es",
  "layouts": [
   "layouts/qwerty_es.json"
  ],
  "model": "lm.bin",
+ "emojiKeywords": "emoji_keywords.tsv",
  "profile": "profile.json",
  "license": "CC BY-SA 3.0 (derived in part from FrequencyWords); see sources"
 }

@@ -3,7 +3,7 @@
  "displayName": "Turkish",
  "nativeName": "Türkçe",
  "currency": "₺",
- "packVersion": "1.0.0",
+ "packVersion": "1.1.0",
  "packFormat": 1,
  "minAppVersionCode": 78,
  "letterLayout": "qwerty_tr",
@@ -19,6 +19,7 @@
   "layouts/qwerty_letters_tr.json"
  ],
  "model": "lm.bin",
+ "emojiKeywords": "emoji_keywords.tsv",
  "profile": "profile.json",
  "license": "CC BY-SA 3.0 (derived in part from FrequencyWords); see sources"
 }
