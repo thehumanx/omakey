@@ -28,7 +28,7 @@ import dev.omakey.core.input.WordTracker
 import dev.omakey.core.layout.KeyDefinition
 import dev.omakey.core.layout.KeyboardLayout
 import dev.omakey.core.layout.KeyboardPlacement
-import dev.omakey.core.layout.withVoiceKey
+import dev.omakey.core.layout.withSymbolsSlot
 import dev.omakey.core.layout.LayoutPreferences
 import dev.omakey.core.layout.LayoutRepository
 import dev.omakey.core.layout.flippedOneHandedSide
@@ -3213,13 +3213,15 @@ class KeyboardViewModel(
         val digits = locale.profile.digits
         // The symbols page is shared by every language, but its digit row is the language's own.
         val voice = voiceAvailable
+        val slot = layoutPreferences.settings.value.symbolsSlot
+        val switchTargets = localeController.enabled.value.switchTargets()
         if (layout.id == Layouts.Symbols1.id) {
             return dev.omakey.core.layout.NumberRow.apply(
-                (if (fleksy) Layouts.Symbols1 else Layouts.ClassicSymbols1).withDigits(digits).withVoiceKey(voice), numberRow, digits,
+                (if (fleksy) Layouts.Symbols1 else Layouts.ClassicSymbols1).withDigits(digits).withSymbolsSlot(slot, switchTargets, voice), numberRow, digits,
             )
         }
         // Rebuilt from the bundled page, so re-displaying it (a setting changed) never stacks rows.
-        if (layout.id == Layouts.Symbols2.id) return dev.omakey.core.layout.NumberRow.apply(Layouts.Symbols2.withVoiceKey(voice), numberRow, digits)
+        if (layout.id == Layouts.Symbols2.id) return dev.omakey.core.layout.NumberRow.apply(Layouts.Symbols2.withSymbolsSlot(slot, switchTargets, voice), numberRow, digits)
         val letterLayers = setOfNotNull(locale.letterLayout.id, locale.letterLayout.shiftLayoutId)
         if (layout.id !in letterLayers) return layout
         // Shared with Settings' preview, so the two can't disagree about which keys there are.
@@ -3229,7 +3231,7 @@ class KeyboardViewModel(
         return dev.omakey.core.layout.LetterDisplay.apply(
             layout = layouts[layout.id] ?: locale.letterLayout.takeIf { it.id == layout.id } ?: layout,
             settings = layoutPreferences.settings.value,
-            switchTargets = localeController.enabled.value.switchTargets(),
+            switchTargets = switchTargets,
             languageLabel = spacebarLabel(locale),
             digits = digits,
             voiceAvailable = voice,

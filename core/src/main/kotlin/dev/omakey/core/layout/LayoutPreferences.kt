@@ -75,6 +75,9 @@ data class LayoutSettings(
     /** What the key right of the spacebar types: one character, [HIDDEN_KEY] for
      * no key, or [DEFAULT_SPACEBAR_SIDE_KEY] for the language's own ("." / "।"). See [withSpacebarSideKey]. */
     val spacebarSideKey: String = DEFAULT_SPACEBAR_SIDE_KEY,
+    /** The key left of the spacebar on the symbols pages, and what holding the one on the letters
+     * does. See [withSymbolsSlot] and [LeftKeyHold]. */
+    val symbolsSlot: SymbolsSlot = SymbolsSlot.VOICE,
     /** The button at the suggestion bar's right end, the top-right corner. See
      * [SuggestionBarButtons.trailing] for when it shows. */
     val barButton: BarButton = BarButton.LANGUAGE,
@@ -150,6 +153,7 @@ class LayoutPreferences(context: Context) {
     fun setPopupSymbols(input: String) = update { it.copy(popupSymbols = parsePopupSymbols(input)) }
     fun setSpacebarSideKey(value: String) = update { it.copy(spacebarSideKey = sanitizeSpacebarSideKey(value)) }
 
+    fun setSymbolsSlot(value: SymbolsSlot) = update { it.copy(symbolsSlot = value) }
     fun setBarButton(value: BarButton) = update { it.copy(barButton = value) }
     fun setSpacebarLabel(mode: String) = update { it.copy(spacebarLabel = SpacebarLabel.sanitize(mode)) }
     fun setNumberPad(enabled: Boolean) = update { it.copy(numberPad = enabled) }
@@ -206,6 +210,7 @@ class LayoutPreferences(context: Context) {
             putBoolean(KEY_NUMBER_PAD_PHONE, next.numberPadPhone)
             putBoolean(KEY_NUMBER_PAD_DATETIME, next.numberPadDateTime)
             putString(KEY_SPACEBAR_SIDE_KEY, next.spacebarSideKey)
+            putString(KEY_SYMBOLS_SLOT, next.symbolsSlot.name)
             putString(KEY_BAR_BUTTON, next.barButton.name)
             // Still written, so a downgrade to a build with only the voice switch keeps it.
             putBoolean(KEY_VOICE_IN_BAR, next.barButton == BarButton.VOICE)
@@ -253,6 +258,7 @@ class LayoutPreferences(context: Context) {
         numberPadPhone = prefs.getBoolean(KEY_NUMBER_PAD_PHONE, true),
         numberPadDateTime = prefs.getBoolean(KEY_NUMBER_PAD_DATETIME, true),
         spacebarSideKey = sanitizeSpacebarSideKey(prefs.getString(KEY_SPACEBAR_SIDE_KEY, null)),
+        symbolsSlot = SymbolsSlot.fromStored(prefs.getString(KEY_SYMBOLS_SLOT, null)),
         barButton = BarButton.fromStored(
             prefs.getString(KEY_BAR_BUTTON, null),
             legacyVoiceInBar = prefs.getBoolean(KEY_VOICE_IN_BAR, false),
@@ -278,6 +284,7 @@ class LayoutPreferences(context: Context) {
         const val KEY_NUMBER_PAD_PHONE = "number_pad_phone"
         const val KEY_NUMBER_PAD_DATETIME = "number_pad_datetime"
         const val KEY_SPACEBAR_SIDE_KEY = "spacebar_side_key"
+        const val KEY_SYMBOLS_SLOT = "symbols_slot_key"
         const val KEY_BAR_BUTTON = "bar_button"
         const val KEY_VOICE_IN_BAR = "voice_in_bar"
         const val KEY_SPACEBAR_LABEL = "spacebar_label"

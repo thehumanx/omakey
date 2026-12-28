@@ -1,33 +1,7 @@
 package dev.omakey.core.layout
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertSame
 import org.junit.Test
-
-class VoiceKeyTest {
-    @Test
-    fun `the symbols page's settings key becomes the microphone, same width`() {
-        val settings = Layouts.Symbols1.keyForCode(SpecialKeyCode.SETTINGS)!!
-        val shown = Layouts.Symbols1.withVoiceKey(available = true)
-        assertNull(shown.keyForCode(SpecialKeyCode.SETTINGS))
-        val mic = shown.keyForCode(SpecialKeyCode.VOICE)
-        assertNotNull(mic)
-        mic!!
-        assertEquals(settings.widthWeight, mic.widthWeight)
-    }
-
-    @Test
-    fun `no voice keyboard, no microphone`() {
-        assertSame(Layouts.Symbols1, Layouts.Symbols1.withVoiceKey(available = false))
-    }
-
-    @Test
-    fun `letters have no settings key to replace`() {
-        assertSame(Layouts.QwertyEnUS, Layouts.QwertyEnUS.withVoiceKey(available = true))
-    }
-}
 
 class VoiceSlotsTest {
     private fun shown(settings: LayoutSettings, voice: Boolean) =

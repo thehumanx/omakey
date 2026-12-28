@@ -457,6 +457,7 @@ private fun SettingsScreen(
                         SettingsSectionKey.QUICK_ACCESS -> QuickAccessTilesPage()
                         SettingsSectionKey.BUTTONS -> {
                             EmojiSlotKeyRow(layoutSettings, layoutPreferences, voiceAvailable)
+                            SymbolsSlotRow(layoutSettings, layoutPreferences, voiceAvailable)
                             SpacebarSideKeyRow(layoutSettings, layoutPreferences, voiceAvailable)
                             BarButtonRow(layoutSettings, layoutPreferences, voiceAvailable)
                             SpacebarLabelRow(layoutSettings, layoutPreferences)

@@ -28,8 +28,9 @@ object SpecialKeyCode {
     /** The key left of the spacebar when the user set it to type a character instead of opening
      * emoji (see `withEmojiSlotKey`). The key carries the character as its text. */
     const val EMOJI_SLOT_CHARACTER = -10
-    /** Hands over to the phone's voice typing keyboard. Never stored: it takes the [SETTINGS] key's
-     * slot on the symbols pages only when there is a voice keyboard to hand to (`withVoiceKey`). */
+    /** Hands over to the phone's voice typing keyboard. Never stored in a layout:
+     * it takes a key's place only when there is a voice keyboard to hand to (see `VOICE_KEY` and
+     * `withSymbolsSlot`). */
     const val VOICE = -11
 }
 

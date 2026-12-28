@@ -66,6 +66,7 @@ import dev.omakey.core.layout.BarButton
 import dev.omakey.core.layout.EMOJI_SLOT_DEFAULT
 import dev.omakey.core.layout.EMOJI_SLOT_LANGUAGE
 import dev.omakey.core.layout.HIDDEN_KEY
+import dev.omakey.core.layout.SymbolsSlot
 import dev.omakey.core.layout.VOICE_KEY
 import dev.omakey.core.layout.sanitizeEmojiSlotKey
 import dev.omakey.core.layout.MAX_POPUP_SYMBOLS
@@ -1288,6 +1289,22 @@ private fun List<Pair<String, KeyChoiceLabel>>.withVoice(available: Boolean): Li
 /** Chosen on a phone that has since lost its voice keyboard: say why the key shows its default. */
 private fun voiceDescription(available: Boolean): String =
     if (available) "Voice typing: hands over to your phone's voice keyboard" else "Voice typing, but this phone has no voice keyboard: the key shows its default"
+
+/** The key left of the spacebar on the symbols pages, which is also what holding the one on the
+ * letters does. Voice is only offered with a voice keyboard; without one that key is Settings. */
+@Composable
+internal fun SymbolsSlotRow(settings: LayoutSettings, layoutPreferences: LayoutPreferences, voiceAvailable: Boolean) = IconChoiceRow(
+    key = SettingKey.SYMBOLS_SLOT,
+    description = "Also what holding the key left of the spacebar does, like holding a letter for its symbol. Language needs two or more.",
+    choices = listOfNotNull(
+        IconChoice(SymbolsSlot.VOICE, OmakeyIcons.Mic, "Voice typing").takeIf { voiceAvailable },
+        IconChoice(SymbolsSlot.EMOJI, OmakeyIcons.Emoji, "Emoji"),
+        IconChoice(SymbolsSlot.LANGUAGE, OmakeyIcons.Globe, "Switch language"),
+        IconChoice(SymbolsSlot.SETTINGS, dev.omakey.core.icons.PhosphorGear, "Settings"),
+    ),
+    selected = settings.symbolsSlot.takeUnless { it == SymbolsSlot.VOICE && !voiceAvailable } ?: SymbolsSlot.SETTINGS,
+    onChoose = layoutPreferences::setSymbolsSlot,
+)
 
 /** The button at the suggestion bar's right end, the top-right corner. Voice is only offered with a
  * voice keyboard; chosen before that one went away, the corner follows the language rule. */

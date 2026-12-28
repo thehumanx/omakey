@@ -115,6 +115,7 @@ internal enum class SettingKey(
     BAR_BUTTON("Button at the end of the suggestion bar", SettingsSectionKey.BUTTONS, listOf("voice", "microphone", "mic", "dictation", "speech", "talk", "language", "globe", "emoji", "clipboard", "top right", "corner")),
     SPACEBAR_LABEL("Spacebar label", SettingsSectionKey.BUTTONS, listOf("spacebar", "language name", "omakey", "space bar text")),
     EMOJI_SLOT_KEY("Key left of the spacebar", SettingsSectionKey.BUTTONS, listOf("emoji", "swap", "switch", "globe", "language", "comma", "voice", "microphone", "mic", "hide", "remove", "none")),
+    SYMBOLS_SLOT("Left key on the symbols page", SettingsSectionKey.BUTTONS, listOf("symbols", "123", "gear", "settings", "emoji", "voice", "microphone", "mic", "language", "globe", "hold", "long press")),
     KEY_TEXT_SIZE("Key text size", SettingsSectionKey.KEYS, listOf("font size", "bigger letters", "smaller letters", "larger", "label")),
     TAP_PREVIEW("Key press popup", SettingsSectionKey.KEYS, listOf("preview", "bubble", "magnify", "slim", "lift", "classic")),
     FLEKSY_SYMBOLS("Fleksy symbol layout", SettingsSectionKey.SYMBOLS, listOf("keep fleksy secondary keys layout", "?123", "symbols page")),
