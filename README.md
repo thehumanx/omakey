@@ -159,8 +159,7 @@ A few finer points:
 - **Your pick beside the spacebar.** On the right: a full stop, a comma or any character. On the left:
   emoji, the language switch, the microphone or any character. Keep hitting them by accident? Choose
   None and the spacebar grows. Hold the left key for whatever the symbols page has in its place, which
-  is yours to pick too, and so is the button at the end of the suggestion bar. Settings → Keys →
-  Beside the spacebar.
+  is yours to pick too. Settings → Keys → Beside the spacebar.
 - **Voice typing** hands over to your phone's own voice keyboard and comes back when you're done.
   omakey never listens itself.
 - **A number pad** opens by itself for prices, codes, phone numbers, dates and times. You can turn it
@@ -202,7 +201,8 @@ Autocorrect is off when you install omakey. Turn it on in Settings → Correctio
 ### Clipboard, snippets and text tools
 
 The bar above the keys has pages for suggestions, snippets, numbers and tools. Swipe between them, and
-choose which ones show in Settings → Extension bar pages.
+choose which ones show in Settings → Extension bar pages. The button at the end of the suggestions is
+your pick there too: language, emoji, voice or clipboard.
 
 - **Clipboard history** keeps text and images, even ones you copied with the keyboard closed. Hold a
   clip to pin or remove it. Pinned ones stay at the top. Clips can clear themselves after an hour, a

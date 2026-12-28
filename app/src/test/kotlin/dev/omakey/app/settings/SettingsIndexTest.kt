@@ -45,6 +45,22 @@ class SettingsIndexTest {
     }
 
     @Test
+    fun `beside the spacebar holds only the keys there`() {
+        assertEquals(
+            setOf(SettingKey.EMOJI_SLOT_KEY, SettingKey.SPACEBAR_SIDE_KEY, SettingKey.SYMBOLS_SLOT),
+            SettingKey.entries.filter { it.section == SettingsSectionKey.BUTTONS }.toSet(),
+        )
+        assertEquals(SettingsPage.BAR_PAGES, SettingKey.BAR_BUTTON.section.page)
+        assertEquals(SettingsSectionKey.KEYS, SettingKey.SPACEBAR_LABEL.section)
+    }
+
+    @Test
+    fun `the corner button and the spacebar keys are found by what people call them`() {
+        assertTrue(SettingKey.BAR_BUTTON in search.search("top right").map { it.id })
+        assertTrue(SettingKey.SPACEBAR_SIDE_KEY in search.search("next to the spacebar").map { it.id })
+    }
+
+    @Test
     fun `about is found by what it now holds`() {
         for (q in listOf("changelog", "what's new", "rate", "feedback")) {
             assertEquals(q, SettingKey.ABOUT_OMAKEY, search.search(q).firstOrNull()?.id)

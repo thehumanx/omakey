@@ -472,7 +472,12 @@ internal fun TapPreviewStylePicker(settings: LayoutSettings, layoutPreferences: 
  * page shown can't be turned off — see [dev.omakey.app.keyboard.TopStripSettings].
  */
 @Composable
-internal fun BarPagesPage(topStripPreferences: dev.omakey.app.keyboard.TopStripTabPreferences, numberRow: Boolean) {
+internal fun BarPagesPage(
+    topStripPreferences: dev.omakey.app.keyboard.TopStripTabPreferences,
+    numberRow: Boolean,
+    /** The button at the bar's end, set under Suggestions, the one page that shows it. */
+    barButton: @Composable () -> Unit,
+) {
     val settings by topStripPreferences.settings.collectAsState()
     val pages = settings.pages(numberRow)
     val context = LocalContext.current
@@ -492,6 +497,7 @@ internal fun BarPagesPage(topStripPreferences: dev.omakey.app.keyboard.TopStripT
                     onValueChange = { topStripPreferences.setPageShown(dev.omakey.app.keyboard.TopStripTab.SUGGESTIONS, it, numberRow) },
                 ),
             )
+            Box(Modifier.padding(horizontal = 16.dp)) { barButton() }
             Box(Modifier.padding(start = 54.dp)) {
                 SettingsRowLayout(
                     title = SettingKey.AUTOFILL.title,
@@ -1295,7 +1301,7 @@ private fun voiceDescription(available: Boolean): String =
 @Composable
 internal fun SymbolsSlotRow(settings: LayoutSettings, layoutPreferences: LayoutPreferences, voiceAvailable: Boolean) = IconChoiceRow(
     key = SettingKey.SYMBOLS_SLOT,
-    description = "Also what holding the key left of the spacebar does, like holding a letter for its symbol. Language needs two or more.",
+    description = "Holding the left key on the letters does this too, like holding a letter for its symbol. Language needs two or more.",
     choices = listOfNotNull(
         IconChoice(SymbolsSlot.VOICE, OmakeyIcons.Mic, "Voice typing").takeIf { voiceAvailable },
         IconChoice(SymbolsSlot.EMOJI, OmakeyIcons.Emoji, "Emoji"),
