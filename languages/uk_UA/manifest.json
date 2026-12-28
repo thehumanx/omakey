@@ -3,7 +3,7 @@
  "displayName": "Ukrainian",
  "nativeName": "Українська",
  "currency": "₴",
- "packVersion": "1.1.0",
+ "packVersion": "1.2.0",
  "packFormat": 1,
  "minAppVersionCode": 0,
  "letterLayout": "jcuken_uk",
@@ -11,6 +11,7 @@
   "layouts/jcuken_uk.json"
  ],
  "model": "lm.bin",
+ "emojiKeywords": "emoji_keywords.tsv",
  "profile": "profile.json",
  "license": "CC BY-SA 3.0 (derived in part from FrequencyWords); see sources"
 }

@@ -3,7 +3,7 @@
  "displayName": "German",
  "nativeName": "Deutsch",
  "currency": "€",
- "packVersion": "1.2.0",
+ "packVersion": "1.3.0",
  "packFormat": 1,
  "minAppVersionCode": 72,
  "letterLayout": "qwertz_de",
@@ -19,6 +19,7 @@
   "layouts/qwertz_letters_de.json"
  ],
  "model": "lm.bin",
+ "emojiKeywords": "emoji_keywords.tsv",
  "profile": "profile.json",
  "license": "CC BY-SA 3.0 (derived in part from FrequencyWords); see sources"
 }

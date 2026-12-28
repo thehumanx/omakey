@@ -3,7 +3,7 @@
  "displayName": "Polish",
  "nativeName": "Polski",
  "currency": "€",
- "packVersion": "1.1.0",
+ "packVersion": "1.2.0",
  "packFormat": 1,
  "minAppVersionCode": 0,
  "letterLayout": "qwerty_pl",
@@ -11,6 +11,7 @@
   "layouts/qwerty_pl.json"
  ],
  "model": "lm.bin",
+ "emojiKeywords": "emoji_keywords.tsv",
  "profile": "profile.json",
  "license": "CC BY-SA 3.0 (derived in part from FrequencyWords); see sources"
 }

@@ -10,12 +10,21 @@ All notable changes to omakey are documented here. Format loosely follows
   Settings → Keys → Beside the spacebar. It replaces the "Voice button in the bar" switch; if you had
   that on, you keep the microphone.
 - **Pick the left key on the symbols page**: voice typing, emoji, language or Settings.
+- **Find emoji in your own language.** "gato", "Katze" and "кошка" all find a cat, in ten languages,
+  once you update the language pack in Settings → Languages.
+- **English (UK) knows the newer words** the US one got in 7.2.0. Update its pack for them.
 
 ### Changed
 - **Hold the key left of the spacebar for the one the symbols page has there**, the way holding a
   letter gives its symbol. Unless you change it, holding emoji now starts voice typing, or opens
   Settings if your phone has no voice keyboard. If that key is the globe, holding it no longer opens
   the language list, unless the symbols page has the globe there too; the list is also in Quick access.
+
+### Fixed
+- **With TalkBack on**, the Settings key on the symbols page works, and the key left of the spacebar
+  can be held like everyone else's.
+- **Nepali emoji search** matches whole words.
+- The update check only counts app releases.
 
 ## [7.2.0] — 2026-12-27
 
