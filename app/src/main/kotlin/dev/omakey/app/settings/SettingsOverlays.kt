@@ -331,6 +331,22 @@ private fun StillLearningLine(count: Int) {
     )
 }
 
+/** Under the list too: next-word guesses learn which words follow each other. They are not listed one
+ * by one, but what is kept is said, and can be deleted even when no word was learned. */
+@Composable
+private fun WordPairsLine(count: Int, onDelete: (() -> Unit)?) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            if (count == 1) "omakey also remembers 1 pair of words you typed one after another, to guess your next word."
+            else "omakey also remembers $count pairs of words you typed one after another, to guess your next word.",
+            style = Omakey.type.caption, color = Omakey.colors.muted,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        )
+        if (onDelete != null) OmakeyButton("Delete all", onDelete, kind = ButtonKind.Destructive, height = 40.dp)
+    }
+}
+
 /** Full-screen overlay listing every word the user's own typing has taught the dictionary
  * (`WordEntity.isUserAdded`) — lets a mistakenly-learned typo (see [AutocorrectIndex.learn]: once
  * a word is "known" it's never autocorrected away again, so a typo learned before the dictionary
@@ -495,6 +511,7 @@ internal fun LearnedWordsOverlay(
     androidx.compose.runtime.DisposableEffect(signal) { onDispose { signal.close() } }
     var query by remember { mutableStateOf("") }
     var words by remember { mutableStateOf<List<WordEntity>>(emptyList()) }
+    var pairCount by remember { mutableStateOf(0) }
     var showDeleteAllConfirm by remember { mutableStateOf(false) }
     var selectedTab by remember { mutableStateOf(dev.omakey.core.db.LearnedWordGroups.Tab.ALL) }
     var wordBeingEdited by remember { mutableStateOf<WordEntity?>(null) }
@@ -504,6 +521,7 @@ internal fun LearnedWordsOverlay(
     suspend fun reload() {
         // Every stored word, still-learning ones too, so this count is the one a backup shows.
         words = wordDao.findAllLearned(query = query.trim().lowercase())
+        pairCount = wordDao.pairCount()
     }
     LaunchedEffect(query) { reload() }
 
@@ -557,6 +575,7 @@ internal fun LearnedWordsOverlay(
                 )
             }
             if (stillLearning > 0) item(key = "still-learning") { StillLearningLine(stillLearning) }
+            if (pairCount > 0 && query.isBlank()) item(key = "pairs") { WordPairsLine(pairCount, onDelete = { showDeleteAllConfirm = true }) }
         } else if (tab == Groups.Tab.BLOCKED) {
             if (blockedShown.isNotEmpty()) item(key = "note/blocked") {
                 Text(
@@ -637,7 +656,7 @@ internal fun LearnedWordsOverlay(
                     }
                     IconAction(OmakeyIcons.Trash, "Remove ${entry.display ?: entry.word}", {
                         scope.launch {
-                            wordDao.delete(entry.locale, entry.word)
+                            wordDao.forget(entry.locale, entry.word)
                             signal.bump()
                             reload()
                         }
@@ -645,19 +664,21 @@ internal fun LearnedWordsOverlay(
                 }
             }
             if (stillLearning > 0) item(key = "still-learning") { StillLearningLine(stillLearning) }
+            // "Delete all" is in the row above the list here.
+            if (pairCount > 0 && query.isBlank()) item(key = "pairs") { WordPairsLine(pairCount, onDelete = null) }
         }
     }
 
     if (showDeleteAllConfirm) {
         ConfirmSheet(
             title = "Delete all learned words?",
-            message = "omakey forgets every word it learned from you. Its own dictionary stays.",
+            message = "omakey forgets every word it learned from you, and which words you type one after another. Its own dictionary stays.",
             confirmLabel = "Delete all",
             destructive = true,
             onConfirm = {
                 showDeleteAllConfirm = false
                 scope.launch {
-                    wordDao.deleteAllUserAdded()
+                    wordDao.forgetEverything()
                     signal.bump()
                     reload()
                 }

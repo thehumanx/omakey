@@ -201,8 +201,15 @@ class LocaleManager(
             },
             model,
         )
+        autocorrectIndex.explicitWords = dev.omakey.core.predict.ExplicitWords.of(locale.id)
         autocorrectIndex.load(model, personal, locale.profile, geometryFor(locale))
-        predictionEngine.delegate = NgramPredictionEngine(model, wordDao, personal, locale.id, locale.profile)
+        val pairs = dev.omakey.core.predict.PersonalPairs()
+        pairs.load(
+            wordDao.pairs(locale.id).map {
+                dev.omakey.core.predict.PersonalPairs.Pair(it.previous, it.word, it.frequency / WordEntity.COUNT_SCALE, it.lastUsedTimestamp)
+            },
+        )
+        predictionEngine.delegate = NgramPredictionEngine(model, wordDao, personal, locale.id, locale.profile, pairs)
     }
 
     /** Settings edited the learned words: rebuild the active language's from the database, keeping

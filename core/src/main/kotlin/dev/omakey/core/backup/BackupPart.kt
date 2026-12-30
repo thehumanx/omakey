@@ -38,8 +38,9 @@ object BackupPrefs {
     }
 
     /** Never backed up: the install-era marker (it describes this install, not the user's
-     * choices), the learned-words change counter, and the update checker's own state. */
-    val NEVER: Set<String> = setOf("omakey_install", "omakey_learned_words_signal", "omakey_update_prefs")
+     * choices), the learned-words change counter, the update checker's own state, and the typing
+     * slips, which are promised to stay on this phone. */
+    val NEVER: Set<String> = setOf("omakey_install", "omakey_learned_words_signal", "omakey_update_prefs", "omakey_store_update", "omakey_typing_slips")
 
     fun filesOf(part: BackupPart): List<String> = OWNER.filterValues { it == part }.keys.toList()
 }

@@ -61,6 +61,15 @@ class WordTracker {
      */
     var boundarySeparator: String = " "
 
+    /** The start of the word in progress when an apostrophe splits it ("we" for "we'l"), else null.
+     * The letters after the apostrophe are no word to complete or correct on their own: "you've"
+     * became "you'be" and "we'll" "we'lloyd" (2026-12-30). */
+    val beforeApostrophe: String? get() = lastCommittedCased?.takeIf { apostropheOpen }
+
+    /** Whether the cursor (or the word in progress) comes straight after a word and its apostrophe.
+     * Not after a quote mark: "said 'hello" has a space before it. */
+    var apostropheOpen = false
+
     // --- the word in progress --------------------------------------------------------------
 
     val bufferedWord: String get() = buffer.toString()
@@ -68,22 +77,57 @@ class WordTracker {
     val isBufferEmpty: Boolean get() = buffer.isEmpty()
     val isBufferNotEmpty: Boolean get() = buffer.isNotEmpty()
 
+    /** Where the finger landed for each letter of [buffer], or NaN when nobody knows (an accent from
+     * a popup, a picked word, a letter typed before the word was resumed). Kept here, next to the
+     * letters, so the two can't drift apart. */
+    private val tapX = ArrayList<Float>()
+    private val tapY = ArrayList<Float>()
+
+    /** The taps of the word being typed, letter for letter, or null when none is known. */
+    fun taps(): dev.omakey.core.predict.spatial.TouchTrace.Taps? {
+        matchTapsToBuffer()
+        if (tapX.all { it.isNaN() }) return null
+        return dev.omakey.core.predict.spatial.TouchTrace.Taps(tapX.toFloatArray(), tapY.toFloatArray())
+    }
+
+    /** Where the letter typed last was tapped, in the units of `KeyboardGeometry`. */
+    fun tapped(x: Float, y: Float) {
+        matchTapsToBuffer()
+        if (tapX.isEmpty()) return
+        tapX[tapX.lastIndex] = x
+        tapY[tapY.lastIndex] = y
+    }
+
+    private fun matchTapsToBuffer() {
+        while (tapX.size > buffer.length) { tapX.removeAt(tapX.lastIndex); tapY.removeAt(tapY.lastIndex) }
+        while (tapX.size < buffer.length) { tapX += Float.NaN; tapY += Float.NaN }
+    }
+
+    private fun forgetTaps() {
+        tapX.clear()
+        tapY.clear()
+    }
+
     fun appendToBuffer(char: Char) {
+        matchTapsToBuffer()
         buffer.append(char)
     }
 
     /** For keys that type more than one character, e.g. a Devanagari conjunct. */
     fun appendToBuffer(text: CharSequence) {
+        matchTapsToBuffer()
         buffer.append(text)
     }
 
     fun clearBuffer() {
+        forgetTaps()
         buffer.setLength(0)
     }
 
     /** Clear and refill in one step — the shape every correction path wants, since replacing the
      * buffered word with a corrected one is a single logical edit. */
     fun replaceBuffer(text: String) {
+        forgetTaps()
         buffer.setLength(0)
         buffer.append(text)
     }
@@ -92,6 +136,7 @@ class WordTracker {
      * don't each have to guard against the `StringBuilder` index exception. */
     fun deleteLastBufferedChar() {
         if (buffer.isNotEmpty()) buffer.setLength(buffer.length - 1)
+        matchTapsToBuffer()
     }
 
     // --- word boundaries -------------------------------------------------------------------
@@ -106,6 +151,7 @@ class WordTracker {
      */
     fun commitWord(word: String): String? {
         val previous = lastCommitted
+        apostropheOpen = false
         previousToLastCommitted = previous
         lastCommitted = casing.lower(word)
         lastCommittedCased = word
@@ -122,7 +168,16 @@ class WordTracker {
     fun commitBufferedWord(): CommittedWord? {
         if (buffer.isEmpty()) return null
         val word = buffer.toString()
-        val previous = commitWord(word)
+        val start = beforeApostrophe
+        val previous = if (start != null) {
+            // "don" + "'" + "t": one word. As "t" on its own it was followed by "u, and, t, cells",
+            // and "it's" by "t, aureus" (2026-12-30).
+            retargetLastCommitted("$start'$word")
+            apostropheOpen = false
+            previousToLastCommitted
+        } else {
+            commitWord(word)
+        }
         clearBuffer()
         return CommittedWord(word, previous)
     }
@@ -139,6 +194,19 @@ class WordTracker {
     fun retargetLastCommitted(word: String) {
         lastCommitted = casing.lower(word)
         lastCommittedCased = word
+    }
+
+    /** The last two finished words as read from the text, after an edit that wasn't typing. The word
+     * in progress is left alone. */
+    fun restoreContext(last: String?, beforeLast: String?) {
+        lastCommitted = last?.let(casing::lower)
+        lastCommittedCased = last
+        previousToLastCommitted = beforeLast?.let(casing::lower)
+    }
+
+    /** The word before the last finished one was changed to [word]: it is context for what follows. */
+    fun retargetPreviousToLast(word: String) {
+        previousToLastCommitted = casing.lower(word)
     }
 
     /**
@@ -163,8 +231,33 @@ class WordTracker {
         lastCommitted = null
         lastCommittedCased = null
         previousToLastCommitted = null
+        apostropheOpen = false
         boundarySeparator = " "
         clearBuffer()
+    }
+
+    companion object {
+        /** Straight, and the curly one that smart punctuation or a paste puts in. */
+        const val APOSTROPHES = "'\u2019"
+
+        /** The words of [text], one per run of [isWordChar] or digits, with an apostrophe between
+         * two letters kept inside the word. Runs without a letter are left out. */
+        fun wordsOf(text: String, isWordChar: (Char) -> Boolean): List<String> {
+            val words = ArrayList<String>()
+            val word = StringBuilder()
+            for (i in 0..text.length) {
+                val c = text.getOrNull(i)
+                val inside = c != null && (isWordChar(c) || c.isDigit() ||
+                    (c in APOSTROPHES && word.isNotEmpty() && text.getOrNull(i + 1)?.let(isWordChar) == true))
+                if (inside) {
+                    word.append(if (c!! in APOSTROPHES) '\'' else c)
+                } else {
+                    if (word.any(isWordChar)) words += word.toString()
+                    word.setLength(0)
+                }
+            }
+            return words
+        }
     }
 
     /** @property previousWord what preceded [word], captured before the shift. */

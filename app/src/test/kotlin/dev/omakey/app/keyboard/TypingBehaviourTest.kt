@@ -51,7 +51,7 @@ class TypingBehaviourTest {
     @Test fun `a typo is corrected at the space`() = with(keyboard()) {
         type("teh ")
         assertEquals("The |", withCursor)
-        assertEquals(listOf("The", "Ten", "Try", "Feb", "Reg", "Teh"), suggestions)
+        assertEquals(listOf("The", "Ten", "Tech", "Try", "They", "Teh"), suggestions)
     }
 
     @Test fun `with autocorrect off the typo stays and is offered fixes`() = with(keyboard(autocorrect = false)) {
@@ -163,7 +163,7 @@ class TypingBehaviourTest {
         type("i would have yo go")
         swipeLeft()
         assertEquals("I would have yo |", withCursor)
-        assertEquals(listOf("to", "go", "you"), suggestions)
+        assertEquals(listOf("to", "you", "go"), suggestions)
         swipeDown()
         assertEquals("I would have to |", withCursor)
     }
@@ -212,6 +212,30 @@ class TypingBehaviourTest {
         assertEquals("Hello, |", withCursor)
     }
 
+    @Test fun `a mark after a word's space goes against the word by default`() = with(keyboard()) {
+        type("example")
+        space()
+        type("!")
+        type("a")
+        assertEquals("example! a|", withCursor.lowercase())
+    }
+
+    @Test fun `with moving punctuation off a mark stays where it was typed`() = with(keyboard(configure = { autocorrect.setPunctuationAgainstWord(false) })) {
+        type("example")
+        space()
+        type("!")
+        assertEquals("Example !|", withCursor)
+        type("a")
+        assertEquals("example !a|", withCursor.lowercase())
+    }
+
+    @Test fun `with moving punctuation off a mark stays put after a swiped space too`() = with(keyboard(configure = { autocorrect.setPunctuationAgainstWord(false) })) {
+        type("hello")
+        swipeRight()
+        type(",")
+        assertEquals("Hello ,|", withCursor)
+    }
+
     @Test fun `two quick spaces make a full stop and turn shift on`() = with(keyboard()) {
         type("hello")
         space()
@@ -236,6 +260,91 @@ class TypingBehaviourTest {
         assertEquals("Hi, |", withCursor)
         type("there")
         assertEquals("Hi, there|", withCursor)
+    }
+
+    @Test fun `dashes and arrows work with curly quotes off`() = with(keyboard(configure = { autocorrect.setSmartDashes(true) })) {
+        type("\"")
+        assertEquals("\"|", withCursor)
+        type("--")
+        assertEquals("\"—|", withCursor)
+    }
+
+    @Test fun `curly quotes work with dashes and arrows off`() = with(keyboard(configure = { autocorrect.setCurlyQuotes(true) })) {
+        type("\"")
+        assertEquals("“|", withCursor)
+        type("--")
+        assertEquals("“--|", withCursor)
+    }
+
+    @Test fun `someone who had smart punctuation on keeps both, and can turn off just one`() {
+        val context = dev.omakey.app.keyboard.testing.TestContext()
+        context.getSharedPreferences("omakey_autocorrect_prefs", 0).edit().putBoolean("smart_punctuation", true).commit()
+        val preferences = dev.omakey.core.predict.AutocorrectPreferences(context)
+        assertTrue(preferences.settings.value.curlyQuotes)
+        assertTrue(preferences.settings.value.smartDashes)
+        preferences.setCurlyQuotes(false)
+        assertEquals(false, preferences.settings.value.curlyQuotes)
+        assertTrue(preferences.settings.value.smartDashes)
+        preferences.close()
+    }
+
+    @Test fun `a closing quote goes before the space added after a mark`() = with(keyboard(configure = { autocorrect.setAutoSpaceAfterPunctuation(true) })) {
+        type("\"hello.\"")
+        assertEquals("\"Hello.\" |", withCursor)
+        space() // typed by habit: the space is already there
+        assertEquals("\"Hello.\" |", withCursor)
+        type("she")
+        assertEquals("\"Hello.\" She|", withCursor)
+    }
+
+    @Test fun `an opening quote keeps the space added after a mark`() = with(keyboard(configure = { autocorrect.setAutoSpaceAfterPunctuation(true) })) {
+        type("said,\"hi")
+        assertEquals("Said, \"hi|", withCursor)
+    }
+
+    @Test fun `a closing quote curls the right way after an added space`() = with(
+        keyboard(configure = { autocorrect.setAutoSpaceAfterPunctuation(true); autocorrect.setCurlyQuotes(true) }),
+    ) {
+        type("\"hello.\"")
+        assertEquals("“Hello.” |", withCursor)
+        type("\"")
+        assertEquals("“Hello.” “|", withCursor)
+    }
+
+    @Test fun `a closing quote follows a mark that moved against its word`() = with(keyboard()) {
+        type("\"hello !\"")
+        assertEquals("\"Hello!\" |", withCursor)
+    }
+
+    @Test fun `closing quotes and brackets go against a picked word`() {
+        for ((open, close) in listOf("\"" to "\"", "(" to ")")) with(keyboard()) {
+            type(open + "hel")
+            val word = suggestions.first()
+            pick(word)
+            type(close)
+            assertEquals("$open$word$close |", withCursor)
+        }
+    }
+
+    @Test fun `an opening quote after a picked word keeps the space`() = with(keyboard()) {
+        type("hel")
+        val word = suggestions.first()
+        pick(word)
+        type("\"")
+        assertEquals("$word \"|", withCursor)
+    }
+
+    @Test fun `a space the user typed before a quote stays`() = with(keyboard()) {
+        type("\"hello \"")
+        assertEquals("\"Hello \"|", withCursor)
+    }
+
+    @Test fun `with moving punctuation off a picked word's space stays before a closer`() = with(keyboard(configure = { autocorrect.setPunctuationAgainstWord(false) })) {
+        type("(hel")
+        val word = suggestions.first()
+        pick(word)
+        type(")")
+        assertEquals("($word )|", withCursor)
     }
 
     @Test fun `enter types a newline`() = with(keyboard()) {
@@ -367,5 +476,26 @@ class TypingBehaviourTest {
         openField("abc ")
         space()
         assertEquals("abc  |", withCursor)
+    }
+
+    @Test fun `undo survives a period typed over a word just taken back`() = with(keyboard(autocorrect = false) { autocorrect.setDoubleTapSpaceForPeriod(true) }) {
+        type("i think i ")
+        backspace(2)
+        space()
+        assertEquals("I think. |", withCursor)
+        repeat(10) { undo() }
+        assertEquals("|", withCursor)
+    }
+
+    @Test fun `a space after a loose apostrophe starts a new word`() = with(keyboard()) {
+        type("we' meet ")
+        assertEquals(listOf("We' meet"), listOf(text.trim()))
+        assertFalse("$suggestions", suggestions.any { "'" in it })
+    }
+
+    @Test fun `a missed letter in a short word is put back`() {
+        for ((typed, meant) in listOf("i hve been" to "I have been", "some peple" to "Some people")) {
+            with(keyboard()) { type("$typed "); assertEquals(meant, text.trim()) }
+        }
     }
 }

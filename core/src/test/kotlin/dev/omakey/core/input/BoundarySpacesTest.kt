@@ -1,5 +1,7 @@
 package dev.omakey.core.input
 
+import dev.omakey.core.input.BoundarySpaces.Pending
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -10,27 +12,40 @@ class BoundarySpacesTest {
 
     @Test fun `a word's space may move once, for the next keystroke only`() {
         spaces.spaceTyped(endsWord = true)
-        assertTrue(spaces.takeWordSpace())
-        assertFalse(spaces.takeWordSpace())
+        assertEquals(Pending.TYPED_WORD, spaces.take())
+        assertEquals(Pending.NONE, spaces.take())
     }
 
     @Test fun `a space after a mark is not a word's space`() {
         spaces.spaceTyped(endsWord = false)
-        assertFalse(spaces.takeWordSpace())
+        assertEquals(Pending.NONE, spaces.take())
     }
 
     @Test fun `asking about an added space that isn't there leaves the word space alone`() {
         spaces.spaceTyped(endsWord = true)
         assertFalse(spaces.takeAutoSpace())
-        assertTrue(spaces.takeWordSpace())
+        assertEquals(Pending.TYPED_WORD, spaces.take())
     }
 
     @Test fun `taking the added space uses up the word space too`() {
         spaces.spaceTyped(endsWord = true)
         spaces.autoSpaceAdded()
         assertTrue(spaces.takeAutoSpace())
-        assertFalse(spaces.takeWordSpace())
+        assertEquals(Pending.NONE, spaces.take())
         assertFalse(spaces.takeAutoSpace())
+    }
+
+    @Test fun `a picked word's space is told apart from a typed one`() {
+        spaces.pickedWordFinished()
+        assertEquals(Pending.PICKED_WORD, spaces.take())
+        assertEquals(Pending.NONE, spaces.take())
+    }
+
+    @Test fun `an added space is asked about before a word's`() {
+        spaces.spaceTyped(endsWord = true)
+        spaces.autoSpaceAdded()
+        assertEquals(Pending.AFTER_MARK, spaces.take())
+        assertEquals(Pending.NONE, spaces.take())
     }
 
     @Test fun `the habit space after a picked word is swallowed once`() {
@@ -71,7 +86,7 @@ class BoundarySpacesTest {
     @Test fun `settling keeps the picked space and the double-space window`() {
         spaces.pickedWordFinished()
         spaces.settle()
-        assertFalse(spaces.takeWordSpace())
+        assertEquals(Pending.NONE, spaces.take())
         // The picked-word rule needs the word space too, so it no longer swallows.
         assertFalse(spaces.swallowsHabitSpace { " " })
         spaces.spaceTyped(endsWord = true)
@@ -85,7 +100,7 @@ class BoundarySpacesTest {
         spaces.spaceTyped(endsWord = true)
         spaces.reset()
         assertFalse(spaces.takeAutoSpace())
-        assertFalse(spaces.takeWordSpace())
+        assertEquals(Pending.NONE, spaces.take())
         assertFalse(spaces.swallowsHabitSpace { " " })
         assertFalse(spaces.isDoubleSpace(enabled = true, windowMs = { 400 }, textBefore = { " " }))
     }

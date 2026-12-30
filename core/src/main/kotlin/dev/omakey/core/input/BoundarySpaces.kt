@@ -17,6 +17,17 @@ package dev.omakey.core.input
  */
 class BoundarySpaces(private val now: () -> Long) {
 
+    /** The space the next keystroke may take back, by where it came from. */
+    enum class Pending {
+        NONE,
+        /** "Space after punctuation" added it, or it moved after a mark typed against its word. */
+        AFTER_MARK,
+        /** The user's own (the spacebar, swipe right), ending a word. */
+        TYPED_WORD,
+        /** This keyboard's, finishing a picked word. */
+        PICKED_WORD,
+    }
+
     /** "Space after punctuation" just added a space; only the next keystroke may take it back. */
     private var autoSpace = false
 
@@ -76,12 +87,19 @@ class BoundarySpaces(private val now: () -> Long) {
         lastSpaceAtMs = 0L
     }
 
-    /** The next keystroke is here: true when the space that just ended a word may move after it.
-     * Asked once; the answer is used up either way. */
-    fun takeWordSpace(): Boolean = wordSpace.also { wordSpace = false }
+    /** The next keystroke is here: the space it may take back. Asked once; the answer is used up. */
+    fun take(): Pending {
+        val pending = when {
+            autoSpace -> Pending.AFTER_MARK
+            wordSpace -> if (pickedSpace) Pending.PICKED_WORD else Pending.TYPED_WORD
+            else -> Pending.NONE
+        }
+        settle()
+        return pending
+    }
 
-    /** The next keystroke is here: true when "Space after punctuation" just added a space it may
-     * take back, which uses up both pending spaces. False changes nothing. */
+    /** The next keystroke is a space: true when "Space after punctuation" just added one already,
+     * which uses up both pending spaces. False changes nothing. */
     fun takeAutoSpace(): Boolean {
         if (!autoSpace) return false
         settle()

@@ -265,6 +265,27 @@ class OmakeyDatabaseMigrationTest {
     }
 
     /** A v8 database exactly as Room created it — statements from `core/schemas/…/8.json`. */
+    /** 9→10 adds the empty `word_pairs` table; words stay as they were. */
+    @Test
+    fun migration_9_to_10_keeps_words_and_adds_pairs() {
+        createV8Database {
+            it.execSQL(
+                "INSERT INTO words (word, frequency, isUserAdded, lastUsedTimestamp, explicit, locale, display, source) VALUES " +
+                    "('omw', 300, 1, 1000, 1, 'en_US', NULL, 2)",
+            )
+        }
+        withMigratedDatabase { db ->
+            runBlocking {
+                val dao = db.wordDao()
+                assertEquals(300, dao.findExact("en_US", "omw")!!.frequency)
+                assertEquals(0, dao.pairCount())
+                dao.upsertPair(WordPairEntity("en_US", "on", "omw", 100, 1000))
+                dao.forget("en_US", "omw")
+                assertEquals(0, dao.pairCount())
+            }
+        }
+    }
+
     private fun createV8Database(populate: (SQLiteDatabase) -> Unit) {
         createV7Database { db ->
             db.execSQL("ALTER TABLE words ADD COLUMN source INTEGER NOT NULL DEFAULT 0")

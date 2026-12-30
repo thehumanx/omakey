@@ -12,6 +12,13 @@ import dev.omakey.core.db.WordEntity
 class InMemoryWordDao(seed: List<WordEntity> = emptyList()) : WordDao {
     private val byWord = LinkedHashMap<Pair<String, String>, WordEntity>().apply { seed.forEach { put(it.locale to it.word, it) } }
 
+    val pairs = LinkedHashMap<Triple<String, String, String>, dev.omakey.core.db.WordPairEntity>()
+    override suspend fun pairs(locale: String) = pairs.values.filter { it.locale == locale }
+    override suspend fun pairCount() = pairs.size
+    override suspend fun upsertPair(pair: dev.omakey.core.db.WordPairEntity) { pairs[Triple(pair.locale, pair.previous, pair.word)] = pair }
+    override suspend fun deletePair(locale: String, previous: String, word: String) { pairs.remove(Triple(locale, previous, word)) }
+    override suspend fun deletePairsWith(locale: String, word: String) { pairs.values.removeIf { it.locale == locale && (it.previous == word || it.word == word) } }
+    override suspend fun deleteAllPairs() = pairs.clear()
     override suspend fun findExact(locale: String, word: String): WordEntity? = byWord[locale to word]
 
     override suspend fun upsert(word: WordEntity) { byWord[word.locale to word.word] = word }

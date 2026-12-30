@@ -143,6 +143,10 @@ data class KeyboardUiState(
     val snippetOffer: SnippetOffer? = null,
     /** Text copied a moment ago, offered as a paste chip (see KeyboardViewModel.offerRecentClip). */
     val clipOffer: ClipOffer? = null,
+    /** An update is waiting in the Play Store. See KeyboardViewModel.offerStoreUpdate. */
+    val storeUpdateOffered: Boolean = false,
+    /** A fix for the word before the one just finished. See KeyboardViewModel.acceptWordFix. */
+    val wordFix: WordFix? = null,
     /** A long-pressed suggestion the strip is asking about ("Never suggest …?"), or null. */
     val suggestionToBlock: String? = null,
     /** A held letter is showing the ?123 page under the finger (the symbol peek): the bar's number
@@ -181,6 +185,10 @@ data class LanguageOption(
 /** The snippet a typed short code offers: [label] for the chip, and [code] exactly as typed
  * before the cursor, which accepting it replaces (only if it is still there). */
 data class SnippetOffer(val id: Long, val label: String, val code: String)
+
+/** [typed], the word before the one just finished, is probably [fix]. [through] is the text from
+ * [typed] to the cursor when it was offered; accepting changes nothing if that is no longer there. */
+data class WordFix(val typed: String, val fix: String, val through: String)
 
 /** [text] is what a tap pastes; [label] the chip's shortened, one-line form of it. */
 data class ClipOffer(val text: String, val label: String)

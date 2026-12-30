@@ -3,6 +3,62 @@
 All notable changes to omakey are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/).
 
+## [Unreleased]
+
+## [7.3.0] — 2026-12-30
+
+Autocorrect catches many more typos, next words learn from you, and explicit words are never suggested
+on their own.
+
+### Added
+- **Keep punctuation where you type it.** Turn off "Move punctuation to the word" in Settings →
+  Corrections & suggestions → Capitals & punctuation, and "example !a" stays as it is. It's on
+  unless you change it, so nothing else is different.
+- **A second look at the last word.** Type "a food idea" and the bar offers "food → good" once the next
+  word makes the slip clear. Tap it to fix just that word, or keep typing and it goes away. Nothing
+  changes unless you tap.
+- **Know when there's an update, in the Play version.** If one has been waiting for a week, a small
+  "Update available" chip shows in the bar. Tap it to open Google Play, or just start typing. It's also
+  in Settings → About until you update. No notifications.
+- **Next words learn from you.** Type two words together a couple of times and omakey starts guessing the
+  second after the first, and the more you type, the more its guesses are yours. It stays on your phone,
+  never comes from password fields or incognito, and "Delete all" in Settings → Privacy → Learned words
+  clears it.
+- **Typing slips, if you want them.** A private list of the words omakey gets wrong for you: fixes you
+  undid, and words you deleted and typed again. Off until you turn it on in Settings → Privacy → Typing
+  statistics. It keeps the words, never the sentence, and never leaves your phone unless you share it.
+
+### Changed
+- **Autocorrect knows where in the key you tapped.** A tap on the edge of a key now counts as maybe the
+  key next to it, so more of those slips get fixed.
+- **Missed letters are fixed much more often**, in every language: "hve" becomes "have", "peple" becomes
+  "people". It also mixes up fewer words while doing it.
+- **Autocorrect catches more typos.** "noce" becomes "nice", and a slip that happens to be a rare word
+  is fixed too: "gere" to "here", "thar" to "that". Backspace right after puts your word back, and
+  omakey then leaves it alone. Words you've saved are never changed.
+- **Smart punctuation is now two switches:** "Curly quotes" and "Dashes and arrows". If you had it on,
+  both stay on. Some phones draw curly quotes extra wide, which looks like a space before the quote;
+  now you can turn off just those.
+- **No more explicit suggestions.** omakey learned next words from the web, and it showed. It no longer
+  brings up explicit words, slurs or swearing by itself, in any language, and a real word like "duck" is
+  never swapped for a swear. You can still type whatever you like, and it's left alone.
+
+### Fixed
+- **Next-word guesses follow the word you typed.** With "Word candidates on the keys" on, the bar often
+  guessed from a different reading of your last word, so "enough" got what follows "rough" ("draft",
+  "edges"). It now goes by what's in your text, and keeps up when you delete, undo, swipe back or pick
+  an emoji. Tapping a guess no longer changes a real word you typed ("fan" to "can").
+- **Words with an apostrophe count as one word.** After "don't" or "it's" the bar guessed from the
+  letter after the apostrophe, and "you've" could turn into "you'be".
+- **Hitting a letter instead of the space bar** is fixed far more often: "didbyou" becomes "did you".
+  And "icalled" no longer loses its "I".
+- **Undo and redo put back exactly what was there** after picking or swiping to a word, changing a
+  mark with a swipe, or going back into a finished word. They could take away the wrong letters.
+- **Closing quotes and brackets sit against the text.** `"Hello."` no longer turns into `"Hello. "` with
+  "Space after punctuation" on, and a `"` or `)` typed after a picked word goes right against it. Curly
+  closing quotes curl the right way there too. A space you typed yourself stays.
+- **Typing "!!" or "..." after a space** keeps the space after all the marks, not just the first.
+
 ## [7.2.1] — 2026-12-28
 
 Pick the button at the end of the suggestion bar and the left key on the symbols page, hold the left

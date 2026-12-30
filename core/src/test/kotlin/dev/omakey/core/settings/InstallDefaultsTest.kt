@@ -77,6 +77,7 @@ class InstallDefaultsTest {
         assertEquals(true, ac.autoCapitalizeEnabled)
         assertEquals(true, ac.doubleTapSpaceForPeriod)
         assertEquals(false, ac.autoSpaceAfterPunctuation)
+        assertEquals(true, ac.punctuationAgainstWord)
         val sound = dev.omakey.core.feedback.HapticSoundSettings()
         assertEquals(true, sound.soundEnabled)
         assertEquals(0.5f, sound.soundVolume)

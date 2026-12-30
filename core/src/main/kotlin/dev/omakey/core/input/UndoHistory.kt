@@ -50,7 +50,8 @@ class UndoHistory(private val limit: Int = DEFAULT_LIMIT) {
      * the redo stack — the timeline has branched, and the old redo entries describe text that no
      * longer exists. */
     fun record(edit: TextEdit) {
-        if (edit.removed.isEmpty() && edit.inserted.isEmpty()) return
+        // Nothing changed (a swipe back to the word already there): undoing it would look broken.
+        if (edit.removed == edit.inserted) return
         coalescingBackspaces = false
         push(edit)
     }

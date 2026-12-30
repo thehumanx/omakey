@@ -57,8 +57,11 @@ class PersonalVocabulary(
     /**
      * Swipe up on [word] ([spelling]: as it should be stored, see `SavedSpelling`). Each outcome
      * undoes the one a second swipe would reach: learned ↔ unlearned, removed ↔ restored.
+     *
+     * [putBack]: autocorrect had just replaced it and the user took it back. A rare dictionary word
+     * can be corrected too, and a swipe up then means "keep this", never "remove it".
      */
-    fun toggle(word: String, spelling: String): Toggle {
+    fun toggle(word: String, spelling: String, putBack: Boolean = false): Toggle {
         val locale = localeId()
         return when {
             index.isUserAdded(word) -> {
@@ -69,7 +72,7 @@ class PersonalVocabulary(
                 restore(locale, word)
                 Toggle.RESTORED
             }
-            !index.isKnown(word) -> {
+            putBack || !index.isKnown(word) -> {
                 index.learn(word)
                 scope.launch { engine.saveWord(spelling) }
                 Toggle.LEARNED

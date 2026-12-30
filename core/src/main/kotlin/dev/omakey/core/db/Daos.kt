@@ -65,6 +65,40 @@ interface WordDao {
     @Query("DELETE FROM words WHERE isUserAdded = 1")
     suspend fun deleteAllUserAdded()
 
+    // --- which word follows which (WordPairEntity) ---
+
+    @Query("SELECT * FROM word_pairs WHERE locale = :locale")
+    suspend fun pairs(locale: String): List<WordPairEntity>
+
+    @Query("SELECT COUNT(*) FROM word_pairs")
+    suspend fun pairCount(): Int
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertPair(pair: WordPairEntity)
+
+    @Query("DELETE FROM word_pairs WHERE locale = :locale AND previous = :previous AND word = :word")
+    suspend fun deletePair(locale: String, previous: String, word: String)
+
+    @Query("DELETE FROM word_pairs WHERE locale = :locale AND (previous = :word OR word = :word)")
+    suspend fun deletePairsWith(locale: String, word: String)
+
+    @Query("DELETE FROM word_pairs")
+    suspend fun deleteAllPairs()
+
+    /** Removes a learned word for good: the word, and every pair it is in. */
+    @Transaction
+    suspend fun forget(locale: String, word: String) {
+        delete(locale, word)
+        deletePairsWith(locale, word)
+    }
+
+    /** Removes everything learned from typing, in every language. */
+    @Transaction
+    suspend fun forgetEverything() {
+        deleteAllUserAdded()
+        deleteAllPairs()
+    }
+
     /** Same screen's "Edit" action — a plain rename, preferred over delete+upsert since it
      * preserves the row's existing frequency/lastUsedTimestamp instead of resetting them. */
     @Query("UPDATE words SET word = :newWord WHERE locale = :locale AND word = :oldWord")
@@ -89,7 +123,7 @@ interface WordDao {
         }
         val old = findExact(locale, oldWord) ?: return
         val existing = findExact(locale, newWord)
-        delete(locale, oldWord)
+        forget(locale, oldWord)
         upsert(LearnedWordEdits.merge(old, existing, newWord, display))
     }
 }

@@ -75,4 +75,23 @@ class VocabularyBehaviourTest {
         assertEquals(listOf("iPhone learned"), banners)
         assertEquals("iPhone", engine.spellingOf("iphone"))
     }
+
+    @Test fun `a slip that is a rare word is fixed, and putting it back keeps it`() = with(keyboard()) {
+        type("i am gere ")
+        assertEquals("I am here |", withCursor)
+        backspace()
+        type(" now i am gere ")
+        assertTrue(withCursor, withCursor.endsWith("i am gere |", ignoreCase = true))
+    }
+
+    @Test fun `swipe up on a rare word just put back saves it, never removes it`() = with(keyboard()) {
+        type("i am gere ")
+        swipeUp() // puts it back
+        assertEquals("I am gere |", withCursor)
+        assertEquals(emptyList<String>(), banners)
+        swipeUp() // saves it
+        assertEquals(listOf("gere learned"), banners)
+        assertTrue(removed().isEmpty())
+        assertNotNull(stored("gere"))
+    }
 }

@@ -299,12 +299,32 @@ internal fun AutoSpaceAfterPunctuationToggle(settings: AutocorrectSettings, auto
 }
 
 @Composable
-internal fun SmartPunctuationToggle(settings: AutocorrectSettings, autocorrectPreferences: AutocorrectPreferences) {
+internal fun PunctuationAgainstWordToggle(settings: AutocorrectSettings, autocorrectPreferences: AutocorrectPreferences) {
     SettingToggle(
-        key = SettingKey.SMART_PUNCTUATION,
-        description = "Curly “quotes”, and two hyphens make a dash (—). Not in web, email or password fields.",
-        checked = settings.smartPunctuation,
-        onCheckedChange = autocorrectPreferences::setSmartPunctuation,
+        key = SettingKey.PUNCTUATION_AGAINST_WORD,
+        description = "Typing a mark after a space moves it next to the word: “word ,” becomes “word, ”.",
+        checked = settings.punctuationAgainstWord,
+        onCheckedChange = autocorrectPreferences::setPunctuationAgainstWord,
+    )
+}
+
+@Composable
+internal fun CurlyQuotesToggle(settings: AutocorrectSettings, autocorrectPreferences: AutocorrectPreferences) {
+    SettingToggle(
+        key = SettingKey.CURLY_QUOTES,
+        description = "Turn \"quotes\" into “quotes”. Some phones draw them wide, like an extra space. Not in web, email or password fields.",
+        checked = settings.curlyQuotes,
+        onCheckedChange = autocorrectPreferences::setCurlyQuotes,
+    )
+}
+
+@Composable
+internal fun SmartDashesToggle(settings: AutocorrectSettings, autocorrectPreferences: AutocorrectPreferences) {
+    SettingToggle(
+        key = SettingKey.SMART_DASHES,
+        description = "Two hyphens make a dash (—), and -> makes an arrow (→). Not in web, email or password fields.",
+        checked = settings.smartDashes,
+        onCheckedChange = autocorrectPreferences::setSmartDashes,
     )
 }
 
@@ -1184,6 +1204,33 @@ internal fun UpdateCheckRow() {
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+    }
+}
+
+/** Play build: shown only while the Play Store has a newer omakey for this phone. */
+@Composable
+internal fun StoreUpdateRow() {
+    val context = LocalContext.current
+    val stored = remember { dev.omakey.core.update.StoreUpdatePreferences(context) }
+    androidx.compose.runtime.DisposableEffect(stored) { onDispose { stored.close() } }
+    val state by stored.state.collectAsState()
+    val installed = dev.omakey.app.BuildConfig.VERSION_CODE
+    androidx.compose.runtime.LaunchedEffect(stored) {
+        val found = dev.omakey.app.update.StoreUpdate.check(context)
+        stored.save(
+            dev.omakey.core.update.StoreUpdateNotice.afterCheck(stored.state.value, installed, found, System.currentTimeMillis()),
+        )
+    }
+    if (!dev.omakey.core.update.StoreUpdateNotice.isWaiting(state, installed)) return
+    dev.omakey.app.design.SectionLabel("Updates", Modifier.padding(top = 20.dp))
+    SettingBlock {
+        SettingDescription("A newer version of omakey is ready.")
+        OmakeyButton(
+            text = "Update on Google Play",
+            kind = ButtonKind.Primary,
+            onClick = { openPlayListing(context) },
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 

@@ -274,6 +274,7 @@ private fun SettingsScreen(
     var showLearnedWordsOverlay by remember { mutableStateOf(false) }
     var showAppRules by remember { mutableStateOf(false) }
     var showTypingStats by remember { mutableStateOf(false) }
+    var showTypingSlips by remember { mutableStateOf(false) }
     var showClipboardHistoryOverlay by remember { mutableStateOf(false) }
     var showWhatsNew by remember { mutableStateOf(false) }
     var showSizePositionOverlay by remember { mutableStateOf(false) }
@@ -481,7 +482,9 @@ private fun SettingsScreen(
                             AutoCapitalizeToggle(autocorrectSettings, autocorrectPreferences)
                             DoubleTapSpaceForPeriodToggle(autocorrectSettings, autocorrectPreferences)
                             AutoSpaceAfterPunctuationToggle(autocorrectSettings, autocorrectPreferences)
-                            SmartPunctuationToggle(autocorrectSettings, autocorrectPreferences)
+                            PunctuationAgainstWordToggle(autocorrectSettings, autocorrectPreferences)
+                            CurlyQuotesToggle(autocorrectSettings, autocorrectPreferences)
+                            SmartDashesToggle(autocorrectSettings, autocorrectPreferences)
                         }
                         SettingsSectionKey.GESTURE_SWIPING -> SwipingSection(gesturePreferences)
                         SettingsSectionKey.GESTURE_HOLDING -> HoldingSection(gesturePreferences)
@@ -521,7 +524,7 @@ private fun SettingsScreen(
                             // Version (with the build number: versionName is held across dev
                             // installs while versionCode moves) sits on the About hero.
                             AboutSection(releases = releases, onOpenWhatsNew = { showWhatsNew = true })
-                            // Play build: no update UI at all (see SELF_UPDATE in app/build.gradle.kts).
+                            // Play build: only what the Play Store says (see SELF_UPDATE in app/build.gradle.kts).
                             if (dev.omakey.app.BuildConfig.SELF_UPDATE) {
                             dev.omakey.app.design.SectionLabel("Updates", Modifier.padding(top = 20.dp))
                             val autoCheckEnabled by updatePreferences.settings.collectAsState()
@@ -532,6 +535,8 @@ private fun SettingsScreen(
                                 onCheckedChange = onAutoUpdateCheckToggled,
                             )
                             UpdateCheckRow()
+                            } else {
+                                StoreUpdateRow()
                             }
                         }
                     }
@@ -575,7 +580,14 @@ private fun SettingsScreen(
         )
     }
     dev.omakey.app.design.PushedPage(showTypingStats) {
-        TypingStatsOverlay(onClose = { showTypingStats = false })
+        TypingStatsOverlay(onOpenSlips = { showTypingSlips = true }, onClose = { showTypingStats = false })
+    }
+    dev.omakey.app.design.PushedPage(showTypingSlips) {
+        TypingSlipsOverlay(
+            wordDao = wordDao,
+            profileOf = { id -> languagePacks.registry[id]?.profile ?: dev.omakey.core.locale.LanguageProfile.English },
+            onClose = { showTypingSlips = false },
+        )
     }
     dev.omakey.app.design.PushedPage(showWhatsNew) {
         WhatsNewOverlay(releases = releases, onClose = { showWhatsNew = false })

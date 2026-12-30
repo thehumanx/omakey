@@ -41,7 +41,10 @@ class ChannelConfusionTest {
 
     @Test
     fun `russian gets its confusions without a pack update`() {
-        val profile = OrthographicConfusions.applyDefaults(LanguageProfile.English, "ru_RU")
+        // As the pack loader builds it, not from English, which has a table of its own.
+        val pack = dev.omakey.core.pack.ProfileSpec(script = dev.omakey.core.locale.Script.CYRILLIC, hasCase = true).toProfile()
+        val profile = OrthographicConfusions.applyDefaults(pack, "ru_RU")
+        assertEquals(ChannelModel.CONFUSABLE_COST, profile.confusableCost, 0.001f)
         assertTrue(profile.confusableLetters.any { 'й' in it && 'и' in it })
         assertTrue('ь' in profile.omittableLetters)
     }
@@ -53,8 +56,10 @@ class ChannelConfusionTest {
     }
 
     @Test
-    fun `english has none`() {
+    fun `english has only its vowels, dearer than a neighbouring key`() {
         val profile = OrthographicConfusions.applyDefaults(LanguageProfile.English, "en_US")
-        assertTrue(profile.confusableLetters.isEmpty() && profile.omittableLetters.isEmpty())
+        assertEquals(listOf("aeiou"), profile.confusableLetters)
+        assertTrue(profile.confusableCost > ChannelModel.CONFUSABLE_COST)
+        assertTrue(profile.omittableLetters.isEmpty())
     }
 }

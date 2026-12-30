@@ -76,6 +76,7 @@ class ChannelModel(
         equivalentGroups: List<String>,
         confusableGroups: List<String> = emptyList(),
         omittableLetters: String = "",
+        confusableCost: Float = this.confusableCost,
     ): ChannelModel = ChannelModel(
         geometry = geometry,
         equivalentGroups = equivalentGroups,
@@ -112,11 +113,11 @@ class ChannelModel(
      * is strong evidence against `l`. Both collapse to the same number once the tap has been
      * rounded to a key.
      *
-     * Falls back to [substitution] when [taps] is null or doesn't cover [index].
+     * Falls back to [substitution] when [taps] is null or doesn't know the tap at [index].
      */
     fun substitutionAt(typed: Char, intended: Char, taps: TouchTrace.Taps?, index: Int): Float {
         if (typed == intended) return 0f
-        if (taps == null || index < 0 || index >= taps.size) return substitution(typed, intended)
+        if (taps == null || index < 0 || index >= taps.size || taps.x(index).isNaN()) return substitution(typed, intended)
         val squaredDistance = geometry.squaredDistanceFromPoint(taps.x(index), taps.y(index), intended)
         val spatial = minOf(squaredDistance / twoSigmaSquared, substitutionCap)
         return related(typed, intended, spatial)
@@ -151,7 +152,16 @@ class ChannelModel(
         const val SUBSTITUTION_CAP = 3.5f
 
         const val INSERTION_COST = 3.0f
-        const val DELETION_COST = 3.0f
+
+        /**
+         * A letter left out. 3.0 at first, tuned on spelling mistakes, which put "this" (a letter
+         * missing) behind "the" (a wrong key) for "ths". Swept on real sentences with a letter
+         * dropped (2026-12-30): from 3.0 to 2.0, three-letter results fixed 18 → 34 % and made
+         * worse 13 → 7 %, longer ones 45 → 60 % and 6.6 → 2.8 %; swapped letters 80 → 79 %; correct
+         * words changed the same 0.15 %; unknown names rewritten 6.6 → 7.4 %. Lower still gains
+         * less there and costs more in swaps.
+         */
+        const val DELETION_COST = 2.0f
         const val TRANSPOSITION_COST = 1.8f
 
         /**

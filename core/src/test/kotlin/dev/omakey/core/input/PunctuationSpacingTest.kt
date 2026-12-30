@@ -1,10 +1,45 @@
 package dev.omakey.core.input
 
+import dev.omakey.core.input.BoundarySpaces.Pending
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PunctuationSpacingTest {
+    private fun afterMark(next: String, before: String) = PunctuationSpacing.takesSpace(next, before, Pending.AFTER_MARK, "en")
+    private fun afterWord(next: String, before: String, language: String) =
+        PunctuationSpacing.takesSpace(next, before, Pending.TYPED_WORD, language)
+    private fun afterPick(next: String, before: String) = PunctuationSpacing.takesSpace(next, before, Pending.PICKED_WORD, "en")
+
+    @Test
+    fun `a straight quote takes the space only when it closes one`() {
+        assertTrue(afterMark("\"", "\"Hello. "))
+        assertTrue(afterMark("\"", "“Hello. "))
+        assertTrue(afterPick("\"", "She said \"hello "))
+        assertFalse(afterMark("\"", "She said, "))
+        assertFalse(afterMark("\"", "\"Hello.\" She said, ")) // that one is closed
+        assertFalse(afterMark("\"", "“Hello.” She said, "))
+        assertFalse(afterMark("\"", "\"Hello\nShe said, ")) // another line
+    }
+
+    @Test
+    fun `an inch mark is not an open quote`() {
+        assertFalse(afterMark("\"", "A 5\" screen, "))
+        assertFalse(afterPick("\"", "a 5\" screen "))
+    }
+
+    @Test
+    fun `closers take a picked word's space, not one the user typed`() {
+        assertTrue(afterPick(")", "(help "))
+        assertFalse(afterWord(")", "(help ", "en"))
+        assertFalse(afterWord("\"", "\"help ", "en"))
+    }
+
+    @Test
+    fun `punctuation goes against a closer that got the space`() {
+        assertTrue(afterMark(",", "\"Hello\" "))
+        assertTrue(afterMark(".", "(hello) "))
+    }
 
     @Test
     fun `sentence and clause marks get a space at the end of a line`() {
@@ -29,10 +64,10 @@ class PunctuationSpacingTest {
 
     @Test
     fun `more punctuation and closers go before the space`() {
-        assertTrue(PunctuationSpacing.replacesSpace("!", "What? "))
-        assertTrue(PunctuationSpacing.replacesSpace(".", "Wait. "))
-        assertTrue(PunctuationSpacing.replacesSpace(")", "(see above. "))
-        assertTrue(PunctuationSpacing.replacesSpace("”", "“Done. "))
+        assertTrue(afterMark("!", "What? "))
+        assertTrue(afterMark(".", "Wait. "))
+        assertTrue(afterMark(")", "(see above. "))
+        assertTrue(afterMark("”", "“Done. "))
         assertTrue(PunctuationSpacing.respacesAfter("!"))
         assertTrue(PunctuationSpacing.respacesAfter(")"))
     }
@@ -40,48 +75,48 @@ class PunctuationSpacingTest {
     @Test
     fun `letters, opening quotes and symbols keep the space`() {
         for (next in listOf("a", "A", "\"", "'", "(", "@", "-")) {
-            assertFalse(next, PunctuationSpacing.replacesSpace(next, "Hello. "))
+            assertFalse(next, afterMark(next, "Hello. "))
         }
     }
 
     @Test
     fun `a number keeps its decimal point, thousands comma and time colon`() {
-        assertTrue(PunctuationSpacing.replacesSpace("1", "3. "))
-        assertTrue(PunctuationSpacing.replacesSpace("0", "1, "))
-        assertTrue(PunctuationSpacing.replacesSpace("3", "10: "))
+        assertTrue(afterMark("1", "3. "))
+        assertTrue(afterMark("0", "1, "))
+        assertTrue(afterMark("3", "10: "))
         assertFalse(PunctuationSpacing.respacesAfter("1"))
     }
 
     @Test
     fun `a digit after a word's punctuation keeps the space`() {
-        assertFalse(PunctuationSpacing.replacesSpace("3", "items: "))
-        assertFalse(PunctuationSpacing.replacesSpace("2", "Wow! "))
-        assertFalse(PunctuationSpacing.replacesSpace("2", "8! "))
+        assertFalse(afterMark("3", "items: "))
+        assertFalse(afterMark("2", "Wow! "))
+        assertFalse(afterMark("2", "8! "))
     }
 
     @Test
     fun `a mark after a word's space takes its place`() {
         for (mark in listOf(",", ".", "!", "?", ";", ":", "…")) {
-            assertTrue(mark, PunctuationSpacing.movesWordSpace(mark, "this is a test ", "pl"))
+            assertTrue(mark, afterWord(mark, "this is a test ", "pl"))
         }
-        assertTrue(PunctuationSpacing.movesWordSpace(",", "room 12 ", "en"))
+        assertTrue(afterWord(",", "room 12 ", "en"))
     }
 
     @Test
     fun `only a space right after a word moves`() {
-        assertFalse(PunctuationSpacing.movesWordSpace(",", "test", "en")) // no space
-        assertFalse(PunctuationSpacing.movesWordSpace(",", "test  ", "en")) // a second space
-        assertFalse(PunctuationSpacing.movesWordSpace(",", "test. ", "en")) // after punctuation
-        assertFalse(PunctuationSpacing.movesWordSpace(",", " ", "en"))
-        assertFalse(PunctuationSpacing.movesWordSpace("a", "test ", "en")) // not a mark
-        assertFalse(PunctuationSpacing.movesWordSpace("(", "test ", "en")) // opens, doesn't close
-        assertFalse(PunctuationSpacing.movesWordSpace(",,", "test ", "en"))
+        assertFalse(afterWord(",", "test", "en")) // no space
+        assertFalse(afterWord(",", "test  ", "en")) // a second space
+        assertFalse(afterWord(",", "test. ", "en")) // after punctuation
+        assertFalse(afterWord(",", " ", "en"))
+        assertFalse(afterWord("a", "test ", "en")) // not a mark
+        assertFalse(afterWord("(", "test ", "en")) // opens, doesn't close
+        assertFalse(afterWord(",,", "test ", "en"))
     }
 
     @Test
     fun `French keeps its space before high punctuation`() {
-        for (mark in listOf("!", "?", ":", ";")) assertFalse(mark, PunctuationSpacing.movesWordSpace(mark, "quoi ", "fr"))
-        assertTrue(PunctuationSpacing.movesWordSpace(",", "quoi ", "fr"))
-        assertTrue(PunctuationSpacing.movesWordSpace(".", "quoi ", "fr"))
+        for (mark in listOf("!", "?", ":", ";")) assertFalse(mark, afterWord(mark, "quoi ", "fr"))
+        assertTrue(afterWord(",", "quoi ", "fr"))
+        assertTrue(afterWord(".", "quoi ", "fr"))
     }
 }

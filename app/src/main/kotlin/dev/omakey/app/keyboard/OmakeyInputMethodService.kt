@@ -102,6 +102,7 @@ class OmakeyInputMethodService :
     private lateinit var emojiRecentsPreferences: EmojiRecentsPreferences
     private lateinit var emojiSkinTonePreferences: EmojiSkinTonePreferences
     private lateinit var typingStats: dev.omakey.core.stats.TypingStatsPreferences
+    private lateinit var typingSlips: dev.omakey.core.stats.TypingSlipsPreferences
     private lateinit var perAppPreferences: dev.omakey.core.apps.PerAppPreferences
     private lateinit var keyboardFeedback: KeyboardFeedback
     private var keyboardViewModel: KeyboardViewModel? = null
@@ -319,6 +320,7 @@ class OmakeyInputMethodService :
         emojiRecentsPreferences = EmojiRecentsPreferences(applicationContext)
         emojiSkinTonePreferences = EmojiSkinTonePreferences(applicationContext)
         typingStats = dev.omakey.core.stats.TypingStatsPreferences(applicationContext)
+        typingSlips = dev.omakey.core.stats.TypingSlipsPreferences(applicationContext)
         perAppPreferences = dev.omakey.core.apps.PerAppPreferences(applicationContext)
         keyboardFeedback = VibratorKeyboardFeedback(applicationContext, hapticSoundPreferences)
 
@@ -484,6 +486,7 @@ class OmakeyInputMethodService :
             restoreWord = { localeId, word -> blockedWordsPreferences.restore(localeId, word) },
             emojiSkinTone = { emojiSkinTonePreferences.tones },
             typingStats = typingStats,
+            typingSlips = typingSlips,
             appRule = { pkg -> perAppPreferences.settings.value.rule(pkg) },
             onAppSeen = ::recordAppSeen,
             localeController = localeManager,
@@ -543,6 +546,7 @@ class OmakeyInputMethodService :
         // Re-read on every open: the keyboard can come up over the lock screen (a reply from a
         // notification), where secret snippets must not be offered.
         keyboardViewModel?.setDeviceLocked(isDeviceLocked())
+        if (!restarting) offerStoreUpdate()
         if (::subtypeSync.isInitialized) subtypeSync.onInputViewStarted()
         // Only listens for clipboard changes while the keyboard is actually on screen — see the
         // comment in onCreate() for why this isn't registered for the whole service lifetime.
@@ -665,6 +669,7 @@ class OmakeyInputMethodService :
 
     override fun onFinishInputView(finishingInput: Boolean) {
         super.onFinishInputView(finishingInput)
+        keyboardViewModel?.dismissStoreUpdate()
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
         clipboardManager.removePrimaryClipChangedListener(clipboardListener)
     }
@@ -802,6 +807,37 @@ class OmakeyInputMethodService :
         startActivity(intent)
     }
 
+    /** Play build only: the sideload build checks GitHub instead. */
+    private val storeUpdatePreferences by lazy(LazyThreadSafetyMode.NONE) {
+        if (dev.omakey.app.BuildConfig.SELF_UPDATE) null else dev.omakey.core.update.StoreUpdatePreferences(applicationContext)
+    }
+    private var storeUpdateCheck: kotlinx.coroutines.Job? = null
+
+    /**
+     * The keyboard opened: shows the update chip if one is due, and asks Play once a day. An answer
+     * is used the next time the keyboard opens, so the chip never pops in while someone is typing.
+     */
+    private fun offerStoreUpdate() {
+        val stored = storeUpdatePreferences ?: return
+        val installed = dev.omakey.app.BuildConfig.VERSION_CODE
+        val now = System.currentTimeMillis()
+        if (dev.omakey.core.update.StoreUpdateNotice.shouldOffer(stored.state.value, installed, now)) {
+            keyboardViewModel?.offerStoreUpdate { visibleMs, tapped ->
+                stored.save(
+                    dev.omakey.core.update.StoreUpdateNotice.afterShown(stored.state.value, visibleMs, tapped, System.currentTimeMillis()),
+                )
+                if (tapped) dev.omakey.app.settings.openPlayListing(this)
+            }
+        }
+        if (storeUpdateCheck?.isActive == true || !dev.omakey.core.update.StoreUpdateNotice.checkDue(stored.state.value, now)) return
+        storeUpdateCheck = serviceScope.launch {
+            val found = dev.omakey.app.update.StoreUpdate.check(applicationContext)
+            stored.save(
+                dev.omakey.core.update.StoreUpdateNotice.afterCheck(stored.state.value, installed, found, System.currentTimeMillis()),
+            )
+        }
+    }
+
     private fun openSettings() {
         val intent = android.content.Intent(this, dev.omakey.app.settings.SettingsActivity::class.java)
             .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -867,7 +903,9 @@ class OmakeyInputMethodService :
         emojiRecentsPreferences.close()
         emojiSkinTonePreferences.close()
         if (::typingStats.isInitialized) { typingStats.flush(); typingStats.close() }
+        if (::typingSlips.isInitialized) typingSlips.close()
         if (::perAppPreferences.isInitialized) perAppPreferences.close()
+        storeUpdatePreferences?.close()
         serviceScope.cancel()
         super.onDestroy()
     }
