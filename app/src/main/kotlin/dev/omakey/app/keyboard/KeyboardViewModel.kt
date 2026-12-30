@@ -25,6 +25,7 @@ import dev.omakey.core.input.isSensitiveField
 import dev.omakey.core.predict.WordCasing
 import dev.omakey.core.predict.PersonalVocabulary
 import dev.omakey.core.predict.splitCorrection
+import dev.omakey.core.input.WordMemory
 import dev.omakey.core.input.WordTracker
 import dev.omakey.core.layout.KeyDefinition
 import dev.omakey.core.layout.KeyboardLayout
@@ -295,6 +296,8 @@ class KeyboardViewModel(
      * whatever whitespace [TextEditor.deleteWordBackward] actually consumed with it. */
     private val undoHistory = UndoHistory()
 
+    /** What was typed for the words in this field that were changed; see [focusRememberedWord]. */
+    private val wordMemory = WordMemory()
 
     /** How to apply whichever `suggestions[index]` the user swipes/taps to, for a word currently
      * "in focus" for the strip — unifying the three different ways a word gets there so cycling
@@ -331,6 +334,8 @@ class KeyboardViewModel(
         /** What to put in the text for a strip entry, when that differs from what the strip shows.
          * The calculator shows "1+1=2" so the answer reads as an answer, but inserts just "2". */
         val appliedAs: Map<String, String> = emptyMap(),
+        /** Put in focus from [wordMemory], not by typing it just now. */
+        val cameBackTo: Boolean = false,
     )
     private var activeCorrection: ActiveCorrection? = null
 
@@ -1075,6 +1080,7 @@ class KeyboardViewModel(
         lastAutocorrect = null
         revertedWord = null
         activeCorrection = null
+        wordMemory.clear()
         // What the last word boundary left pending belongs to the field being left too. Kept, a
         // space typed first here did nothing (a "picked word's" space), a mark typed first here
         // could take back a space that isn't the boundary's, and a quick space here could turn
@@ -1515,6 +1521,9 @@ class KeyboardViewModel(
             return
         }
         if (tryCyclePunctuation(forward = false)) return
+        // Nothing in focus after a mark: a word that was changed goes back, rather than be saved or
+        // removed as if it had been typed.
+        if (activeCorrection == null && suggestionCycleIndex < 0 && words.isBufferEmpty && !selectionActive) focusRememberedWord()
         val suggestions = _uiState.value.suggestions
         // A guess swiped in after a space is the live buffer, word for word.
         val showingGuess = activeCorrection == null && suggestionCycleIndex >= 0 &&
@@ -1651,7 +1660,7 @@ class KeyboardViewModel(
             occupiedAfter = 0,
             separator = " ",
             appliedAs = active.appliedAs,
-        )
+        ).also(::rememberCorrection)
     }
 
     /**
@@ -1784,6 +1793,7 @@ class KeyboardViewModel(
         if (active != null) {
             applyActiveCorrection(word)
             if (active.mode == CorrectionApplyMode.LIVE_BUFFER) {
+                forgetWordAt(word)
                 // "Done with this word" — close it out with a trailing space, same as accepting a
                 // plain next-word prediction below. RETROACTIVE/CURSOR corrections are already
                 // sitting in finished text; nothing more to close out for those.
@@ -1794,6 +1804,7 @@ class KeyboardViewModel(
             return
         }
         commitCorrection(word) ?: return
+        forgetWordAt(word)
         finishPickedWord()
         refreshSuggestions()
     }
@@ -1861,6 +1872,7 @@ class KeyboardViewModel(
                 words.retargetLastCommitted(start + replacement)
                 active.shownText = replacement
                 active.occupiedBefore = replacement.length
+                rememberCorrection(active)
             }
             CorrectionApplyMode.CURSOR -> {
                 settleLiveWord()
@@ -1950,9 +1962,11 @@ class KeyboardViewModel(
         // about the search box typing is going to; the state is rebuilt when the search closes.
         if (searchField != null) return
         // The app emptied the field — a chat's own Send button, which never reaches the keyboard
-        // as an editor action. Back to the letters for the next message, as Enter-to-send does.
+        // as an editor action. Back to the letters for the next message, as Enter-to-send does,
+        // and the words of the one sent are gone.
         // Not when this keyboard emptied it (backspacing a number away stays on the numbers).
-        if (_uiState.value.layout.id in SYMBOLS_LAYOUT_IDS && fieldEmptiedByApp(selectionStart, selectionEnd)) {
+        if (selectionStart == 0 && selectionEnd == 0 && fieldEmptiedByApp(selectionStart, selectionEnd)) {
+            wordMemory.clear()
             returnToLetters()
         }
         selectionActive = selectionStart != selectionEnd
@@ -2006,6 +2020,10 @@ class KeyboardViewModel(
             }
             return
         }
+
+        // This keyboard's own delete or swipe left the cursor right after a corrected word, and
+        // what was typed for it is in focus already.
+        if (wordAtCursor.charsAfterCursor == 0 && rememberedWordInFocus()) return
 
         // Deliberately NOT gated on autocorrectEnabled — that toggle controls only the silent,
         // automatic correction in maybeAutocorrectBufferedWord(). Every suggestion-strip
@@ -2471,7 +2489,7 @@ class KeyboardViewModel(
         if (typed.isEmpty()) return
         val change = correctionAtBoundary(typed, separator) ?: return
         commitCorrection(change.word) ?: return
-        lastAutocorrect = AutocorrectRecord(original = typed, corrected = change.word)
+        recordAutocorrect(typed, change.word)
         if (change.isFix) countStat { correctionMade() }
     }
 
@@ -2541,6 +2559,12 @@ class KeyboardViewModel(
         noteSlip(from, to, dev.omakey.core.stats.TypingSlip.RETYPED)
     }
 
+    /** Called with [corrected] just put in the text, its separator not typed yet. */
+    private fun recordAutocorrect(typed: String, corrected: String) {
+        lastAutocorrect = AutocorrectRecord(original = typed, corrected = corrected)
+        rememberWord(typed, corrected, separator = "", candidates = listOf(corrected, typed))
+    }
+
     /** Counts toward typing statistics, never while incognito (a password field, or the toggle). */
     private inline fun countStat(event: dev.omakey.core.stats.TypingStatsPreferences.() -> Unit) {
         if (incognitoPreferences.incognito.value) return
@@ -2573,7 +2597,7 @@ class KeyboardViewModel(
             val deleted = textEditor.selectedText()
             textEditor.deleteSelection()
             if (!deleted.isNullOrEmpty()) pushUndo(TextEdit(removed = deleted))
-            refreshSuggestions()
+            refreshSuggestionsAfterSelectionDeleted()
             return
         }
         val record = lastAutocorrect
@@ -2595,6 +2619,7 @@ class KeyboardViewModel(
                 // The fix is on the undo stack: the word typed now takes its place there.
                 pendingSelectionReplacement = record.corrected + words.boundarySeparator
                 rereadContext()
+                forgetWordAt(record.original)
                 refreshSuggestions()
                 return
             }
@@ -2713,7 +2738,7 @@ class KeyboardViewModel(
             val deleted = textEditor.selectedText()
             textEditor.deleteSelection()
             if (!deleted.isNullOrEmpty()) pushUndo(TextEdit(removed = deleted))
-            refreshSuggestions()
+            refreshSuggestionsAfterSelectionDeleted()
             return
         }
         // Off by default: a space after the word goes in the same swipe as the word, so "hello my
@@ -2791,11 +2816,18 @@ class KeyboardViewModel(
         if (!focusWordBeforeCursor(singleSpaceOnly = false)) refreshPlainPrediction()
     }
 
+    /** [refreshSuggestionsAfterDeletion], unless the selection ended inside a word: what is left
+     * before the cursor is then a piece of a word, with no choices of its own. */
+    private fun refreshSuggestionsAfterSelectionDeleted() {
+        if (cursorInsideWord()) refreshSuggestions() else refreshSuggestionsAfterDeletion()
+    }
+
     /**
      * Puts the word before the cursor in focus with its choices on the bar, for a word the typing
      * bookkeeping isn't tracking (a deletion left the cursor after it, or the app reset its text).
      * Set directly, not via refreshSuggestions(), which goes by words.lastCommitted — exactly what
      * doesn't match here. False, changing nothing, when there's no such word or it has no choices.
+     * A word that was corrected comes back as it was then ([focusRememberedWord]).
      *
      * @param singleSpaceOnly only a word right before the cursor or one space before it: a swipe
      *   must not reach back over a line break or punctuation to a word typed long ago.
@@ -2803,9 +2835,10 @@ class KeyboardViewModel(
     private fun focusWordBeforeCursor(singleSpaceOnly: Boolean): Boolean {
         val wordBeforeCursor = textEditor.wordBeforeCursor() ?: return false
         rereadContext()
+        if (singleSpaceOnly && wordBeforeCursor.separator !in setOf("", " ")) return false
+        if (focusRememberedWord()) return true
         // The "t" of "don't" is not a word with choices of its own.
         if (words.lastCommittedCased?.endsWith("'" + wordBeforeCursor.word) == true) return false
-        if (singleSpaceOnly && wordBeforeCursor.separator !in setOf("", " ")) return false
         updateEmojiSuggestions(wordBeforeCursor.word)
         val alternatives = wordAlternatives(wordBeforeCursor.word)
         if (alternatives.isEmpty()) return false
@@ -2824,6 +2857,75 @@ class KeyboardViewModel(
         refreshNextWords()
         return true
     }
+
+    /**
+     * Puts the word before the cursor in focus as it was when it was corrected: what was typed for
+     * it, the same choices, and the one showing. False when it isn't a word [wordMemory] knows.
+     *
+     * [lastAutocorrect] stays unset, so the next backspace deletes a character.
+     */
+    private fun focusRememberedWord(): Boolean {
+        val text = textBeforeForMemory()
+        val separator = text.takeLastWhile { !profile.isWordChar(it) }
+        val remembered = wordMemory.find(text, separator) ?: return false
+        if (separator.isEmpty() && cursorInsideWord()) return false
+        updateEmojiSuggestions(remembered.shown)
+        val active = ActiveCorrection(
+            mode = CorrectionApplyMode.RETROACTIVE,
+            originalWord = remembered.typed,
+            shownText = remembered.shown,
+            occupiedBefore = remembered.shown.length,
+            occupiedAfter = 0,
+            separator = separator,
+            cameBackTo = true,
+        )
+        activeCorrection = active
+        refreshJob?.cancel()
+        suggestionCycleIndex = remembered.index
+        val revert = remembered.typed.takeIf { it != remembered.shown }
+        show(SuggestionComposer.Suggestions(remembered.candidates, fromCorrection = true), revert = revert)
+        // Typing went on before its choices were looked up: only the correction and the typo are known.
+        if (remembered.index == 0 && remembered.candidates.size <= 2) {
+            refreshJob = scope.launch {
+                val result = suggestionComposer.forAutocorrectedWord(remembered.typed, remembered.shown, words.previousToLastCommitted)
+                if (activeCorrection === active && suggestionCycleIndex == 0) {
+                    show(result, revert = revert)
+                    rememberCorrection(active)
+                }
+            }
+        }
+        return true
+    }
+
+    private fun textBeforeForMemory(): String = textEditor.textBeforeCursor(WordMemory.READ_CHARS)
+
+    /** Whether a word character follows the cursor: what is before it may be a piece of a word. */
+    private fun cursorInsideWord(): Boolean =
+        dev.omakey.core.input.WordFragment.touchesWord("", textEditor.textAfterCursor(1), profile::isWordChar)
+
+    /** Whether the word the cursor sits right after is one [focusRememberedWord] has in focus. */
+    private fun rememberedWordInFocus(): Boolean {
+        val active = activeCorrection ?: return false
+        if (active.mode != CorrectionApplyMode.RETROACTIVE || active.separator.isNotEmpty()) return false
+        val remembered = wordMemory.find(textBeforeForMemory(), separator = "") ?: return false
+        return active.originalWord == remembered.typed && active.shownText == remembered.shown
+    }
+
+    /** Remembers the finished word [active] describes, with the choices on the bar. */
+    private fun rememberCorrection(active: ActiveCorrection) {
+        // The calculator's answer is not a word.
+        if (active.appliedAs.isNotEmpty()) return
+        rememberWord(active.originalWord, active.shownText, active.separator, _uiState.value.suggestions)
+    }
+
+    private fun rememberWord(typed: String, shown: String, separator: String, candidates: List<String>) {
+        // As pushUndo: nothing typed in a password field (or omakey's own screens) is kept.
+        if (fieldSensitive) return
+        wordMemory.remember(textBeforeForMemory(), separator, typed, shown, candidates)
+    }
+
+    private fun forgetWordAt(word: String, separator: String = "") =
+        wordMemory.forget(textBeforeForMemory(), separator, word)
 
     /** [focusWordBeforeCursor] for a finished word the dictionary doesn't know, one space back: it
      * wants fixing, where after a known word the bar guesses the next one. "myslef " said "No
@@ -3145,6 +3247,7 @@ class KeyboardViewModel(
         previousLeftAsTyped = lastLeftAsTyped
         lastLeftAsTyped = word.takeIf { words.lastCommittedCased == word && lastAutocorrect == null && !keptOverCorrection && it != pickedWord && it != colonEmojiWord }
         pickedWord = null
+        if (lastAutocorrect?.corrected != word) forgetWordAt(word, separator)
         countStat { wordTyped() }
         // Merged with the selection it was typed over, so one undo puts the old text back.
         pushUndo(TextEdit(removed = takeSelectionReplacement(), inserted = word + separator))
@@ -3736,10 +3839,15 @@ class KeyboardViewModel(
                     beforePreviousWord = words.previousToLastCommitted,
                 )
                 // Only if nothing moved on meanwhile — a swipe may already have changed the word.
-                if (suggestionCycleIndex == 0 && lastAutocorrect === autocorrected) show(result, revert = autocorrected.original)
+                if (suggestionCycleIndex == 0 && lastAutocorrect === autocorrected) {
+                    show(result, revert = autocorrected.original)
+                    activeCorrection?.let(::rememberCorrection)
+                }
             }
             return
         }
+        // A space or mark after a word come back to: still the word that was changed.
+        if (target != null && activeCorrection?.cameBackTo == true && focusRememberedWord()) return
         if (target != null) {
             refreshJob = scope.launch {
                 val result = suggestionComposer.forFinishedWord(target, words.previousToLastCommitted)

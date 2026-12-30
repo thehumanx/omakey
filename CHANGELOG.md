@@ -5,6 +5,13 @@ All notable changes to omakey are documented here. Format loosely follows
 
 ## [Unreleased]
 
+### Fixed
+- **Words you corrected earlier are remembered.** Delete back to one and swipe up for what you typed,
+  or swipe down for its other choices. It used to know only the last word, so "teh" was lost once you
+  typed another, and swiping up could remove a word from your dictionary instead.
+- **Deleting with a slide from Backspace** leaves you the choices for the word before, as a swipe left
+  does. A swipe down there used to type a new word.
+
 ## [7.3.0] — 2026-12-30
 
 Autocorrect catches many more typos, next words learn from you, and explicit words are never suggested

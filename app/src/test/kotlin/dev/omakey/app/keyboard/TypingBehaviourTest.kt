@@ -423,6 +423,284 @@ class TypingBehaviourTest {
         assertEquals("Package|", withCursor)
     }
 
+    // --- words finished earlier ----------------------------------------------------------------
+
+    private val tehChoices = listOf("the", "them", "ten", "tech", "try", "teh")
+
+    private fun KeyboardHarness.assertTehComesBack(shown: String = "I saw the |", restored: String = "I saw teh |") {
+        assertEquals(shown, withCursor)
+        assertEquals(tehChoices, suggestions)
+        assertEquals("teh", vm.uiState.value.revertWord)
+        assertEquals(0, vm.uiState.value.activeSuggestionIndex)
+        swipeUp()
+        assertEquals(restored, withCursor)
+        assertEquals(emptyList<String>(), banners)
+    }
+
+    private fun KeyboardHarness.assertTheIsOrdinary() {
+        assertFalse(suggestions.toString(), "teh" in suggestions)
+        val before = withCursor
+        swipeUp()
+        assertEquals(before, withCursor)
+        assertEquals(listOf("the is a common word, kept"), banners)
+    }
+
+    @Test fun `a corrected word keeps what was typed after the next word is deleted by a swipe`() = with(keyboard()) {
+        type("i saw teh wrld ")
+        swipeLeft()
+        assertTehComesBack()
+    }
+
+    @Test fun `a corrected word keeps what was typed after a word in progress is deleted by a swipe`() = with(keyboard()) {
+        type("i saw teh wo")
+        swipeLeft()
+        assertTehComesBack()
+    }
+
+    @Test fun `a corrected word keeps what was typed after a word in progress is backspaced`() = with(keyboard()) {
+        type("i saw teh wo")
+        backspace(2)
+        assertTehComesBack()
+    }
+
+    @Test fun `a corrected word keeps what was typed after a finished word is backspaced`() = with(keyboard()) {
+        type("i saw teh car ")
+        backspace(4)
+        assertTehComesBack()
+    }
+
+    @Test fun `a corrected word keeps what was typed after two words are deleted`() = with(keyboard()) {
+        type("i saw teh wrld car ")
+        swipeLeft()
+        swipeLeft()
+        assertTehComesBack()
+    }
+
+    @Test fun `each deleted word brings back the one before it`() = with(keyboard()) {
+        type("i saw teh wrld car ")
+        swipeLeft()
+        assertEquals("I saw the world |", withCursor)
+        swipeUp()
+        assertEquals("I saw the wrld |", withCursor)
+        swipeLeft()
+        assertTehComesBack()
+    }
+
+    @Test fun `a corrected word keeps what was typed when its space is backspaced too`() = with(keyboard()) {
+        type("i saw teh car ")
+        backspace(5)
+        assertTehComesBack(shown = "I saw the|", restored = "I saw teh|")
+    }
+
+    @Test fun `a Backspace slide back to a corrected word brings its choices, not next words`() = with(keyboard()) {
+        type("i saw teh car ")
+        slideFromBackspace(1)
+        assertEquals(tehChoices, suggestions)
+        swipeDown()
+        assertEquals("I saw them |", withCursor)
+        swipeUp()
+        assertTehComesBack()
+    }
+
+    @Test fun `a swipe left over a selection brings back the word before it`() = with(keyboard()) {
+        type("i saw teh car ")
+        select(10, 14)
+        swipeLeft()
+        assertTehComesBack()
+    }
+
+    @Test fun `a choice swiped to earlier steps back through its list, and no word is removed`() = with(keyboard()) {
+        type("i saw teh ")
+        swipeDown()
+        assertEquals("I saw them |", withCursor)
+        type("car ")
+        swipeLeft()
+        assertEquals("I saw them |", withCursor)
+        assertEquals(tehChoices, suggestions)
+        assertEquals(1, vm.uiState.value.activeSuggestionIndex)
+        swipeUp()
+        assertTehComesBack()
+        assertEquals(emptySet<String>(), blockedWords.settings.value.removedOf("en_US"))
+    }
+
+    @Test fun `a word finished by a swipe goes back to what was typed`() = with(keyboard()) {
+        type("helo")
+        swipeDown()
+        type("car ")
+        swipeLeft()
+        assertEquals("Help |", withCursor)
+        swipeUp()
+        assertEquals("Helo |", withCursor)
+        assertEquals(emptyList<String>(), banners)
+    }
+
+    @Test fun `a word with an apostrophe or split in two goes back to what was typed`() = with(keyboard()) {
+        type("i dont car ")
+        assertEquals("I don't car |", withCursor)
+        swipeLeft()
+        swipeUp()
+        assertEquals("I dont |", withCursor)
+        openField()
+        type("plotholws")
+        swipeDown()
+        type("car ")
+        swipeLeft()
+        assertEquals("plot holes |", withCursor)
+        swipeUp()
+        assertEquals("Plotholws |", withCursor)
+        assertEquals(emptyList<String>(), banners)
+    }
+
+    @Test fun `bringing back what was typed saves nothing, only a further swipe up does`() = with(keyboard()) {
+        type("i saw teh car ")
+        swipeLeft()
+        swipeUp()
+        type("car dog ")
+        assertFalse(autocorrectIndex.isUserAdded("teh"))
+        assertEquals(null, kotlinx.coroutines.runBlocking { wordDao.findExact("en_US", "teh") })
+        swipeLeft()
+        swipeLeft()
+        assertEquals("I saw teh |", withCursor)
+        assertEquals(emptyList<String>(), banners)
+        swipeUp()
+        assertEquals("I saw teh |", withCursor)
+        assertEquals(listOf("teh learned"), banners)
+    }
+
+    @Test fun `a mark or space typed after coming back does not make the word ordinary`() {
+        for (typedNext in listOf(" ", ")")) with(keyboard()) {
+            type("i saw teh ")
+            swipeDown()
+            type("car ")
+            backspace(5)
+            assertEquals("I saw them|", withCursor)
+            type(typedNext)
+            swipeUp()
+            assertEquals("I saw the$typedNext|", withCursor)
+            swipeUp()
+            assertEquals("I saw teh$typedNext|", withCursor)
+            assertEquals(emptyList<String>(), banners)
+            assertEquals(emptySet<String>(), blockedWords.settings.value.removedOf("en_US"))
+        }
+    }
+
+    @Test fun `a word split in two while typing is still followed by next words`() = with(keyboard()) {
+        type("thisbis ")
+        assertEquals("This is |", withCursor)
+        assertFalse(suggestions.toString(), suggestions.any { it.equals("this is", ignoreCase = true) })
+    }
+
+    @Test fun `a quoted correction offers other fixes, not the typo again`() = with(keyboard(configure = { autocorrect.setCurlyQuotes(true) })) {
+        type("say \"teh\" car ")
+        swipeLeft()
+        assertEquals("Say “the” |", withCursor)
+        swipeDown()
+        assertFalse(withCursor, "teh" in withCursor || "the”" in withCursor)
+        swipeUp()
+        swipeUp()
+        assertEquals("Say “teh” |", withCursor)
+        assertEquals(emptyList<String>(), banners)
+    }
+
+    @Test fun `undoing the way back to what was typed keeps both`() = with(keyboard()) {
+        type("i saw teh car ")
+        swipeLeft()
+        swipeUp()
+        assertEquals("I saw teh |", withCursor)
+        undo()
+        assertTehComesBack()
+    }
+
+    @Test fun `undoing a deleted correction brings back what was typed with it`() = with(keyboard()) {
+        type("i saw teh ")
+        swipeLeft()
+        assertEquals("I saw |", withCursor)
+        undo()
+        assertTehComesBack()
+    }
+
+    @Test fun `a word retyped by hand is not turned into an earlier typo`() = with(keyboard()) {
+        type("i saw teh ")
+        swipeLeft()
+        type("the car ")
+        swipeLeft()
+        assertEquals("I saw the |", withCursor)
+        assertTheIsOrdinary()
+    }
+
+    @Test fun `a word picked from the bar is not turned into an earlier typo`() = with(keyboard()) {
+        type("i saw teh ")
+        swipeLeft()
+        type("th")
+        pick("the")
+        type("car ")
+        swipeLeft()
+        assertEquals("I saw the |", withCursor)
+        assertTheIsOrdinary()
+    }
+
+    @Test fun `of two equal words only the corrected one goes back`() = with(keyboard()) {
+        type("i saw teh car the dog ")
+        swipeLeft()
+        assertEquals("I saw the car the |", withCursor)
+        assertFalse(suggestions.toString(), "teh" in suggestions)
+        swipeLeft()
+        swipeLeft()
+        assertTehComesBack()
+    }
+
+    @Test fun `another field with the same text knows nothing of the correction`() = with(keyboard()) {
+        type("i saw teh car ")
+        openField("I saw the car ")
+        swipeLeft()
+        assertEquals("I saw the |", withCursor)
+        assertTheIsOrdinary()
+    }
+
+    @Test fun `a message sent by the app takes its corrections with it`() = with(keyboard()) {
+        type("i saw teh car ")
+        input.setSelection(0, text.length)
+        input.commitText("", 1)
+        moveCursor(0)
+        input.commitText("I saw the car ", 1)
+        moveCursor(text.length)
+        swipeLeft()
+        assertEquals("I saw the |", withCursor)
+        assertTheIsOrdinary()
+    }
+
+    @Test fun `a password field remembers no words`() = with(keyboard()) {
+        openField(inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD)
+        type("helo")
+        swipeDown()
+        val chosen = withCursor
+        assertFalse(chosen, chosen.startsWith("helo"))
+        type("car ")
+        swipeLeft()
+        assertEquals(chosen, withCursor)
+        swipeUp()
+        assertEquals(chosen, withCursor)
+    }
+
+    @Test fun `backspace after coming back to a corrected word deletes one character`() = with(keyboard()) {
+        type("i saw teh car ")
+        swipeLeft()
+        backspace()
+        assertEquals("I saw the|", withCursor)
+        backspace()
+        assertEquals("I saw th|", withCursor)
+    }
+
+    @Test fun `deleting a selection up to the middle of a word leaves the part before it alone`() = with(keyboard()) {
+        type("i saw teh car xqzvkj ")
+        select(9, 14)
+        backspace()
+        assertEquals("I saw the|xqzvkj ", withCursor)
+        assertFalse(suggestions.toString(), "teh" in suggestions)
+        swipeUp()
+        assertEquals("I saw the|xqzvkj ", withCursor)
+    }
+
     // --- the cursor ----------------------------------------------------------------------------
 
     @Test fun `typing after moving the cursor into a word types there`() = with(keyboard()) {
