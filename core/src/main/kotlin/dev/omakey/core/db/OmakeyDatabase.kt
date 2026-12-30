@@ -8,8 +8,8 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [WordEntity::class, ClipboardEntity::class, SnippetEntity::class],
-    version = 9,
+    entities = [WordEntity::class, WordPairEntity::class, ClipboardEntity::class, SnippetEntity::class],
+    version = 10,
     exportSchema = true,
 )
 abstract class OmakeyDatabase : RoomDatabase() {
@@ -149,10 +149,23 @@ abstract class OmakeyDatabase : RoomDatabase() {
             }
         }
 
+        /** Adds `word_pairs`: which word the user types after which. Everything else is untouched.
+         * The statement is Room's own from `10.json`. */
+        internal const val WORD_PAIRS_CREATE_SQL =
+            "CREATE TABLE IF NOT EXISTS `word_pairs` (`locale` TEXT NOT NULL, `previous` TEXT NOT NULL, " +
+                "`word` TEXT NOT NULL, `frequency` INTEGER NOT NULL, `lastUsedTimestamp` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`locale`, `previous`, `word`))"
+
+        private val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(WORD_PAIRS_CREATE_SQL)
+            }
+        }
+
         /** Exposed so `OmakeyDatabaseMigrationTest` exercises the migrations that actually ship
          * rather than a copy of them, and so a new migration can't be added to the test's chain
          * while being forgotten here (or the reverse). */
-        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
+        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
 
         fun getInstance(context: Context): OmakeyDatabase =
             instance ?: synchronized(this) {

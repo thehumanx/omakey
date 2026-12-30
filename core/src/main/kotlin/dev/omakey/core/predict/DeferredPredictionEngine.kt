@@ -55,6 +55,10 @@ class DeferredPredictionEngine : PredictionEngine {
         delegate?.recordAcceptedWord(word, previousWord)
     }
 
+    override suspend fun recordWordPair(previousWord: String, word: String) {
+        delegate?.recordWordPair(previousWord, word)
+    }
+
     override suspend fun recordKeptOverCorrection(word: String) {
         delegate?.recordKeptOverCorrection(word)
     }

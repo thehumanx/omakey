@@ -71,6 +71,62 @@ class AutocorrectIndexTest {
         assertEquals("home", index.correct("gome", index.contextOf("go", null)))
     }
 
+    /** Reddit, 2026-12-30: "noce" was left alone, "once" being close behind "nice". */
+    @Test
+    fun `a strong guess needs only a small lead`() {
+        assertEquals("nice", index.correct("noce"))
+        assertEquals("nice", index.correct("noce", index.contextOf("a", "have")))
+    }
+
+    @Test
+    fun `a slip that is a rare dictionary word is fixed`() {
+        for (typed in listOf("gere", "thar")) assertTrue("$typed is in the dictionary", index.isKnown(typed))
+        assertEquals("here", index.correct("gere", index.contextOf("am", "i")))
+        assertEquals("that", index.correct("thar", index.contextOf("think", "i")))
+    }
+
+    @Test
+    fun `rare words that were meant stay`() {
+        for (word in listOf("GPU", "celt", "pave", "nave", "parr", "rickets", "stricture", "tithe")) {
+            assertNull(word, index.correct(word))
+        }
+    }
+
+    @Test
+    fun `other languages need a clearer case to change a rare word, English (UK) doesn't`() {
+        assertEquals(3f, dev.omakey.core.pack.ProfileSpec(script = dev.omakey.core.locale.Script.LATIN, hasCase = true).toProfile().rareWordLead)
+        val english = dev.omakey.core.locale.LanguageProfile.English
+        assertEquals(english.rareWordLead, english.withRespellings(mapOf("color" to "colour")).rareWordLead)
+    }
+
+    @Test
+    fun `the next word shows a real word was a typo`() {
+        assertEquals("good", index.recheck("food", index.contextOf("a", null), "idea"))
+        assertEquals("not", index.recheck("nor", index.contextOf("i", "am"), "sure"))
+        assertEquals("form", index.recheck("corm", index.contextOf("the", "in"), "of"))
+        assertEquals("of", index.recheck("pf", index.contextOf("part", null), "the"))
+    }
+
+    @Test
+    fun `words that fit the next one are not questioned`() {
+        for ((word, next) in listOf("can" to "you", "big" to "fan", "good" to "day", "form" to "of", "from" to "the", "of" to "the"))
+            assertNull(word, index.recheck(word, index.contextOf(null, null), next))
+        // Nothing to go by: the next word is unknown.
+        assertNull(index.recheck("food", index.contextOf("a", null), "zzqx"))
+    }
+
+    @Test
+    fun `a word the user taught is never questioned`() {
+        index.learn("corm")
+        assertNull(index.recheck("corm", index.contextOf("the", "in"), "of"))
+    }
+
+    @Test
+    fun `a rare word the user taught is never fixed`() {
+        index.learn("gere")
+        assertNull(index.correct("gere", index.contextOf("am", "i")))
+    }
+
     @Test
     fun `does not correct an already-known word`() {
         assertNull(index.correct("help"))
@@ -421,8 +477,8 @@ class AutocorrectIndexTest {
     @Test
     fun `a never-produce word the user trusts is left alone`() {
         // Review, 2026-12-21: someone who means the word would otherwise undo it every time.
-        assertEquals("typed, a guarded word is open to correction", "the", guarding("thee").correct("thee"))
-        val personal = PersonalLanguageModel().apply { record("thee", explicit = true) }
-        assertEquals(null, guarding("thee", personal).correct("thee"))
+        assertEquals("typed, a guarded word is open to correction", "receive", guarding("recieve").correct("recieve"))
+        val personal = PersonalLanguageModel().apply { record("recieve", explicit = true) }
+        assertEquals(null, guarding("recieve", personal).correct("recieve"))
     }
 }

@@ -75,6 +75,7 @@ class KeyboardHarness(
     val gesturePreferences = GesturePreferences(context)
     val wordDao = InMemoryWordDao()
     val blockedWords = dev.omakey.core.predict.BlockedWordsPreferences(context)
+    val typingSlips = dev.omakey.core.stats.TypingSlipsPreferences(context) { nowMs }
     val barPreferences = TopStripTabPreferences(context)
     private val personal = PersonalLanguageModel(clock = { nowMs })
     private val model = englishModel
@@ -106,6 +107,7 @@ class KeyboardHarness(
             blockWord = { localeId, word -> blockedWords.block(localeId, word) },
             removeWord = { localeId, word -> blockedWords.remove(localeId, word) },
             restoreWord = { localeId, word -> blockedWords.restore(localeId, word) },
+            typingSlips = typingSlips,
             uptimeMillis = { nowMs },
             wallClockMillis = { nowMs },
             backgroundDispatcher = dispatcher,
@@ -135,6 +137,9 @@ class KeyboardHarness(
         for (c in chars) tap(if (c == ' ') SpecialKeyCode.SPACE else c.code)
     }
 
+    /** A tap on [c], [dx] and [dy] key widths and heights from the key's middle. */
+    fun tapAt(c: Char, dx: Float, dy: Float) = act { vm.onKeyTap(c.code, dx, dy) }
+
     fun tap(code: Int) = act { vm.onKeyTap(code) }
     fun space() = tap(SpecialKeyCode.SPACE)
     fun backspace(times: Int = 1) = repeat(times) { tap(SpecialKeyCode.BACKSPACE) }
@@ -153,6 +158,8 @@ class KeyboardHarness(
     fun swipeLeft() = act { vm.onSwipeLeft() }
     fun swipeRight() = act { vm.onSwipeRight() }
     fun pick(word: String) = act { vm.onSuggestionAccepted(word) }
+    /** A tap on a next-word guess in the bar, while the word before shows its choices on the keys. */
+    fun pickNext(word: String) = act { vm.onNextWordAccepted(word) }
     fun pickEmoji(emoji: String) = act { vm.onEmojiSuggestionAccepted(emoji) }
 
     /** The user turns the bar to [page] themselves. */
@@ -218,6 +225,13 @@ class KeyboardHarness(
 /** core's eval `InMemoryWordDao`, which app tests can't see; same filters as the `@Query`s. */
 class InMemoryWordDao : WordDao {
     private val byWord = LinkedHashMap<Pair<String, String>, WordEntity>()
+    val pairs = LinkedHashMap<Triple<String, String, String>, dev.omakey.core.db.WordPairEntity>()
+    override suspend fun pairs(locale: String) = pairs.values.filter { it.locale == locale }
+    override suspend fun pairCount() = pairs.size
+    override suspend fun upsertPair(pair: dev.omakey.core.db.WordPairEntity) { pairs[Triple(pair.locale, pair.previous, pair.word)] = pair }
+    override suspend fun deletePair(locale: String, previous: String, word: String) { pairs.remove(Triple(locale, previous, word)) }
+    override suspend fun deletePairsWith(locale: String, word: String) { pairs.values.removeIf { it.locale == locale && (it.previous == word || it.word == word) } }
+    override suspend fun deleteAllPairs() = pairs.clear()
     override suspend fun findExact(locale: String, word: String): WordEntity? = byWord[locale to word]
     override suspend fun upsert(word: WordEntity) { byWord[word.locale to word.word] = word }
     override suspend fun all(): List<WordEntity> = byWord.values.toList()

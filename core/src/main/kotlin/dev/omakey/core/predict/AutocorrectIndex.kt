@@ -54,6 +54,10 @@ class AutocorrectIndex(
     /** How far the best candidate must lead the next one for [correct] to apply it; see
      * [AMBIGUITY_MARGIN]. */
     private val ambiguityMargin: Float = AMBIGUITY_MARGIN,
+    /** A best candidate scoring at least this needs only [strongMargin] over the next; see
+     * [STRONG_SCORE]. */
+    private val strongScore: Float = STRONG_SCORE,
+    private val strongMargin: Float = STRONG_MARGIN,
 ) {
 
     @Volatile private var model: LanguageModel? = null
@@ -182,6 +186,7 @@ class AutocorrectIndex(
                 languageProfile.equivalentLetters,
                 languageProfile.confusableLetters,
                 languageProfile.omittableLetters.joinToString(""),
+                languageProfile.confusableCost,
             )
         }
         val letters = CharArray(languageModel.alphabetSize) { languageModel.alphabetChar(it) }
@@ -225,7 +230,8 @@ class AutocorrectIndex(
     fun learn(word: String) {
         profile.splitClitic(word)?.let { return learn(it.second) }
         val lower = word.toLookupForm(profile.casing)
-        if (lower.isEmpty() || isKnown(lower)) return
+        // A rare dictionary word can be corrected ([correctRareWord]), so teaching it means something.
+        if (lower.isEmpty() || (isKnown(lower) && !isRare(lower))) return
         personal.record(lower, explicit = true)
     }
 
@@ -251,6 +257,26 @@ class AutocorrectIndex(
         if (guarded.isEmpty()) return false
         val lower = word.toLookupForm(profile.casing)
         return lower in guarded || (' ' in lower && lower.split(' ').any { it in guarded })
+    }
+
+    /** The middle of [key] on the letter layout in use, in the units taps are given in. */
+    fun keyCenter(key: Char): Pair<Float, Float>? = channel.geometry.centerOf(key)
+
+    /** The words never offered unasked in the language in use; set with the language. */
+    @Volatile
+    var explicitWords: ExplicitWords = ExplicitWords.of("en_US")
+
+    /** Whether [word] may be offered for, or replace, [typed]: not a guarded word, nor an explicit
+     * one unless that is what was typed or the user's own. */
+    private fun mayOffer(word: String, typed: String): Boolean {
+        if (neverProduces(word)) return false
+        val lower = word.toLookupForm(profile.casing)
+        if (!explicitWords.isNeverGuessed(lower)) return true
+        val typedLower = typed.toLookupForm(profile.casing)
+        if (lower == typedLower || personal.isTrusted(lower)) return true
+        if (explicitWords.isHidden(lower)) return false
+        // Swearing: finished or fixed for someone typing it, never instead of a real word.
+        return lower.startsWith(typedLower) || explicitWords.isNeverGuessed(typedLower) || !isKnown(typedLower)
     }
 
     /** [isKnown], except a never-produce word, which correction treats as a typo. */
@@ -347,9 +373,8 @@ class AutocorrectIndex(
         context: Context = Context.NONE,
         taps: TouchTrace.Taps? = null,
     ): List<String> {
-        if (profile.neverProduce.isEmpty()) return alternativesOf(word, limit, context, taps)
         // One spare per guarded word dropped would be exact; a few spare is enough in practice.
-        return alternativesOf(word, limit + NEVER_PRODUCE_SPARE, context, taps).filterNot(::neverProduces).take(limit)
+        return alternativesOf(word, limit + NEVER_PRODUCE_SPARE, context, taps).filter { mayOffer(it, word) }.take(limit)
     }
 
     private fun alternativesOf(
@@ -444,8 +469,8 @@ class AutocorrectIndex(
         taps: TouchTrace.Taps? = null,
     ): InProgress {
         val corrections = alternatives(typed, limit, context, taps)
-        val ranked = rank(typed, corrections, completions.filterNot(::neverProduces), limit, context, taps)
-        return InProgress(ranked.filterNot(::neverProduces), corrections)
+        val ranked = rank(typed, corrections, completions.filter { mayOffer(it, typed) }, limit, context, taps)
+        return InProgress(ranked.filter { mayOffer(it, typed) }, corrections)
     }
 
     private fun rank(
@@ -543,25 +568,124 @@ class AutocorrectIndex(
         // Also before it: a lone letter that is no word, off the key of one that is ("o" → "i").
         // Lowercase only — "O" typed with shift is meant ("type O"). User report, 2026-12-17.
         if (typed == lower && !personal.isTrusted(lower)) profile.strayLetters[lower]?.let { return it }
-        if (lower.length == SHORT_FIX_LENGTH && !isAbbreviation(typed)) return correctShortNonWord(lower, context, taps)
+        if (lower.length == SHORT_FIX_LENGTH && !isAbbreviation(typed)) {
+            return correctShortNonWord(lower, context, taps) ?: correctShortRareWord(typed, lower, context, taps)
+        }
         // A short word's accented forms are offered in the strip ([alternatives]), never applied:
         // measured 2026-12-17, applying them to short non-words gained little (Portuguese "ja" →
         // "já") and made 0.2–0.5 % more mistyped words into wrong ones (Spanish, French).
         if (lower.length < MIN_LENGTH || lower.length > MAX_LENGTH) return null
         if (!profile.isWord(lower)) return null
-        if (isKnownForCorrection(lower)) return null // never "correct" an already-real word
+        // Never "correct" an already-real word, unless it is so rare that a slip is likelier.
+        if (isKnownForCorrection(lower)) return correctRareWord(typed, lower, context, taps)
         // Another variety's spelling ("color" in English (UK)): the same word, so certain.
         profile.respellings[lower]?.let { return it }
 
         val scored = rankedCorrections(lower, context, taps)
         if (scored.isEmpty()) return null
         val best = scored[0]
+        if (dropsOneLetterWord(lower, best.text)) return null
         if (best.score < confidenceThreshold) return null
         val runnerUp = scored.getOrNull(1)
-        if (runnerUp != null && best.score - runnerUp.score < ambiguityMargin && !isAccentRestoration(lower, best.text)) {
+        val margin = if (best.score >= strongScore) strongMargin else ambiguityMargin
+        if (runnerUp != null && best.score - runnerUp.score < margin && !isAccentRestoration(lower, best.text)) {
             return null
         }
         return best.text
+    }
+
+    /** "icalled" → "called" may have lost an "I", so it is only offered. A doubled letter
+     * ("aabout") is just a doubled letter. */
+    private fun dropsOneLetterWord(typed: String, fix: String): Boolean {
+        if (typed.length != fix.length + 1) return false
+        val dropped = when {
+            typed.endsWith(fix) -> typed.first().takeIf { it != typed[1] }
+            typed.startsWith(fix) -> typed.last().takeIf { it != typed[typed.length - 2] }
+            else -> null
+        }
+        return dropped != null && dropped.toString() in profile.oneLetterWords
+    }
+
+    /** Whether [lower] is a dictionary word past the [STRICT_RANK] most common. */
+    private fun isRare(lower: String): Boolean {
+        val languageModel = model ?: return false
+        val id = languageModel.indexOf(lower)
+        return id != LanguageModel.NO_WORD && languageModel.unigramLogProbability(id) < strictFloor
+    }
+
+    /**
+     * The fix for a dictionary word that is rare ([STRICT_RANK]) and here far less likely than a
+     * slip off a common one: "gere" → "here", "thar" → "that". Null for any other word.
+     *
+     * The word as typed competes on the same scale (no letters changed, so only its language
+     * score), and must lose by [LanguageProfile.rareWordLead] on top of the ordinary gates. Never a word the user
+     * taught, or put back after a correction; nor one typed with capitals past the first letter
+     * ("GPU"), which is meant.
+     */
+    private fun correctRareWord(typed: String, lower: String, context: Context, taps: TouchTrace.Taps?): String? {
+        val languageModel = model ?: return null
+        if (personal.isTrusted(lower) || typed.drop(1).any { it.isUpperCase() }) return null
+        if (!isRare(lower)) return null
+        val id = languageModel.indexOf(lower)
+        val scored = rankedCorrections(lower, context, taps)
+        val best = scored.firstOrNull() ?: return null
+        if (' ' in best.text || best.score < confidenceThreshold) return null
+        val asTyped = channel.languageModelWeight *
+            personal.adjustById(id, languageModel.logProbability(id, context.previousId, context.beforePreviousId))
+        if (best.score - asTyped < profile.rareWordLead) return null
+        val runnerUp = scored.getOrNull(1)
+        if (runnerUp != null && best.score - runnerUp.score < ambiguityMargin) return null
+        return best.text
+    }
+
+    /** What [recheck] weighed: [lead] is how far [word] beats the next best reading, or the word as
+     * typed when that is a dictionary word ([typedIsWord]). [score] is without the word after. */
+    internal data class Recheck(val word: String, val lead: Float, val score: Float, val typedIsWord: Boolean)
+
+    /**
+     * A second look at [typed], a finished word left as it was, now that the word after it, [next],
+     * is known: "food" is a word, but "a food idea" is far more likely "a good idea". Offered in the bar,
+     * never applied, so it may question common words too, which [correct] must not. [context] is what
+     * came before [typed]. Null when nothing is likelier by enough ([RECHECK_WORD_LEAD]), and for a
+     * word the user taught.
+     */
+    fun recheck(typed: String, context: Context, next: String): String? {
+        val found = recheckScored(typed, context, next) ?: return null
+        val sure = if (found.typedIsWord) {
+            found.lead >= RECHECK_WORD_LEAD
+        } else {
+            found.lead >= RECHECK_UNKNOWN_LEAD && found.score >= RECHECK_UNKNOWN_SCORE
+        }
+        return found.word.takeIf { sure }
+    }
+
+    internal fun recheckScored(typed: String, context: Context, next: String): Recheck? {
+        val languageModel = model ?: return null
+        if (profile.splitClitic(typed) != null || profile.splitClitic(next) != null) return null
+        val lower = typed.toLookupForm(profile.casing)
+        val nextId = languageModel.indexOf(next.toLookupForm(profile.casing))
+        if (nextId == LanguageModel.NO_WORD || languageModel.isFragment(nextId)) return null
+        if (lower.length < SHORT_FIX_LENGTH || lower.length > MAX_LENGTH || !profile.isWord(lower)) return null
+        if (lower in profile.keepAsTyped || personal.isTrusted(lower) || typed.drop(1).any { it.isUpperCase() }) return null
+        // The word after, given each reading: what the first look, at the space, could not know.
+        fun after(id: Int) = channel.languageModelWeight * languageModel.logProbability(nextId, id, context.previousId)
+        val scored = ArrayList<Scored>(SCORED_CAPACITY)
+        collectCandidates(lower, correctionFloor, context, if (lower.length < MIN_LENGTH) 1 else maxEdits, null, scored)
+        val ranked = scored.filter { it.text != lower && mayOffer(it.text, lower) }
+            .map { it to it.score + after(languageModel.indexOf(it.text)) }
+            .sortedByDescending { it.second }
+        val (best, bestTotal) = ranked.firstOrNull() ?: return null
+        val typedId = languageModel.indexOf(lower)
+        val typedIsWord = isKnownForCorrection(lower) && typedId != LanguageModel.NO_WORD
+        val typedTotal = if (typedIsWord) {
+            channel.languageModelWeight * personal.adjustById(
+                typedId, languageModel.logProbability(typedId, context.previousId, context.beforePreviousId),
+            ) + after(typedId)
+        } else {
+            Float.NEGATIVE_INFINITY
+        }
+        val rival = maxOf(typedTotal, ranked.getOrNull(1)?.second ?: Float.NEGATIVE_INFINITY)
+        return Recheck(best.text, bestTotal - rival, best.score, typedIsWord)
     }
 
     /**
@@ -571,9 +695,24 @@ class AutocorrectIndex(
      */
     private fun correctShortNonWord(lower: String, context: Context, taps: TouchTrace.Taps?): String? {
         if (!profile.isWord(lower) || isKnownForCorrection(lower)) return null
-        val scored = (shortWordScores(lower, context, taps) ?: return null).second.filterNot { neverProduces(it.text) }
+        val scored = (shortWordScores(lower, context, taps) ?: return null).second.filter { mayOffer(it.text, lower) }
         val best = scored.firstOrNull() ?: return null
         if (best.score < confidenceThreshold) return null
+        val runnerUp = scored.getOrNull(1)
+        if (runnerUp != null && best.score - runnerUp.score < ambiguityMargin) return null
+        return best.text
+    }
+
+    /**
+     * The two-letter version of [correctRareWord]: "yu" and "te" are in the vocabulary as rare
+     * tokens, so "yu are" was left alone. Lowercase only, as "Yu" and "Te" are names.
+     */
+    private fun correctShortRareWord(typed: String, lower: String, context: Context, taps: TouchTrace.Taps?): String? {
+        if (typed != lower || !isRare(lower) || !isKnownForCorrection(lower) || personal.isTrusted(lower) || lower in profile.keepAsTyped) return null
+        val (typedScore, all) = shortWordScores(lower, context, taps) ?: return null
+        val scored = all.filter { mayOffer(it.text, lower) }
+        val best = scored.firstOrNull() ?: return null
+        if (best.score < confidenceThreshold || best.score - typedScore < profile.rareWordLead) return null
         val runnerUp = scored.getOrNull(1)
         if (runnerUp != null && best.score - runnerUp.score < ambiguityMargin) return null
         return best.text
@@ -654,7 +793,7 @@ class AutocorrectIndex(
      * more likely slang than a second typo, which would turn it into something unrelated.
      */
     private fun correctDigitSlip(forms: List<String>, context: Context): String? {
-        forms.firstOrNull { isKnown(it) && !neverProduces(it) }?.let { return it }
+        forms.firstOrNull { isKnown(it) && mayOffer(it, "") }?.let { return it }
         val form = forms.first()
         if (form.length < DIGIT_SLIP_FIX_MIN_LENGTH) return null
         return correct(form, context, null)?.takeIf { ' ' !in it }
@@ -746,7 +885,7 @@ class AutocorrectIndex(
         collectCandidates(lower, correctionFloor, context, maxEdits, taps, scored)
         correctSplitCandidate(lower, context, allowSlip = scored.isEmpty())?.let { scored += it }
         scored.sortByDescending { it.score }
-        if (profile.neverProduce.isNotEmpty()) scored.removeAll { neverProduces(it.text) }
+        scored.removeAll { !mayOffer(it.text, lower) }
         return scored
     }
 
@@ -826,9 +965,23 @@ class AutocorrectIndex(
      */
     private fun correctSplitCandidate(lower: String, context: Context, allowSlip: Boolean): Scored? {
         val languageModel = model ?: return null
-        if (lower.length < MIN_SPLIT_LENGTH) return null
         var best: String? = null
         var bestScore = Float.NEGATIVE_INFINITY
+        fun consider(split: Scored?) { if (split != null && split.score > bestScore) { bestScore = split.score; best = split.text } }
+        // "ihave", "havea": a word of one letter, only in the letters exactly as typed. Without it
+        // "ihave" became "Have", losing a word (typing report, 2026-12-30).
+        if (lower.length >= MIN_SPLIT_LENGTH - 1) {
+            for (at in intArrayOf(1, lower.length - 1)) {
+                consider(scoreSplit(languageModel, lower.substring(0, at), lower.substring(at), MISSING_SPACE_COST, context))
+            }
+        }
+        // "ibam": the thumb landed on a key above the spacebar. One slip, not a stray letter and a
+        // missing space, which priced it out of ever being applied.
+        for (at in 1 until lower.length - 1) {
+            if (lower[at] !in profile.keysAboveSpace) continue
+            consider(scoreSplit(languageModel, lower.substring(0, at), lower.substring(at + 1), MISSING_SPACE_COST + SPACE_SLIP, context))
+        }
+        if (lower.length < MIN_SPLIT_LENGTH) return best?.let { Scored(it, bestScore) }
         // The string as typed, and every single-character-deleted variant of it (a stray
         // character where the space should have been).
         val plain = ArrayList<Pair<String, Float>>()
@@ -858,6 +1011,19 @@ class AutocorrectIndex(
 
     /** The best way to read [candidate] as two words with the space missing, its channel cost
      * [slipCost] plus the missing space; see [correctSplitCandidate]. */
+    private fun scoreSplit(languageModel: LanguageModel, left: String, right: String, cost: Float, context: Context): Scored? {
+        fun fits(word: String, id: Int) = id != LanguageModel.NO_WORD &&
+            (word.length >= MIN_SPLIT_WORD_LENGTH || word in profile.oneLetterWords) &&
+            languageModel.unigramLogProbability(id) >= strictFloor
+        if (left.length < MIN_SPLIT_WORD_LENGTH && right.length < MIN_SPLIT_WORD_LENGTH) return null
+        val leftId = languageModel.indexOf(left)
+        val rightId = languageModel.indexOf(right)
+        if (!fits(left, leftId) || !fits(right, rightId)) return null
+        val language = languageModel.logProbability(leftId, context.previousId, context.beforePreviousId) +
+            languageModel.logProbability(rightId, leftId, context.previousId)
+        return Scored("$left $right", -cost + channel.languageModelWeight * language)
+    }
+
     private fun scoreSplits(
         languageModel: LanguageModel,
         candidate: String,
@@ -867,7 +1033,7 @@ class AutocorrectIndex(
     ): Scored? {
         if (candidate.length < minWordLength * 2) return null
         // Missing space is always a deletion, plus whatever slip the variant assumes.
-        val channelCost = channel.deletion() + slipCost
+        val channelCost = MISSING_SPACE_COST + slipCost
         var best: Scored? = null
         for (split in minWordLength..(candidate.length - minWordLength)) {
             val leftId = languageModel.indexOf(candidate.substring(0, split))
@@ -1079,6 +1245,14 @@ class AutocorrectIndex(
         /** Extra alternatives asked for when some may be never-produce words and get dropped. */
         const val NEVER_PRODUCE_SPARE = 3
         const val MIN_SPLIT_WORD_LENGTH = 2
+
+        /** A space left out. Dearer than a missing letter ([ChannelModel.DELETION_COST]): two short
+         * words explain almost any letters. */
+        const val MISSING_SPACE_COST = 3f
+
+        /** A letter typed for the space, on top of the missing space: a little rarer than leaving
+         * the space out. */
+        const val SPACE_SLIP = 0.5f
         const val MIN_SPLIT_LENGTH = MIN_SPLIT_WORD_LENGTH * 2
         /** Each word of a split that also assumes a slipped key; see correctSplitCandidate. */
         const val MIN_SLIP_SPLIT_WORD_LENGTH = 4
@@ -1165,6 +1339,45 @@ class AutocorrectIndex(
         /** How far the best candidate's score must lead the runner-up's; see [CONFIDENCE_THRESHOLD]
          * for the sweep. On its own it halves wrong corrections on both corpora. */
         const val AMBIGUITY_MARGIN = 1f
+
+        /**
+         * A best candidate scoring at least [STRONG_SCORE] needs only [STRONG_MARGIN] over the
+         * next: one neighbouring-key slip into a common word ("noce" → "nice", 0.70 ahead of
+         * "once"; Reddit, 2026-12-30). Weaker guesses still need [AMBIGUITY_MARGIN].
+         *
+         * Swept 2026-12-30 on tap noise 0.30 over the sentence corpora, in context, with
+         * [LanguageProfile.rareWordLead]. English, fixed / wrong / correct words changed, in %:
+         * ```
+         * before                       75.95 / 0.89 / 0.190
+         * −5, 0.65                     77.44 / 1.13 / 0.190   ← chosen
+         * −5, 0.5                      77.85 / 1.27 / 0.190
+         * −5.5, 0.5                    78.51 / 1.45 / 0.190
+         * rare words, lead 1.5 only    78.35 / 0.91 / 0.190   ← chosen
+         * ```
+         * In the ten other languages −5, 0.65 fixes 0.5–1.5 points more and makes 0.1–0.24 more wrong.
+         */
+        const val STRONG_SCORE = -5f
+        const val STRONG_MARGIN = 0.65f
+
+        /**
+         * When [recheck] offers a fix: how far it must beat a dictionary word as typed
+         * ([RECHECK_WORD_LEAD]), or, for an unknown word, the next reading ([RECHECK_UNKNOWN_LEAD])
+         * while scoring [RECHECK_UNKNOWN_SCORE] by itself.
+         *
+         * Measured 2026-12-30 on words [correct] left alone, tap noise 0.30. Right and wrong offers
+         * as % of all typos, and offers per 1,000 correctly typed words:
+         * ```
+         *            dictionary words      unknown words
+         * English    6.0 / 0.05 / 0.8      2.4 / 0.4 / 0.4
+         * Spanish    5.4 / 0.00 / 0.8      3.7 / 0.4 / 0.0
+         * German     2.9 / 0.03 / 0.9      3.3 / 0.3 / 0.0
+         * Turkish    3.2 / 0.03 / 1.5      1.9 / 0.1 / 0.2
+         * ```
+         * Dictionary words at a lead of 1: English 7.3 right, but twice the needless offers.
+         */
+        const val RECHECK_WORD_LEAD = 1.5f
+        const val RECHECK_UNKNOWN_LEAD = 0.75f
+        const val RECHECK_UNKNOWN_SCORE = -7f
 
         /** Fuzzy contraction matching only applies to keys at least this long — a 2-3 letter key
          * fuzzy-matched against arbitrary text collides with unrelated short words too readily. */

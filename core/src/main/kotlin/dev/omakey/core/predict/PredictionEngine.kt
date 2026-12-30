@@ -26,6 +26,10 @@ interface PredictionEngine {
 
     suspend fun recordAcceptedWord(word: String, previousWord: String?)
 
+    /** The user typed or picked [word] right after [previousWord], in one sentence: remembered for
+     * next-word guesses. Gated by callers as for [recordAcceptedWord]. */
+    suspend fun recordWordPair(previousWord: String, word: String) = Unit
+
     /** [word] was put back after autocorrect replaced it, and the user carried on with it: learn
      * it now rather than after several clean uses. See
      * [PersonalLanguageModel.KEPT_OVER_CORRECTION_WEIGHT]. Callers gate this on the

@@ -211,7 +211,7 @@ private fun open(context: Context, url: String) {
 }
 
 /** The Play Store app's own page for omakey where there is one, else the web listing. */
-private fun openPlayListing(context: Context) {
+internal fun openPlayListing(context: Context) {
     val market = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=dev.omakey.app")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     try {
         context.startActivity(market)

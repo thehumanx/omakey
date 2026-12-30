@@ -83,6 +83,8 @@ class SuggestionComposer(
         prefix: String,
         previousWord: String?,
         beforePreviousWord: String?,
+        /** Where each letter of [prefix] was tapped, when known. */
+        taps: dev.omakey.core.predict.spatial.TouchTrace.Taps? = null,
     ): Suggestions {
         val context = autocorrectIndex.contextOf(previousWord, beforePreviousWord)
         val predicted = predictionEngine.suggestNext(
@@ -92,7 +94,7 @@ class SuggestionComposer(
             limit = limit,
         )
         // One ranking for completions, the typed word and corrections (see rankInProgress).
-        val (ranked, alternatives) = withContext(background) { autocorrectIndex.rankInProgress(prefix, predicted, limit, context) }
+        val (ranked, alternatives) = withContext(background) { autocorrectIndex.rankInProgress(prefix, predicted, limit, context, taps) }
         val contraction = autocorrectIndex.contractionFor(prefix)
         // Every word follows the typed capitals ("Teach" → "Teacher", "TEACH" → "TEACHER"); only
         // corrections did before, so completions came out lowercase under Shift or caps lock.

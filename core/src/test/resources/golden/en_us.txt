@@ -1,11 +1,11 @@
 correct	rainning	null
-alts	rainning	raining,running,training,ranking,raising,ranging
-correct	wensday	null
+alts	rainning	raining,running,training,ranking,raising,ruining
+correct	wensday	wednesday
 alts	wensday	wednesday,wendy,weekday
 correct	increesing	increasing
-alts	increesing	increasing
+alts	increesing	increasing,interesting
 correct	hea	null
-alts	hea	he,yes,her,usa,be,hes
+alts	hea	he,head,hear,heat,yes,her
 correct	countufersey	null
 alts	countufersey	
 correct	controversie	null
@@ -15,13 +15,13 @@ alts	critisicsm	criticism,criticisms
 correct	critisizime	null
 alts	critisizime	criticizing,criticize
 correct	explan	explain
-alts	explan	explain,expand,explains,ex plan
+alts	explan	explain,explains,expand
 correct	spoak	speak
-alts	spoak	speak,soak,spam,slovak,sloan,spoil
+alts	spoak	speak,slovak,soak,spam,spoke,speaks
 correct	sexcful	null
 alts	sexcful	
 correct	heart	null
-alts	heart	hear,heard,heat,hearts,year,hart
+alts	heart	hearts,hear,heard,heat,hearty,hearth
 correct	ho	null
 alts	ho	go
 correct	machein	null
@@ -29,7 +29,7 @@ alts	machein	machine,michelin,machete
 correct	nazereth	null
 alts	nazereth	nazareth
 correct	finachial	null
-alts	finachial	financial,facial
+alts	finachial	financial
 correct	labratory	laboratory
 alts	labratory	laboratory
 correct	et	null
@@ -37,7 +37,7 @@ alts	et
 correct	appoximations	null
 alts	appoximations	approximation,applications
 correct	pheunomia	null
-alts	pheunomia	pneumonia
+alts	pheunomia	pneumonia,phenomena
 correct	phemonuime	null
 alts	phemonuime	
 correct	holesome	null
@@ -49,29 +49,29 @@ alts	geich	tech,teach,beach,each,bench,geisha
 correct	thach	null
 alts	thach	teach,than,reach,that,tracy,tech
 correct	mest	null
-alts	mest	meat,meet,nest,met,most,must
-correct	exstent	extent
+alts	mest	meat,meet,nest,most,must,met
+correct	exstent	null
 alts	exstent	extent,existent,extend
 correct	axerdent	null
-alts	axerdent	ardent,accident,arden,amendment,aberdeen,argent
-correct	huming	hiking
-alts	huming	hiking,humming,hunting,humping,buying,hiding
+alts	axerdent	ardent,accident,amendment,aberdeen,arden,argent
+correct	huming	null
+alts	huming	hiking,humming,hunting,humping,jumping,buying
 correct	prividleged	privileged
 alts	prividleged	privileged,privileges,privilege
-correct	toban	than
-alts	toban	than,town,roman,robin,to ban,titan
+correct	toban	null
+alts	toban	than,to an,robin,town,roman,trojan
 correct	skellfortly	null
 alts	skellfortly	
 correct	paly	play
-alts	paly	play,pay,only,palm,pal,part
+alts	paly	play,pay,palsy,only,palm,pal
 correct	damatge	damage
 alts	damatge	damage,damaged,damages
 correct	think	null
-alts	think	thinks,thing,thank,thin,thick,thine
+alts	think	thinks,thank,thing,thin,thick,thine
 correct	financial	null
-alts	financial	financially,financing,finances,finance,facial
+alts	financial	financially,financing,finances,finance
 correct	finanialy	null
-alts	finanialy	financial,financially,finally
+alts	finanialy	financial,financially
 correct	innoncent	innocent
 alts	innoncent	innocent
 correct	posible	possible
@@ -79,19 +79,19 @@ alts	posible	possible
 correct	misdameanors	null
 alts	misdameanors	misdemeanor
 correct	porle	null
-alts	porle	pole,pore,pope,poole,pile,pork
+alts	porle	pole,pore,people,pope,poole,pile
 correct	enimeus	null
 alts	enimeus	
-correct	anomalus	animals
+correct	anomalus	null
 alts	anomalus	animals,anomalies,anomaly,animal
 correct	altidud	null
 alts	altidud	altitude
 correct	happi	happy
-alts	happi	happy,hanoi,hippo,happen,app,api
-correct	congratilation	null
+alts	happi	happy,happen,happier,happily,hippo,hanoi
+correct	congratilation	congratulations
 alts	congratilation	congratulations
 correct	amius	null
-alts	amius	amos,amid,anus,aims,angus,amiga
+alts	amius	amos,amid,anus,aims,sami's,angus
 correct	unnamos	null
 alts	unnamos	unnamed
 correct	turment	null
@@ -99,63 +99,63 @@ alts	turment	torment,trent,urgent,torrent
 correct	tournamant	tournament
 alts	tournamant	tournament,tournaments
 correct	negocations	null
-alts	negocations	medications,negotiations
+alts	negocations	negotiations,medications,negotiation
 correct	agociate	null
 alts	agociate	associate,advocate,associated,associates,allocate
 correct	mashe	null
-alts	mashe	made,mashed,maybe,mash,mass,maze
+alts	mashe	mashed,made,maybe,mash,mass,maze
 correct	spirical	null
-alts	spirical	special,spiritual,spiral,spherical,surgical,spatial
+alts	spirical	special,spiritual,spherical,surgical,spiral,spatial
 correct	curent	current
-alts	curent	current,cutest,curing,cent,cure,urgent
+alts	curent	current,currents,urgent,curing
 correct	aconase	null
 alts	aconase	
 correct	homsick	homesick
 alts	homsick	homesick
 correct	virture	null
-alts	virture	virtue,virtues,virtual,venture
+alts	virture	virtue,virtues,venture,virtual
 correct	origially	originally
-alts	origially	originally,initially,officially
+alts	origially	originally,officially
 correct	btade	null
 alts	btade	grade,blade,base,trade,bade,brace
 correct	predend	null
-alts	predend	pretend,present,prevent,pretends,prudent
+alts	predend	pretend,present,pretends,prevent,prudent
 correct	landry	null
 alts	landry	laundry,larry,landed,land,lander,lady
 correct	natrual	natural
-alts	natrual	natural
+alts	natrual	natural,naturals
 correct	contious	null
-alts	contious	continue,continuous,continues,contagious,contiguous,conscious
+alts	contious	continuous,contagious,continue,contiguous,continues,conscious
 correct	ordianailly	null
 alts	ordianailly	ordinarily
 correct	sat	null
 alts	sat	say,eat,way,day,at,war
-correct	suspecion	null
-alts	suspecion	suspicion,suspension,suspicions
+correct	suspecion	suspicion
+alts	suspecion	suspicion,suspension,suspicions,subsection
 correct	susici	null
 alts	susici	sushi,susie
 correct	eastablishing	establishing
 alts	eastablishing	establishing
 correct	frame	null
-alts	frame	frames,came,fame,framed,game,france
+alts	frame	frames,framed,france,came,fame,game
 correct	pumes	pines
-alts	pumes	pines,pumps,pies,puma,pipes,piles
+alts	pumes	pines,pumps,pumped,pies,poems,puma
 correct	cementry	null
-alts	cementry	cemetery,cement,coventry,carpentry,entry,centenary
+alts	cementry	cemetery,cement,coventry,commentary,ce entry,elementary
 correct	onen	null
 alts	onen	one,omen,open,own,none,ones
 correct	teachur	teacher
-alts	teachur	teacher,teach,teachers
+alts	teachur	teacher,teachers,teach,teaches
 correct	ridicilous	ridiculous
 alts	ridicilous	ridiculous
 correct	credicus	null
-alts	credicus	credits,credit,credited,credible,radius,critics
+alts	credicus	credits,credited,credit,creditors,radius,credible
 correct	ternd	null
 alts	ternd	terms,teens,trend,tend,teen,term
 correct	tearned	earned
 alts	tearned	earned,trained,teamed,termed,turned
 correct	berry	null
-alts	berry	betty,very,berth,beer,barry,hurry
+alts	berry	betty,very,barry,berth,betray,beer
 correct	oppist	null
 alts	oppist	oppose
 correct	obosite	null
@@ -165,15 +165,15 @@ alts	croshay	crosby
 correct	curplas	null
 alts	curplas	curls,cup las
 correct	surplise	surprise
-alts	surplise	surprise,surplus,supplies,suppose,surprised,supplied
+alts	surplise	surprise,surplus,supplies,suppose,surprised,surprises
 correct	oging	going
-alts	oging	going,lying,king,owing,loving
+alts	oging	going,lying,loving,king,ongoing,owing
 correct	eguiped	null
 alts	eguiped	equipped,guided
 correct	fressing	dressing
 alts	fressing	dressing,freezing,crossing,reading,feeding,freaking
 correct	resauce	null
-alts	resauce	reduce,rescue,resource,re sauce,resume,resale
+alts	resauce	reduce,resource,rescue,re sauce,resume,resale
 correct	represntatives	representatives
 alts	represntatives	representatives,representative
 correct	dormitly	null
@@ -182,18 +182,18 @@ correct	domutory	null
 alts	domutory	dormitory
 correct	manny	many
 alts	manny	many,mann,mandy,manly,any,nancy
-correct	obsirve	null
+correct	obsirve	observe
 alts	obsirve	observe,observed,observer,observes
-correct	sumer	null
-alts	sumer	summer,super,sure,user,sumner,sucker
+correct	sumer	summer
+alts	sumer	summer,sumner,super,sure,user,sucker
 correct	nobbly	null
-alts	nobbly	bobby,hobby,nobody,noble,nobel,notably
+alts	nobbly	bobby,hobby,notably,nobody,noble,nobel
 correct	adar	null
-alts	adar	afar,wear,radar,ada,adam,add
+alts	adar	afar,radar,wear,adapt,ada,adam
 correct	traffi	traffic
 alts	traffi	traffic
 correct	tate	null
-alts	tate	rate,gate,fate,rare,state,are
+alts	tate	rate,state,gate,fate,taste,rare
 correct	sackaach	null
 alts	sackaach	scratch
 correct	sattfashed	null
@@ -203,45 +203,45 @@ alts	autorum	auto rm
 correct	suplementary	supplementary
 alts	suplementary	supplementary
 correct	memeries	memories
-alts	memeries	memories,entries
-correct	yerned	null
+alts	memeries	memories,mesmerized
+correct	yerned	turned
 alts	yerned	turned,earned,yelled
 correct	ruch	rich
-alts	ruch	rich,each,rush,touch,ruth,tech
+alts	ruch	rich,touch,each,rush,dutch,tech
 correct	at	null
 alts	at	
 correct	unparralled	null
 alts	unparralled	unparalleled
 correct	cases	null
-alts	cases	case,causes,cars,cares,cakes,ceases
+alts	cases	causes,case,ceases,caused,chases,cars
 correct	deped	null
-alts	deped	speed,depend,deed,feed,seed,deep
+alts	deped	depend,speed,deed,deeper,feed,depends
 correct	accopaning	null
-alts	accopaning	accompanying,accounting,according,accompanied,accepting
+alts	accopaning	accompanying,accounting
 correct	disch	null
 alts	disch	disc,dish,fish,discs,disco,rich
 correct	sanct	want
-alts	sanct	want,sandy,dance,sang,act,san
+alts	sanct	want,sandy,dance,sang,santa,saint
 correct	sciente	science
-alts	sciente	science,scents,scene,sciences,scent
+alts	sciente	science,sciences,scents,scented,scene,scent
 correct	crier	null
-alts	crier	cried,fried,cries,crime,chief,cruel
+alts	crier	cried,fried,cries,carrier,crime,courier
 correct	guorgeous	gorgeous
 alts	guorgeous	gorgeous
 correct	gorestrous	null
 alts	gorestrous	
 correct	boetiful	null
-alts	boetiful	beautiful,boutique
+alts	boetiful	beautiful
 correct	befertl	null
 alts	befertl	
-correct	bautful	null
+correct	bautful	beautiful
 alts	bautful	beautiful
 correct	buetiful	null
 alts	buetiful	beautiful
 correct	dislike	null
 alts	dislike	dislikes,disliked
 correct	lod	null
-alts	lod	old,los,lid,lie,low,of
+alts	lod	old,los,lid,lord,lie,load
 correct	bradcasting	broadcasting
 alts	bradcasting	broadcasting
 correct	fonitmilny	null
@@ -249,15 +249,15 @@ alts	fonitmilny
 correct	alwasy	always
 alts	alwasy	always
 correct	colses	null
-alts	colses	closes,closed,close,codes,colors,copies
+alts	colses	closes,closed,closest,corpses,close,codes
 correct	catelouge	null
 alts	catelouge	catalogue,catalogs,catalog
 correct	rehen	null
-alts	rehen	then,teen,even,rebel,rehab,regent
+alts	rehen	then,teen,regent,even,rehab,recent
 correct	kicowledge	null
 alts	kicowledge	knowledge
-correct	sicology	null
-alts	sicology	sociology,ecology,sicily
+correct	sicology	sociology
+alts	sicology	sociology,ecology
 correct	psycolledgy	null
 alts	psycolledgy	
 correct	vinfihe	null
@@ -268,52 +268,52 @@ correct	deternaned	null
 alts	deternaned	determined,determines,determine
 correct	benificatle	null
 alts	benificatle	
-correct	guding	hiding
-alts	guding	hiding,using,guiding,funding,giving,gliding
+correct	guding	null
+alts	guding	hiding,guiding,funding,using,gliding,giving
 correct	poen	null
-alts	poen	porn,open,poem,leon,pen,pine
+alts	poen	open,poem,leon,phone,pen,pine
 correct	booksand	books and
 alts	booksand	books and,boolean
 correct	crie	null
-alts	crie	fire,crow,crime,cried,free,grid
+alts	crie	crime,cried,fire,cries,crow,free
 correct	qunnia	null
 alts	qunnia	quinoa
 correct	comety	null
-alts	comety	comedy,comet,comets,come,comfy,comes
+alts	comety	comedy,comet,comets,come,county,comfy
 correct	indenfient	null
 alts	indenfient	indecent
 correct	darde	null
 alts	darde	dared,dated,date,dare,dares,are
 correct	intion	null
-alts	intion	union,option,into,nation,notion,ignition
+alts	intion	union,option,ignition,nation,into,notion
 correct	enneation	null
-alts	enneation	donation,enumeration,nation,emulation,en nation,education
+alts	enneation	enumeration,donation,nation,emulation,recreation,elevation
 correct	fish	null
-alts	fish	dish,rush,fist,is,fishy,cash
+alts	fish	dish,rush,fishy,irish,flush,cash
 correct	relable	reliable
-alts	relable	reliable,enable,relate
+alts	relable	reliable
 correct	teckniqual	null
 alts	teckniqual	technical,technique,techniques
 correct	atecnicle	null
 alts	atecnicle	
 correct	scheduel	schedule
-alts	scheduel	schedule,scheduled,schedules
+alts	scheduel	schedule,scheduled,schedules,scheduler
 correct	sketualy	null
-alts	sketualy	sexual,sexually,sketchy
-correct	recommened	null
+alts	sketualy	sexually,sexual,sketchy
+correct	recommened	recommended
 alts	recommened	recommended,recommends,recommend
 correct	surprized	surprised
 alts	surprized	surprised,surprises,surprise
-correct	sitit	null
-alts	sitit	spirit,suit,sight,stir,situ,sit it
+correct	sitit	spirit
+alts	sitit	spirit,suit,sight,stir,site,situ
 correct	inrestable	null
 alts	inrestable	inflatable,irritable,inevitable
 correct	we	null
 alts	we	
 correct	apprraite	null
-alts	apprraite	appetite,appreciate,appropriate
+alts	apprraite	appreciate,appropriate,appetite
 correct	contributer	contributed
-alts	contributer	contributed,contribute,contributor,contributes
+alts	contributer	contributed,contribute,contributor,contributes,contributors
 correct	specificaly	specifically
 alts	specificaly	specifically
 correct	considerable	null
@@ -323,9 +323,9 @@ alts	questionerr	questioned,questions,question
 correct	waiked	null
 alts	waiked	walked,waited,aimed,waived,wakes,walker
 correct	particial	null
-alts	particial	patricia,particular,partial,practical,artificial
+alts	particial	particular,patricia,partial,practical,artificial,participate
 correct	cisting	null
-alts	cisting	costing,coating,citing,casting,visiting,fishing
+alts	cisting	costing,coating,visiting,casting,citing,fishing
 correct	anscious	null
 alts	anscious	anxious
 correct	pleage	null
@@ -336,52 +336,52 @@ correct	apraues	null
 alts	apraues	argues
 correct	apperatious	null
 alts	apperatious	alterations,apparatus,aspirations
-correct	gant	gang
-alts	gant	gang,hang,any,grant,giant,gay
+correct	gant	null
+alts	gant	gang,grant,giant,hang,any,can't
 correct	eyewigs	null
 alts	eyewigs	
-correct	pecil	null
-alts	pecil	pencil,evil,peril,peck,pencils,perl
+correct	pecil	pencil
+alts	pecil	pencil,evil,peril,pencils,peck
 correct	fin	null
-alts	fin	fun,in,run,tin,find,con
+alts	fin	fun,find,in,fine,run,tin
 correct	intelejent	null
-alts	intelejent	intelligent,intellect,intolerant
+alts	intelejent	intelligent,intolerant
 correct	conter	null
-alts	conter	confer,center,counter,content,context,contest
+alts	conter	counter,center,content,confer,context,contest
 correct	insturements	null
 alts	insturements	instruments,instrument
 correct	ern	null
-alts	ern	den,en,earn,even,er,seen
+alts	ern	earn,even,seen,den,en,erin
 correct	safrishtonly	null
 alts	safrishtonly	
 correct	benet	null
-alts	benet	bent,been,brent,best,beer,beet
+alts	benet	bent,been,brent,best,beer,benefit
 correct	oberatur	null
-alts	oberatur	operator,operate,overture,operated,operators,operates
+alts	oberatur	operator,overture,operate,operated,operators,operates
 correct	dismantals	null
 alts	dismantals	
 correct	sergant	servant
 alts	sergant	servant,sergeant,servants
 correct	tonit	null
-alts	tonit	toni,tony,font,tonic,toner,tout
+alts	tonit	tonight,to it,toni,tony,toner,font
 correct	doctuments	documents
-alts	doctuments	documents,document
+alts	doctuments	documents,document,documented
 correct	curtesey	null
-alts	curtesey	courtesy,currency,cutest,curse,cursed,cures
+alts	curtesey	courtesy,currency,cutest,courtney
 correct	courtiesy	courtesy
-alts	courtiesy	courtesy,counties,courtney
+alts	courtiesy	courtesy,countries,counties,courtney
 correct	vacansey	null
 alts	vacansey	vacancy,vacant,vacancies
 correct	raft	null
 alts	raft	fact,draft,craft,eat,rat,act
 correct	shored	null
-alts	shored	shores,shore,showed,shared,stored,shoes
+alts	shored	shores,shared,shore,showed,shouted,stored
 correct	fumilea	null
 alts	fumilea	futile
 correct	falmilar	null
 alts	falmilar	familiar,family
-correct	committies	null
-alts	committies	committees,committed,committee,communities,commit ties
+correct	committies	committees
+alts	committies	committees,committed,committee,communities,commodities
 correct	temporalary	null
 alts	temporalary	temporary,temporal
 correct	temararlly	null
@@ -389,59 +389,59 @@ alts	temararlly	temporarily
 correct	puf	null
 alts	puf	put,our,out,of,pic,pug
 correct	convenant	covenant
-alts	convenant	covenant,convenient,convent,covenants
+alts	convenant	covenant,convenient,covenants,convent
 correct	ackolejement	null
 alts	ackolejement	
 correct	govemont	null
-alts	govemont	governor,vermont,government,govern
-correct	chosing	null
-alts	chosing	choosing,closing,chasing,choking,coding,chewing
+alts	govemont	government,governor,vermont,govern
+correct	chosing	choosing
+alts	chosing	choosing,chasing,closing,choking,hosting,coding
 correct	reconnissant	null
 alts	reconnissant	reconnaissance
 correct	literlaly	literally
 alts	literlaly	literally
 correct	arigode	null
 alts	arigode	
-correct	bloing	null
-alts	bloing	blowing,going,bling,baking,long,booking
+correct	bloing	blowing
+alts	bloing	blowing,going,booking,bling,billing,blogging
 correct	sckedule	schedule
-alts	sckedule	schedule,scheduled,schedules
+alts	sckedule	schedule,scheduled,schedules,scheduler
 correct	specinens	specimens
 alts	specinens	specimens,specimen
 correct	constuction	construction
-alts	constuction	construction
+alts	constuction	construction,constructions
 correct	pobble	null
-alts	pobble	pebble,pole,probable,poole,pebbles,poodle
-correct	feburay	null
+alts	pobble	pebble,probable,pebbles,pole,poole
+correct	feburay	february
 alts	feburay	february
 correct	serched	null
-alts	serched	searched,served,searches
+alts	serched	searched,searches,served
 correct	controvercial	null
 alts	controvercial	controversial
 correct	egsadgert	null
 alts	egsadgert	
 correct	triampht	null
-alts	triampht	triumph,trumpet,tramp,triumphant
+alts	triampht	triumph,trumpet,triumphant,tramp
 correct	tripamph	null
 alts	tripamph	triumph,trip mph,tramp
 correct	churchs	null
-alts	churchs	church,churches
+alts	churchs	churches,church
 correct	tarrif	null
 alts	tarrif	tariff,terri
 correct	era	null
-alts	era	ear,eta,war,sea,ea,er
+alts	era	ear,eta,war,sea,read,ezra
 correct	feaver	fever
-alts	feaver	fever,eager,reader,dealer,denver,fraser
+alts	feaver	fever,eager,reader,dealer,denver,feather
 correct	epresheate	null
 alts	epresheate	
 correct	great	null
-alts	great	treat,greta,rest,gear,heat,gray
+alts	great	treat,greta,threat,create,treaty,greet
 correct	evenually	eventually
 alts	evenually	eventually
 correct	sate	null
-alts	sate	date,safe,sage,says,state,are
+alts	sate	date,safe,state,sage,site,says
 correct	resnable	null
-alts	resnable	readable,enable,reasonable,resale,reusable,reliable
+alts	resnable	reasonable,readable,enable,reusable,resemble,resale
 correct	apointments	appointments
 alts	apointments	appointments,appointment
 correct	approxomately	approximately
@@ -471,35 +471,35 @@ alts	anmersersy
 correct	ediqutte	null
 alts	ediqutte	etiquette
 correct	doo	null
-alts	doo	do,zoo,door,dpi,dip,dog
+alts	doo	do,door,zoo,food,soon,doom
 correct	leshire	null
 alts	leshire	leslie,les hire
 correct	awerea	null
 alts	awerea	were,andrea,area,aware
 correct	resved	null
-alts	resved	reeves,rested,rescued,tested,reserved,rushed
+alts	resved	reserved,rescued,reeves,rested,resolved,tested
 correct	speck	null
-alts	speck	speak,spec,specs,deck,sock,spell
+alts	speck	speak,spec,specs,deck,sock,slack
 correct	pachisions	null
 alts	pachisions	provisions,passions,partitions
 correct	hare	null
-alts	hare	hard,hate,are,bare,have,here
+alts	hare	hard,hate,are,bare,share,here
 correct	mountainouse	null
 alts	mountainouse	mountainous
 correct	mountanes	null
-alts	mountanes	mountains,montana,mounted,mountain,mounts
-correct	phto	null
-alts	phto	photo,onto,put,pro,php,hot
+alts	mountanes	mountains,montana,mounted,mountain,mountainous
+correct	phto	photo
+alts	phto	photo,onto,put,photos,pro,pluto
 correct	puple	null
-alts	puple	purple,pulls,pulled,pull,pipe,pole
+alts	puple	purple,pulled,pulls,puppet,people,pupils
 correct	month	null
-alts	month	monty,months,mouth,mont,north,moth
+alts	month	months,monty,mouth,mont,north,monthly
 correct	fie	null
-alts	fie	for,die,did,tie,due,fir
+alts	fie	for,die,did,file,tie,five
 correct	way	null
-alts	way	say,eat,sat,was,wat,away
+alts	way	say,away,eat,what,sat,ways
 correct	trow	null
-alts	trow	grow,throw,row,from,tore,to
+alts	trow	grow,throw,row,from,tore,grown
 correct	afaedaviate	null
 alts	afaedaviate	
 correct	affidavited	null
@@ -507,7 +507,7 @@ alts	affidavited	affidavit
 correct	affevivat	null
 alts	affevivat	
 correct	sartenly	null
-alts	sartenly	sargent,safely,suddenly,quarterly,surely,stately
+alts	sartenly	sargent,safely,suddenly,quarterly,stately,scarcely
 correct	sutnly	null
 alts	sutnly	surely,supply,sunny
 correct	permenately	null
@@ -515,63 +515,63 @@ alts	permenately
 correct	permennently	null
 alts	permennently	permanently
 correct	reganded	null
-alts	reganded	regarded,demanded,retarded,rebranded,regained,regard
-correct	cullateral	null
+alts	reganded	regarded,rebranded,demanded,retarded,regained,retained
+correct	cullateral	collateral
 alts	cullateral	collateral
 correct	cotaturall	null
 alts	cotaturall	
-correct	yousel	house
-alts	yousel	house,houses,yourself,you'll
+correct	yousel	null
+alts	yousel	house,yourself,houses,you'll
 correct	obselescence	null
 alts	obselescence	
 correct	nuisense	null
-alts	nuisense	nonsense,nuisance,universe,nurses,noises,ni sense
+alts	nuisense	nonsense,nuisance,universe,noises,nurses,ni sense
 correct	startch	null
 alts	startch	starch,stretch,start,search,scratch,started
 correct	souen	null
-alts	souen	women,sour,south,spun,dozen,some
-correct	remmder	null
-alts	remmder	reminder,render,remember,reader,remover,remodel
+alts	souen	women,sound,sour,south,spun,dozen
+correct	remmder	reminder
+alts	remmder	reminder,render,remember,reader
 correct	brin	null
-alts	brin	brim,bring,bin,brain,brian,being
+alts	brin	bring,brain,brian,brim,being,brown
 correct	corresponce	null
-alts	corresponce	correspond,corresponds
+alts	corresponce	correspond,corresponds,correspondence,correspondent
 correct	no	null
 alts	no	
 correct	oper	null
-alts	oper	per,over,open,poet,opera,paper
+alts	oper	opera,per,over,paper,older,open
 correct	episicle	null
 alts	episicle	episode,eligible
 correct	episcel	null
 alts	episcel	
 correct	tighting	fighting
-alts	tighting	fighting
-correct	fliying	flying
+alts	tighting	fighting,tightening
+correct	fliying	null
 alts	fliying	flying,flirting,filing,flowing,filling,lying
 correct	cot	null
-alts	cot	for,got,oct,cor,fit,cit
+alts	cot	for,got,oct,cost,cor,fit
 correct	ferid	null
-alts	ferid	feed,freud,farid,grid,felix,fred
+alts	ferid	farid,feed,freud,ferris,grid,felix
 correct	thay	that
 alts	thay	that,they,than
 correct	transufere	null
-alts	transufere	transfers,transfer,transducer
+alts	transufere	transfers,transfer,transducer,transferred,transverse
 correct	prise	null
-alts	prise	prize,pride,prose,price,rise,praise
+alts	prise	prize,pride,prose,praise,price,rise
 correct	tonag	tonga
-alts	tonag	tonga,today,tong,tony,tons,tobago
+alts	tonag	tonga,tobago,today,tong,tony,tons
 correct	chouativa	null
 alts	chouativa	croatia
 correct	star	null
-alts	star	stat,start,stars,stay,state,war
+alts	star	start,stat,stars,state,staff,stare
 correct	tackeling	null
-alts	tackeling	tackling,traveling,tickling,talking
+alts	tackeling	tackling,traveling,tickling,ticketing,talking
 correct	exerternal	null
 alts	exerternal	external,eternal
-correct	shep	she
-alts	shep	she,sep,shop,step,sheep,ship
-correct	swollow	null
-alts	swollow	swallow,swallows,shallow,swollen
+correct	shep	null
+alts	shep	she,sheep,shop,sep,ship,sharp
+correct	swollow	swallow
+alts	swollow	swallow,swallows,swollen,shallow
 correct	speciumen	specimen
 alts	speciumen	specimen,specimens
 correct	spessimen	null
@@ -579,75 +579,75 @@ alts	spessimen	specimen,session,specimens
 correct	asembly	assembly
 alts	asembly	assembly
 correct	cope	null
-alts	cope	cole,cold,cops,come,code,coke
+alts	cope	cole,cold,cops,scope,come,coupe
 correct	elemetry	null
-alts	elemetry	elementary,element,elements,elmer
+alts	elemetry	elementary,element,elements
 correct	yer	null
-alts	yer	her,yet,get,year,tee,eye
+alts	yer	her,yet,year,get,here,user
 correct	move	null
-alts	move	more,mice,movie,moved,moves,mode
+alts	move	movie,moved,more,moves,mice,novel
 correct	yo	null
-alts	yo	to,go
+alts	yo	to,go,you
 correct	welleings	null
-alts	welleings	selling,wellbeing,welding,weddings,willing
+alts	welleings	wellbeing,selling,welding,weddings,willing
 correct	recression	regression
-alts	recression	regression,recession,repression,recreation,depression
+alts	recression	regression,recession,repression,recreation,depression,expression
 correct	recrasistion	null
 alts	recrasistion	
 correct	srelod	null
 alts	srelod	
 correct	seist	null
-alts	seist	west,seat,sexist,sets,swiss,assist
+alts	seist	sexist,west,assist,seat,sets,swiss
 correct	custermany	null
 alts	custermany	customary
 correct	religous	religious
 alts	religous	religious,delicious
 correct	colored	null
-alts	colored	coloured,colors,color,cooled,closed,cooked
-correct	consicious	conscious
+alts	colored	coloured,colors,colorado,color,cooled,closed
+correct	consicious	null
 alts	consicious	conscious,conspicuous,contiguous
 correct	concionse	null
-alts	concionse	concise,convince,concorde,continue,condone,conscious
+alts	concionse	concise,convince,concorde,conscious,conscience,concerns
 correct	exepshanly	null
 alts	exepshanly	
 correct	famley	null
 alts	famley	family,valley,fame,fallen,failed,foley
-correct	suprizingly	null
+correct	suprizingly	surprisingly
 alts	suprizingly	surprisingly
 correct	courtousies	null
 alts	courtousies	courthouse
 correct	curtesies	null
 alts	curtesies	currencies,curtains,curtis,curses
 correct	tallvon	null
-alts	tallvon	tall von,tallinn
+alts	tallvon	tall on,tallinn
 correct	nought	bought
-alts	nought	bought,ought,night,brought
+alts	nought	bought,brought,ought,night
 correct	alashed	null
 alts	alashed	washed,lasted,alarmed
 correct	acually	actually
 alts	acually	actually
 correct	lot	null
-alts	lot	log,pot,lit,kit,of,lost
+alts	lot	log,pot,lit,lost,lots,kit
 correct	hvea	null
-alts	hvea	he,have,her,hes,hives,head
+alts	hvea	have,he,hives,head,hear,heat
 correct	temperaory	null
-alts	temperaory	temporary,temperate,temperature
+alts	temperaory	temporary,temperature,temperate
 correct	probalibity	null
 alts	probalibity	probability
-correct	hase	null
-alts	hase	base,has,have,haze,vase,had
+correct	hase	base
+alts	hase	base,has,have,phase,haze,chase
 correct	hundrd	hundred
-alts	hundrd	hundred,handed,hunted,hundreds,hungry
-correct	anticapate	null
+alts	hundrd	hundred,hundreds,handed,hunted
+correct	anticapate	anticipate
 alts	anticapate	anticipate,anticipated
 correct	goce	null
-alts	goce	give,vice,gone,home,good,god
+alts	goce	give,vice,voice,force,gone,grove
 correct	lay	null
-alts	lay	pay,lat,lag,play,pat,at
+alts	lay	pay,play,lat,lady,last,lag
 correct	complexion	null
 alts	complexion	completion,complexity
 correct	tress	null
-alts	tress	trees,stress,tread,these,tree,teens
+alts	tress	trees,stress,trends,tread,treats,teresa
 correct	recomendent	null
 alts	recomendent	recommending,recommended
 correct	certuis	null
@@ -659,25 +659,25 @@ alts	condutions	conditions,condition
 correct	flagany	null
 alts	flagany	flag any
 correct	flagis	null
-alts	flagis	flags,flag is,flavio,flats,flag,flaws
+alts	flagis	flags,flag is,flavio,flats,flag,flames
 correct	corce	force
-alts	corce	force,core,code,forced,forces,circle
+alts	corce	force,core,forced,forces,circle,code
 correct	convalescance	null
 alts	convalescance	
 correct	lifes	null
-alts	lifes	lives,life,lies,likes,loves,lived
+alts	lifes	lives,life,life's,lies,likes,loves
 correct	you	null
-alts	you	your,to,toy,tom,go,yo
+alts	you	your,to,toy,tom,tour,hour
 correct	intemised	null
-alts	intemised	intended,intense
+alts	intemised	intended,intense,interested
 correct	semetree	null
 alts	semetree	semester,semesters,see tree,severed,severe
 correct	cherrys	cherry
-alts	cherrys	cherry,cheers,cheryl
+alts	cherrys	cherry,cheers,cherries,cheryl
 correct	ecomatic	null
-alts	ecomatic	romantic,exotic,economic,ecstatic,dramatic,comic
+alts	ecomatic	romantic,economic,exotic,dramatic,ecstatic,cosmetic
 correct	deared	null
-alts	deared	dared,dated,degree,desired,scared,shared
+alts	deared	desired,dared,debated,declared,dated,degree
 correct	simpatacit	null
 alts	simpatacit	
 correct	sympothly	null
@@ -685,7 +685,7 @@ alts	sympothly	smoothly,sympathy
 correct	abraod	abroad
 alts	abraod	abroad,afraid,broad,abrams
 correct	consherne	null
-alts	consherne	conserve,concerns,concerned,concern,converse,consent
+alts	consherne	conserve,concerns,concerned,conserved,concern,converse
 correct	conscientience	null
 alts	conscientience	
 correct	conscietinous	null
@@ -696,50 +696,50 @@ correct	stistictics	null
 alts	stistictics	statistics
 correct	trancending	null
 alts	trancending	
-correct	proply	people
-alts	proply	people,polly,poppy,reply,properly,poly
+correct	proply	null
+alts	proply	people,properly,promptly,polly,poppy,reply
 correct	vacontcies	null
 alts	vacontcies	vacancies
-correct	acustom	custom
-alts	acustom	custom,customs
+correct	acustom	null
+alts	acustom	custom,a custom,customs
 correct	simia	null
-alts	simia	sonia,sinai,simon,sims,samoa,sami
+alts	simia	sonia,similar,sinai,samoa,simon,sami
 correct	panflits	null
 alts	panflits	panties,pundits,pants,panels,profits,pan fits
 correct	panflets	null
-alts	panflets	packets,panthers,panels,panties,pamphlets,pants
-correct	amonia	null
-alts	amonia	ammonia,among,monica,armenia,amanda,amelia
+alts	panflets	packets,panthers,pamphlets,panels,panties,planets
+correct	amonia	ammonia
+alts	amonia	ammonia,monica,armenia,among,amanda,amelia
 correct	infonit	null
-alts	infonit	infinite,infinity,infant,info it
+alts	infonit	infinite,infinity,info it,infant
 correct	kernel	null
-alts	kernel	kernels,kennel,kern,keel,kennels,keynes
+alts	kernel	kernels,kennel,kennels,kern
 correct	american	null
-alts	american	america,americans,americana,americas,african
+alts	american	americans,america,americana,americas,african
 correct	melencally	null
 alts	melencally	medically,melancholy,mentally
 correct	flowing	null
-alts	flowing	closing,losing,growing,folding,floating,following
-correct	anouncing	null
+alts	flowing	closing,following,losing,floating,growing,flowering
+correct	anouncing	announcing
 alts	anouncing	announcing
 correct	pecturists	null
 alts	pecturists	
-correct	pictureque	null
-alts	pictureque	picturesque,picture que,pictures
+correct	pictureque	picturesque
+alts	pictureque	picturesque,picture que
 correct	porertry	null
-alts	porertry	poetry,pretty,poverty,property,portray,perry
+alts	porertry	poetry,property,pretty,poverty,portray,perry
 correct	peortry	null
-alts	peortry	poetry,perry,portray
+alts	peortry	poetry,portray,perry
 correct	bittle	bottle
 alts	bittle	bottle,battle,bottles,bottled,bitter
-correct	seleo	sleep
-alts	seleo	sleep,sleek,seek,seldom,sell,see
+correct	seleo	null
+alts	seleo	sleep,seldom,sleek,seek,sell,see
 correct	speicil	null
 alts	speicil	special,pencil,stencil
 correct	spechile	null
-alts	spechile	specials,species,special,specimen,specify,se chile
+alts	spechile	specials,special,species,specimen,spectacle,specify
 correct	delegalis	null
-alts	delegalis	delegates,delegate,delegated,delegation
+alts	delegalis	delegates,delegated,delegate,delegation
 correct	gumitra	null
 alts	gumitra	guitar
 correct	dov	null
@@ -747,23 +747,23 @@ alts	dov	dog,doc,do,div,dob,dig
 correct	herslef	herself
 alts	herslef	herself
 correct	dede	null
-alts	dede	deer,deed,feed,see,seed,dee
+alts	dede	deer,deed,feed,see,seed,dude
 correct	dustr	dust
 alts	dustr	dust,dusty,dist,user,duet,duty
 correct	instead	null
 alts	instead	intend
 correct	galle	null
-alts	galle	falls,calls,gale,valley,fall,value
+alts	galle	valley,falls,called,fallen,gallery,taller
 correct	sarum	null
-alts	sarum	warm,serum,drum,arm,sum,sam
+alts	sarum	serum,warm,drum,arm,swarm,sum
 correct	scrambeled	null
 alts	scrambeled	scrambled,scramble
 correct	siezing	sizing
-alts	siezing	sizing,siding,seeing,sitting,singing,sewing
-correct	comporable	null
-alts	comporable	comparable,comfortable
+alts	siezing	sizing,siding,seeing,sneezing,seeking,sitting
+correct	comporable	comparable
+alts	comporable	comparable,comfortable,compatible
 correct	sande	null
-alts	sande	sands,sand,same,dance,sabre,safe
+alts	sande	sands,sander,sandra,sand,same,dance
 correct	expenitture	null
 alts	expenitture	expenditure,expenditures
 correct	suficer	null
@@ -773,29 +773,29 @@ alts	srfeise
 correct	scercly	null
 alts	scercly	scarcely
 correct	scare	null
-alts	scare	care,scars,scared,share,score,scale
+alts	scare	scared,care,scars,scarce,score,scares
 correct	drest	null
-alts	drest	rest,dress,forest,drew,dream,fresh
+alts	drest	rest,forest,dress,dreamt,detest,drew
 correct	recide	decide
-alts	recide	decide,revise,recipe,decided,reside,recite
+alts	recide	decide,decided,revise,recipe,reside,recite
 correct	emeetually	null
 alts	emeetually	eventually
 correct	immediatly	immediately
-alts	immediatly	immediately,immediate
+alts	immediatly	immediately
 correct	emtaly	null
 alts	emtaly	metal,metals,emily
 correct	lones	lines
-alts	lones	lines,ones,lined,loves,line,likes
+alts	lones	lines,ones,phones,lined,loves,line
 correct	homse	null
 alts	homse	homes,home,house,horse,homer,hose
 correct	eaqely	early
-alts	eaqely	early,rarely,safely,easily,eagerly
-correct	doutless	null
-alts	doutless	doubtless,douglas,doubles,routes
+alts	eaqely	early,rarely,easily,safely,eagerly
+correct	doutless	doubtless
+alts	doutless	doubtless,douglas
 correct	hierachial	null
 alts	hierachial	hierarchical
 correct	str	null
-alts	str	ste,ate,std,art,star,at
+alts	str	star,ste,site,ate,std,art
 correct	cpn	null
 alts	cpn	con,com,can,von,pm,cob
 correct	altilen	null
@@ -805,13 +805,13 @@ alts	desireous	desires,destroys,desired,delirious,desire us,desire
 correct	allcrester	null
 alts	allcrester	
 correct	drye	null
-alts	drye	dry,dye,due,free,dryer,date
+alts	drye	dryer,dry,dye,due,free,date
 correct	enomince	null
 alts	enomince	romance,notice,engine,enhance,examine,entrance
 correct	suable	null
-alts	suable	stable,sable,able,enable,sale,unable
+alts	suable	stable,sable,suitable,unable,able,enable
 correct	col	null
-alts	col	vol,cop,cpl,cold,co,for
+alts	col	vol,cop,cold,cool,cpl,coal
 correct	tope	null
 alts	tope	told,rope,role,top,tops,ripe
 correct	bungalowe	null
@@ -819,41 +819,41 @@ alts	bungalowe	bungalow,bangalore
 correct	unforgeterply	null
 alts	unforgeterply	
 correct	anir	null
-alts	anir	air,and,amid,nor,anime,sir
+alts	anir	air,and,anime,amid,annie,nor
 correct	anwser	answer
 alts	anwser	answer,answers
 correct	ansire	null
-alts	ansire	aside,answer,assure,andre,anime,ansi
+alts	ansire	aside,answer,assure,andre,aspire,admire
 correct	curosiety	null
 alts	curosiety	curiosity
-correct	guerrila	null
-alts	guerrila	guerrilla,guerra
+correct	guerrila	guerrilla
+alts	guerrila	guerrilla
 correct	vigourous	null
 alts	vigourous	vigorous
 correct	disiplin	null
-alts	disiplin	discipline,display,disciplines,disciplined
+alts	disiplin	discipline,disciplines,disciplined
 correct	thourght	thought
-alts	thourght	thought,though,thoughts
+alts	thourght	thought,thoughts,though
 correct	shake	null
-alts	shake	shame,snake,shape,share,same,sake
+alts	shake	shame,snake,shape,shaken,shaker,shakes
 correct	needlwork	null
 alts	needlwork	need work,network
 correct	signinture	null
 alts	signinture	signature,signatures
 correct	immense	null
-alts	immense	intense,incense,immune,immensely,immersed
+alts	immense	intense,immensely,incense,immune,immersed
 correct	girles	null
 alts	girles	titles,girls,files,giles,girl's,gilles
 correct	perqul	null
 alts	perqul	peril,perl,peru
 correct	pecuilar	peculiar
 alts	pecuilar	peculiar
-correct	ansir	ansi
-alts	ansir	ansi,annie,air,angie,an sir,answer
+correct	ansir	null
+alts	ansir	ansi,answer,annie,air,angie,a sir
 correct	siley	null
-alts	siley	silly,smiley,silent,sole,solely,silky
+alts	siley	smiley,silent,solely,silly,sole,silky
 correct	smeem	null
-alts	smeem	seem,seen,semen,seek,see,sperm
+alts	smeem	seem,seen,semen,seek,seems,see
 correct	definetley	null
 alts	definetley	definitely
 correct	diffineatily	null
@@ -863,19 +863,19 @@ alts	remimitens
 correct	perciveden	null
 alts	perciveden	perceived
 correct	bed	null
-alts	bed	her,be,bee,he,new,bsd
+alts	bed	her,be,bee,been,need,beds
 correct	facasenating	null
 alts	facasenating	
 correct	side	null
-alts	side	wide,size,sure,wife,wise,site
+alts	side	wide,size,sure,wife,sides,slide
 correct	guartud	null
 alts	guartud	guard,guarded
 correct	guareenteed	null
 alts	guareenteed	guaranteed,guarantees,guarantee
 correct	tree	null
-alts	tree	free,three,grew,trees,fred,true
-correct	regeted	revered
-alts	regeted	revered,reverted,deleted,rested,related,recited
+alts	tree	free,three,trees,grew,true,tried
+correct	regeted	null
+alts	regeted	revered,reverted,regretted,deleted,rested,rejected
 correct	areapanle	null
 alts	areapanle	area pale
 correct	is	null
@@ -885,7 +885,7 @@ alts	unfortunet	unfortunate
 correct	life	null
 alts	life	live,lite,like,lice,love,line
 correct	dreasm	null
-alts	dreasm	dreams,dream,dress,dread
+alts	dreasm	dreams,dream,dress,dread,dreamt
 correct	ameable	null
 alts	ameable	am able
 correct	amnible	null
@@ -895,11 +895,11 @@ alts	intulectual	intellectual,intellectuals
 correct	intolectual	null
 alts	intolectual	intellectual,intellectuals
 correct	dwon	down
-alts	dwon	down,won,don,win,son,soon
+alts	dwon	down,won,don,win,demon,son
 correct	firett	null
 alts	firett	first,forest,direct,fire,fired,fires
 correct	annouance	annoyance
-alts	annouance	annoyance,announce,announced
+alts	annouance	annoyance,announce,announced,announces
 correct	abpricate	null
 alts	abpricate	appreciate,apricots,apricot
 correct	abrusimate	null
@@ -907,63 +907,63 @@ alts	abrusimate
 correct	fome	come
 alts	fome	come,time,rome,done,fine,gone
 correct	diad	null
-alts	diad	said,did,road,dad,died,dead
-correct	potatoe	null
+alts	diad	said,did,road,died,dead,dad
+correct	potatoe	potatoes
 alts	potatoe	potatoes,potato
 correct	anticption	null
-alts	anticption	anticipation,activation,animation,addiction
+alts	anticption	anticipation,activation
 correct	arond	around
-alts	arond	around,and,alone,wrong,arid,arnold
+alts	arond	around,and,alone,arnold,round,wrong
 correct	gardan	garden
-alts	gardan	garden,guardian,german,gardens,gran
+alts	gardan	garden,guardian,gardens,german,garland,gordon
 correct	conventialy	null
-alts	conventialy	congenital,convention,conventional
+alts	conventialy	congenital,conventional,convention,conventions
 correct	convinenent	null
-alts	convinenent	confinement
+alts	convinenent	confinement,convenient
 correct	exsestible	null
 alts	exsestible	extensible
 correct	pin	null
-alts	pin	in,pun,pub,lib,on,pain
+alts	pin	in,pain,pink,pun,pub,lib
 correct	desgined	null
-alts	desgined	designed,destined,designer,defined
+alts	desgined	designed,destined,designer,defined,described,designers
 correct	ned	null
-alts	ned	bed,end,med,new,need,her
+alts	ned	bed,need,end,med,new,her
 correct	made	null
-alts	made	mare,make,maze,mad,are,mass
+alts	made	mare,make,maze,mode,mad,are
 correct	attourny	null
 alts	attourny	attorney,attorneys
 correct	reqiesting	requesting
 alts	reqiesting	requesting
 correct	stuped	null
-alts	stuped	styled,stupid,super,striped,stopped,studied
+alts	stuped	stupid,styled,striped,super,stopped,stepped
 correct	containted	contained
-alts	containted	contained,container,containers,continued,confronted,contaminated
-correct	wated	water
-alts	wated	water,wanted,wages,waited,wares,wasted
+alts	containted	contained,contaminated,container,containers,continued,confronted
+correct	wated	null
+alts	wated	water,wanted,waited,wasted,wages,stated
 correct	adjoined	null
-alts	adjoined	adjourned,adorned,admired
+alts	adjoined	adjourned,adorned
 correct	continos	null
-alts	continos	continue,contains,continuous,continues,contents,confined
+alts	continos	continuous,continue,contains,continues,conditions,continued
 correct	undoubtoadly	null
 alts	undoubtoadly	undoubtedly
 correct	craning	null
-alts	craning	cleaning,craving,caring,crashing,rating,raining
+alts	craning	cleaning,craving,crashing,raining,caring,ranking
 correct	werh	null
-alts	werh	were,with,web,week,wet,wed
+alts	werh	were,with,web,worth,week,wet
 correct	esspely	null
 alts	esspely	
 correct	especialiy	especially
-alts	especialiy	especially,specialty,specialist
+alts	especialiy	especially,specialist,specialty
 correct	espeshele	null
 alts	espeshele	
-correct	espially	null
-alts	espially	especially,equally,silly
+correct	espially	especially
+alts	espially	especially,equally
 correct	conner	null
-alts	conner	corner,connect,confer,connie,canned,cover
+alts	conner	connect,corner,confer,connie,canned,concert
 correct	enthousasam	null
 alts	enthousasam	enthusiasm
 correct	ranm	rank
-alts	ranm	rank,tank,ran,ram,damn,rang
+alts	ranm	rank,tank,ran,ram,frank,drank
 correct	inthusiman	null
 alts	inthusiman	inhuman,intrusion
 correct	neally	null
@@ -973,7 +973,7 @@ alts	fraturnely	fraternity
 correct	froternly	null
 alts	froternly	formerly,fraternity
 correct	wander	null
-alts	wander	wonder,wanted,sender,wafer,water,warner
+alts	wander	wonder,wanted,sender,wandered,wafer,warner
 correct	countamence	null
 alts	countamence	countenance
 correct	contenious	null
@@ -981,37 +981,37 @@ alts	contenious	continuous,contagious
 correct	deportment	null
 alts	deportment	department,departments
 correct	atching	null
-alts	atching	watching,matching,aching,acting,thing
+alts	atching	watching,matching,aching,acting,attaching,thing
 correct	shale	null
-alts	shale	shape,shake,sale,shall,share,snake
+alts	shale	shape,shake,sale,shall,share,while
 correct	counseled	null
-alts	counseled	counselor,counselors,counsel,consoles
-correct	diffi	diff
-alts	diffi	diff,diffs,duff,duffy,differ
+alts	counseled	counselors,counselor,counsel,consoles,consulted,counseling
+correct	diffi	null
+alts	diffi	diff,diffs,duff,diff i,differ,duffy
 correct	mony	null
-alts	mony	mont,money,mint,kong,many,mon
+alts	mony	money,mont,many,mint,kong,month
 correct	comfirm	confirm
-alts	comfirm	confirm,conform,comfort,confirms
+alts	comfirm	confirm,conform,confirms,comfort
 correct	notably	null
 alts	notably	notable,notary
 correct	pa	null
 alts	pa	
 correct	rode	null
-alts	rode	ride,rose,rise,rods,tide,todd
+alts	rode	ride,rose,rise,rhode,rods,tide
 correct	remantic	romantic
 alts	remantic	romantic,romantics
 correct	fell	null
-alts	fell	tell,cell,dell,full,feel,felt
+alts	fell	tell,cell,dell,full,fall,feel
 correct	fiel	null
-alts	fiel	fuel,file,girl,field,feel,fowl
-correct	doller	roller
-alts	doller	roller,dollar,rolled,seller,dolls,folder
+alts	fiel	fuel,file,field,girl,feel,fowl
+correct	doller	null
+alts	doller	roller,dollar,rolled,seller,doppler,dollars
 correct	full	null
-alts	full	fill,till,fully,fall,fell,fuel
+alts	full	fill,fully,till,fall,fell,call
 correct	suppertan	null
-alts	suppertan	superman,supports,supper tan,support,supper,supporting
+alts	suppertan	superman,supports,supper tan,supporting,support,superstar
 correct	carcas	null
-alts	carcas	carcass,caracas,canvas,cards,cars,cracks
+alts	carcas	carcass,caracas,car as,canvas,cards,cars
 correct	afficiantly	null
 alts	afficiantly	
 correct	exfectionly	null
@@ -1025,7 +1025,7 @@ alts	desternaish
 correct	damd	null
 alts	damd	same,dame,and,dams,sand,fame
 correct	pitelu	null
-alts	pitelu	pixel,pixels,patel,pi tel
+alts	pitelu	pixel,patel,pixels,pi tel
 correct	shair	null
 alts	shair	hair,shake,said,share,shit,stair
 correct	miniment	monument
@@ -1035,25 +1035,25 @@ alts	facalty	faculty,facility
 correct	existionse	null
 alts	existionse	editions,existing,existence,emissions
 correct	lant	null
-alts	lant	lang,last,plant,any,land,lan
+alts	lant	lang,plant,last,any,paint,land
 correct	missual	null
-alts	missual	missoula,miss al
+alts	missual	missoula
 correct	biscit	null
-alts	biscit	visit,biscuit,biscuits
+alts	biscit	biscuit,visit,biscuits
 correct	biscutes	null
-alts	biscutes	biscuits,bitches,issues,bites,biscuit
+alts	biscutes	biscuits,bitches,biscuit,issues,bites
 correct	exquiste	exquisite
 alts	exquiste	exquisite
 correct	hoses	null
-alts	hoses	houses,horses,hides,homes,hopes,nodes
+alts	hoses	houses,horses,hides,homes,hosted,hopes
 correct	curcumstance	circumstance
 alts	curcumstance	circumstance,circumstances
 correct	benand	null
-alts	benand	ben and,brand,beans,behind,band,began
+alts	benand	ben and,brand,behind,beans,band,bernard
 correct	cup	null
-alts	cup	up,cpu,cut,cups,cum,cu
+alts	cup	up,cpu,cups,coup,cap,clip
 correct	mountian	mountain
-alts	mountian	mountain,mountains
+alts	mountian	mountain,mountains,mounting
 correct	refridgarator	null
 alts	refridgarator	refrigerator,refrigerators
 correct	refrigedator	refrigerator
@@ -1061,20 +1061,20 @@ alts	refrigedator	refrigerator,refrigerators
 correct	pertickly	null
 alts	pertickly	prickly,perfectly,partially,particle
 correct	thret	null
-alts	thret	they,three,threat,threw,the,there
+alts	thret	threat,they,three,threw,the,there
 correct	matureally	null
 alts	matureally	naturally,materially
 correct	matural	natural
 alts	matural	natural
 correct	repareds	null
-alts	repareds	related,relates,readers,repaired,regards,regarded
+alts	repareds	related,repaired,relates,readers,repeated,regards
 correct	restrent	null
-alts	restrent	resident,rest rent,reagent,resent,retreat,regret
+alts	restrent	resident,restraint,treatment,rest rent,restaurant,reagent
 correct	pamphlit	null
 alts	pamphlit	pamphlet,pamphlets
 correct	triology	trilogy
-alts	triology	trilogy,theology
-correct	unnecesarily	null
+alts	triology	trilogy,theology,terminology,topology
+correct	unnecesarily	unnecessarily
 alts	unnecesarily	unnecessarily
 correct	politicains	politicians
 alts	politicains	politicians,politician
@@ -1083,11 +1083,11 @@ alts	rumitism
 correct	reumitisim	null
 alts	reumitisim	
 correct	devolopement	null
-alts	devolopement	development
+alts	devolopement	development,developments
 correct	remestry	null
 alts	remestry	registry,remedy,recently
 correct	circleling	null
-alts	circleling	circling,circle ing,circulating
+alts	circleling	circling,circulating,circle ing,canceling
 correct	sclicking	clicking
 alts	sclicking	clicking,sticking
 correct	judgmerit	null
@@ -1101,14 +1101,14 @@ alts	magnisifant	magnificent
 correct	magnictat	null
 alts	magnictat	magical,magician
 correct	bcak	back
-alts	bcak	back,black,cam,can,cal
+alts	bcak	back,black,cam,backs,can,bank
 correct	aquainted	acquainted
 alts	aquainted	acquainted
 correct	audeince	audience
 alts	audeince	audience,audiences
 correct	elliminate	eliminate
 alts	elliminate	eliminate,eliminated,eliminates
-correct	harrish	harris
+correct	harrish	null
 alts	harrish	harris,harrison,harriet,harsh
 correct	lessons	null
 alts	lessons	lesson,lesions,persons
@@ -1117,9 +1117,9 @@ alts	bankrupuy	bankrupt,bankruptcy
 correct	boring	null
 alts	boring	boeing,voting,hiring,bring,biting,being
 correct	favorate	favorite
-alts	favorate	favorite,favourite,favorites,favor ate
+alts	favorate	favorite,favourite,favorites,favorable
 correct	crope	crops
-alts	crope	crops,rope,crop,cope,role,corps
+alts	crope	crops,rope,crop,cope,role,creole
 correct	inconvenced	null
 alts	inconvenced	inconvenient
 correct	inconvenance	null
@@ -1129,31 +1129,31 @@ alts	sacrelidy	sacred
 correct	sacrilegous	null
 alts	sacrilegous	
 correct	trine	tribe
-alts	trine	tribe,time,true,fine,trims,tried
+alts	trine	tribe,time,true,tribes,throne,fine
 correct	lame	null
-alts	lame	lake,lane,land,late,blame,like
+alts	lame	lake,lane,land,blame,flame,like
 correct	plosiouspy	null
 alts	plosiouspy	
 correct	filousity	null
 alts	filousity	
 correct	preffered	null
-alts	preffered	preferred,preceded,preordered,offered,referred,prefers
+alts	preffered	preferred,preordered,preceded,offered,referred,prefers
 correct	kindergarner	null
 alts	kindergarner	kindergarten
 correct	octohedral	null
 alts	octohedral	
 correct	riecepts	null
-alts	riecepts	receipts,recent,receipt,receptors,receptor,recipes
+alts	riecepts	receipts,receptors,receipt,receptor,recent,recipes
 correct	embarast	null
 alts	embarast	embassy,embarrass
 correct	vaulgur	null
 alts	vaulgur	vulgar
 correct	negrow	null
-alts	negrow	negro,nero,narrow,ne grow
+alts	negrow	negro,narrow,nero,ne grow
 correct	vistiten	null
-alts	vistiten	visited,citizen,visits,visit,visit en,vision
+alts	vistiten	visited,citizen,visits,visiting,visit,vision
 correct	coft	null
-alts	coft	fort,gift,cost,corr,cory,cody
+alts	coft	fort,gift,court,cost,corr,croft
 correct	comfortble	comfortable
 alts	comfortble	comfortable
 correct	apparentally	null
@@ -1168,28 +1168,28 @@ correct	inthesatic	null
 alts	inthesatic	
 correct	inthissiastic	null
 alts	inthissiastic	
-correct	reses	reads
-alts	reses	reads,trees,roses,reset,reeds,fees
-correct	orgin	null
-alts	orgin	origin,organ,oregon,robin,login,orion
+correct	reses	null
+alts	reses	reads,roses,trees,rises,reset,reeds
+correct	orgin	origin
+alts	orgin	origin,oregon,organ,robin,origins,login
 correct	exisest	null
 alts	exisest	exists,easiest,exist,existent
 correct	ecidious	null
-alts	ecidious	curious,decisions,delicious
+alts	ecidious	curious,decisions,delicious,religious
 correct	laf	null
-alts	laf	lat,lac,lag,lad,par,la
+alts	laf	lat,lac,lag,lad,leaf,last
 correct	chauffers	null
-alts	chauffers	chargers,charters,chauffeur,chapters
+alts	chauffers	chauffeur,chargers,charters,chapters
 correct	arangement	arrangement
 alts	arangement	arrangement,arrangements,advancement
 correct	posistion	position
 alts	posistion	position,positions
 correct	lates	null
-alts	lates	pages,late,latest,later,plates,latex
+alts	lates	latest,pages,plates,late,later,latex
 correct	mathematicaly	mathematical
 alts	mathematicaly	mathematical,mathematics
 correct	saft	null
-alts	saft	sat,say,safe,want,soft,salt
+alts	saft	start,sat,shaft,soft,staff,smart
 correct	recommendations	null
 alts	recommendations	recommendation
 correct	discricion	null
@@ -1199,7 +1199,7 @@ alts	eccomical	economical,chemical,ecological
 correct	enochmical	null
 alts	enochmical	economical
 correct	niose	noise
-alts	niose	noise,nose,jose,node,nike,nurse
+alts	niose	noise,nose,jose,noises,node,nike
 correct	aboit	about
 alts	aboit	about
 correct	p	null
@@ -1207,31 +1207,31 @@ alts	p
 correct	dansios	null
 alts	dansios	daisies
 correct	verations	null
-alts	verations	versions,creation,version,variations,vacations,generations
+alts	verations	versions,generations,variations,creation,vibrations,version
 correct	limm	link
 alts	limm	link,like,line,lime,limo,lima
 correct	comparativily	null
 alts	comparativily	comparatively
 correct	fillicities	null
 alts	fillicities	fill cities
-correct	seph	sep
-alts	seph	sep,sell,sept,espn,self,seth
+correct	seph	null
+alts	seph	sep,depth,sell,sept,espn,self
 correct	wonderous	null
 alts	wonderous	wondrous,wonders,wonderful,wondered
 correct	conceivce	null
-alts	conceivce	conceive,conceived,convince
+alts	conceivce	conceive,conceived,convince,conscience
 correct	bircyls	null
 alts	bircyls	
 correct	consistont	null
-alts	consistont	consisting,consistent
-correct	sreet	null
-alts	sreet	street,steer,sweet,sheet,rest,steel
+alts	consistont	consisting,consistent,consistency
+correct	sreet	street
+alts	sreet	street,steer,sweet,sheet,streets,rest
 correct	salmon	null
-alts	salmon	salon,saloon,simon,salons,samson,solomon
+alts	salmon	salon,saloon,solomon,salons,samson,simon
 correct	punishement	punishment
 alts	punishement	punishment
 correct	breah	null
-alts	breah	breath,break,bread,breach,bureau,great
+alts	breah	breath,breach,break,bureau,bread,breathe
 correct	tremendisle	null
 alts	tremendisle	tremendously
 correct	gaurnte	null
@@ -1239,41 +1239,41 @@ alts	gaurnte	garnet
 correct	guanantee	guarantee
 alts	guanantee	guarantee,guaranteed,guarantees
 correct	guranteed	guaranteed
-alts	guranteed	guaranteed,guarantees,guarantee,granted
+alts	guranteed	guaranteed,guarantees,guarantee
 correct	enquier	enquire
 alts	enquier	enquire,enquiry
-correct	spended	slender
-alts	spended	slender,spends,spencer,sounded,amended,sender
+correct	spended	null
+alts	spended	slender,suspended,sounded,spends,spencer,amended
 correct	splet	null
-alts	splet	sport,split,sole,spot,set,poet
+alts	splet	sport,split,sole,spent,spot,select
 correct	forhead	forehead
-alts	forhead	forehead,for head,forged,forced,formed
+alts	forhead	forehead,for head,forged,forced
 correct	pothochs	null
 alts	pothochs	
 correct	efel	feel
-alts	efel	feel,eel,del,excel,fee,feels
+alts	efel	feel,excel,feels,eel,del,felt
 correct	qucker	quicker
-alts	qucker	quicker,quaker,quake,queer
+alts	qucker	quicker,quaker
 correct	inconvineant	null
 alts	inconvineant	inconvenient
 correct	inconvintner	null
 alts	inconvintner	
 correct	curtanse	null
-alts	curtanse	curtains,cleanse,cranes,curtain,curse,crane
+alts	curtanse	curtains,curtain,cleanse,cranes
 correct	brig	null
-alts	brig	big,brit,bring,being,bit,bug
+alts	brig	bring,being,big,brit,brief,bit
 correct	thouroughly	thoroughly
 alts	thouroughly	thoroughly
 correct	thero	there
-alts	thero	there,hero,the,thee,three,her
+alts	thero	there,hero,the,theory,their,three
 correct	intertaining	null
-alts	intertaining	interacting,intervening
+alts	intertaining	intervening,interacting
 correct	freshmean	null
 alts	freshmean	freshman,freshmen,fresh mean,freshness
 correct	rerreshment	null
 alts	rerreshment	refreshments
-correct	countrys	country
-alts	countrys	country,country's,counters,county,countess,counted
+correct	countrys	null
+alts	countrys	country,country's,counters,countries,county,countess
 correct	capasity	capacity
 alts	capasity	capacity
 correct	approch	approach
@@ -1285,25 +1285,25 @@ alts	proceadure	procedure,procedures
 correct	proceedger	null
 alts	proceedger	proceeded,procedure,proceeds
 correct	porsecced	null
-alts	porsecced	protected,projected,prosecuted,porsche,persecuted,possessed
+alts	porsecced	prosecuted,protected,projected,persecuted,porsche,possessed
 correct	spisific	null
-alts	spisific	specific,pacific,specifics
+alts	spisific	specific,specifics,pacific
 correct	ascape	null
-alts	ascape	scale,as cape,shape,scope,asap,scare
+alts	ascape	scale,as cape,scope,shape,asap,scare
 correct	dinnr	dinner
-alts	dinnr	dinner,diner,dinar,dunn,dine,donor
+alts	dinnr	dinner,diner,dinar,dianne,dunn,dine
 correct	accomnadate	null
 alts	accomnadate	accommodate,accommodated
 correct	denie	null
-alts	denie	denis,denied,denies,denise,dense,denim
-correct	satafactory	null
+alts	denie	denied,denis,denies,denise,debbie,define
+correct	satafactory	satisfactory
 alts	satafactory	satisfactory
 correct	mofed	null
 alts	mofed	moved,noted,more,modes,mixed,moves
 correct	consul	null
-alts	consul	consult,cons,console,consume,counsel,census
+alts	consul	consult,consular,console,counsel,consume
 correct	depo	null
-alts	depo	depp,drop,deli,dell,depot,demo
+alts	depo	depp,depot,drop,deli,dell,demo
 correct	miscallaneous	miscellaneous
 alts	miscallaneous	miscellaneous
 correct	miscellaeous	miscellaneous
@@ -1315,63 +1315,63 @@ alts	misolaoneous
 correct	miscellianious	null
 alts	miscellianious	miscellaneous
 correct	adventagus	null
-alts	adventagus	advantages,advantage,advantageous,adventures,adventurous
+alts	adventagus	advantages,advantage,advantageous,adventurous,adventures
 correct	wugom	null
 alts	wugom	whom,wagon
 correct	groops	troops
-alts	groops	troops,groups,grips,brooks,crops
+alts	groops	troops,groups,grips,brooks,group,crops
 correct	pirls	null
-alts	pirls	pills,pixels,oils,polls,ports,parks
+alts	pirls	pixels,pills,parks,oils,polls,ports
 correct	figer	null
-alts	figer	tiger,river,fiber,roger,finger,five
-correct	refond	refine
-alts	refond	refine,refund,record,refined,remind,recon
+alts	figer	tiger,river,finger,fiber,roger,filter
+correct	refond	null
+alts	refond	refine,refund,refined,record,redmond,defend
 correct	realistice	realistic
 alts	realistice	realistic
 correct	firtues	null
-alts	firtues	forties,fifties,fortunes,virtue,fires,fixtures
-correct	ascertan	null
+alts	firtues	forties,fifties,fortunes,virtue,fixtures,fires
+correct	ascertan	ascertain
 alts	ascertan	ascertain
 correct	palce	place
-alts	palce	place,palace,pace,pale,page,places
+alts	palce	place,palace,pace,pale,places,placed
 correct	necessorilly	null
 alts	necessorilly	necessarily
 correct	distrect	district
-alts	distrect	district,distract,direct,districts
+alts	distrect	district,distract,districts,direct
 correct	unformanlly	null
 alts	unformanlly	normally
 correct	an	null
 alts	an	
 correct	enyu	null
-alts	enyu	eng,emu,envy,en,end,ny
+alts	enyu	eng,emu,envy,deny,en,eye
 correct	sority	sorry
-alts	sority	sorry,sort,sprite,society,sorts,sorority
+alts	sority	sorry,sorority,society,sort,sprite,sporty
 correct	surrowey	null
-alts	surrowey	surrey,survey,sorrows,sorrow
+alts	surrowey	surrey,sorrows,survey,sorrow,surround
 correct	shoar	null
-alts	shoar	shot,short,soar,show,shoe,shear
+alts	shoar	shot,shear,shower,short,soar,show
 correct	sawr	saw
-alts	sawr	saw,war,sat,same,said,save
+alts	sawr	saw,saver,war,safer,sat,same
 correct	animal	null
-alts	animal	animals,anomaly,anal,anime
-correct	considerd	considers
-alts	considerd	considers,consider,considered
+alts	animal	animals,anomaly
+correct	considerd	null
+alts	considerd	considers,considered,consider
 correct	hoech	null
 alts	hoech	hitch,hoc,heh,hoe,heck,hatch
 correct	pinacle	pinnacle
 alts	pinacle	pinnacle
 correct	morish	null
-alts	morish	mariah,morris,mori,marsh,moist,morse
+alts	morish	mariah,morris,marsh,mori,moist,morse
 correct	defernate	null
-alts	defernate	defense,decorate,defeats,defeat,defeated,desperate
+alts	defernate	defense,decorate,defeated,desperate,defeats,defeat
 correct	deafernate	null
 alts	deafernate	desperate
 correct	unuaualy	null
-alts	unuaualy	unusual,unusually,uniquely
+alts	unuaualy	unusually,unusual,uniquely
 correct	ecicity	null
 alts	ecicity	ec city
 correct	effectinal	null
-alts	effectinal	effective,effectively
+alts	effectinal	effectively,effective
 correct	rigeosternt	null
 alts	rigeosternt	
 correct	approvebell	null
@@ -1379,47 +1379,47 @@ alts	approvebell	approve bell
 correct	helecopeter	null
 alts	helecopeter	helicopter,helicopters
 correct	carful	careful
-alts	carful	careful,carl
+alts	carful	careful
 correct	slipers	slippers
-alts	slipers	slippers,slopes,spiders,slides,slips,slipper
+alts	slipers	slippers,slopes,spiders,slides,slipper,slippery
 correct	relif	null
-alts	relif	relic,relief,felix,reid,relied,relics
-correct	wheras	null
-alts	wheras	where's,whereas,where,wheels,wears,her as
+alts	relif	relief,relic,felix,relied,relics,reid
+correct	wheras	whereas
+alts	wheras	where's,whereas,where,wheels,wears
 correct	sasse	null
-alts	sasse	waste,sassy,sales,ease,saws,same
+alts	sasse	waste,sassy,sales,ease,saws,asset
 correct	towl	null
-alts	towl	town,goal,top,towel,tool,toll
+alts	towl	towel,town,goal,top,tool,total
 correct	commuciate	null
-alts	commuciate	communicate,communists,communist,communicated,communicates
+alts	commuciate	communicate,communicated,communicates,communists
 correct	ov	null
-alts	ov	of,iv,ob,on,oh,or
+alts	ov	of,iv,nov,ob,on,oh
 correct	th	null
-alts	th	
+alts	th	the
 correct	muncipalities	municipalities
 alts	muncipalities	municipalities
 correct	strenrus	null
-alts	strenrus	strengths,streets,trends,strength,strands,stress
-correct	requsted	null
+alts	strenrus	strengths,strength,streets,trends,strands
+correct	requsted	requested
 alts	requsted	requested,required,resisted,trusted,register,requires
 correct	oppertunies	null
 alts	oppertunies	opportunities,opportunity
 correct	activeties	activities
 alts	activeties	activities
 correct	alwy	null
-alts	alwy	also,law,ally,lady,alt,alley
-correct	supplument	null
+alts	alwy	always,also,alley,law,away,ally
+correct	supplument	supplement
 alts	supplument	supplement,supplements
 correct	who	null
-alts	who	why,ago,so,whom,she,show
+alts	who	whom,show,why,shop,she,ago
 correct	tradgity	null
-alts	tradgity	gravity,trading
+alts	tradgity	gravity,trading,transit
 correct	trodgity	null
 alts	trodgity	trinity
 correct	embarassing	embarrassing
 alts	embarassing	embarrassing
 correct	extinguser	null
-alts	extinguser	extinguisher,extinguished,extinguish
+alts	extinguser	extinguisher,extinguished
 correct	acationly	null
 alts	acationly	action,actions,actively
 correct	ecnowledging	null
@@ -1433,27 +1433,27 @@ alts	hemmsering
 correct	hidretik	null
 alts	hidretik	
 correct	predujice	null
-alts	predujice	prejudice,reduce,produce,predict,prejudiced,prentice
+alts	predujice	prejudice,reduce,produce,prejudiced,prejudices,predict
 correct	predudiss	null
 alts	predudiss	prejudices,prejudice
 correct	fregidous	null
 alts	fregidous	regions,freedoms
-correct	consiquence	null
-alts	consiquence	consequence,consequences,conscience
+correct	consiquence	consequence
+alts	consiquence	consequence,consequences
 correct	tempreches	null
 alts	tempreches	
 correct	tempreter	null
-alts	tempreter	tempered,tempted,temperate,temper,template
+alts	tempreter	tempered,temperate,tempted,temper,template,templates
 correct	prarie	prairie
-alts	prarie	prairie,paris,prague,rare,praise,parse
+alts	prarie	prairie,paris,prague,praise,rare
 correct	vocur	null
-alts	vocur	vogue,four,our,hour,focus,occur
+alts	vocur	vogue,four,our,hour,occur,focus
 correct	reconnd	null
 alts	reconnd	record,recon,rebound,recount
 correct	inconivnence	null
 alts	inconivnence	incontinence,inconvenience
 correct	inconence	null
-alts	inconence	incidence,influence,innocence,inference,impotence
+alts	inconence	incidence,influence,incontinence,innocence,inference,impotence
 correct	memornundem	null
 alts	memornundem	memorandum
 correct	delinquence	null
@@ -1461,43 +1461,43 @@ alts	delinquence	delinquency,delinquent
 correct	deliquint	null
 alts	deliquint	delinquent
 correct	hide	null
-alts	hide	hire,nude,his,hose,bids,node
+alts	hide	hire,guide,his,hose,bids,hides
 correct	arte	null
-alts	arte	rate,are,arts,art,ate,rare
+alts	arte	rate,are,arts,after,art,ate
 correct	vereas	null
-alts	vereas	versa,versus,verses,here's,vegas,vera
+alts	vereas	versus,verses,versa,here's,vegas,vera
 correct	cancely	cancel
-alts	cancely	cancel,cancels,cancer,canceled
+alts	cancely	cancel,cancels,canceled,cancer
 correct	resley	null
-alts	resley	really,reset,realty,reply,rely,resell
+alts	resley	really,reset,realty,resale,reply,rely
 correct	complied	null
-alts	complied	compiled,complies,compiler,complex,compile,composed
+alts	complied	compiled,complies,compiler,complex,complained,completed
 correct	compaded	compared
 alts	compaded	compared,compares,compare,composed
 correct	wick	null
-alts	wick	sick,suck,will,wifi,work,quick
+alts	wick	sick,suck,quick,stick,will,wifi
 correct	affionate	null
-alts	affionate	affiliate,affiliates,affiliated
+alts	affionate	affiliate,affectionate,affiliates,affiliated
 correct	pretn	null
-alts	pretn	perth,rent,prey,parent,print,prem
+alts	pretn	parent,perth,print,pretend,rent,prey
 correct	poson	null
-alts	poson	poison,prison,posing,piston,porno,pooh
+alts	poson	poison,prison,posing,piston,person,poisson
 correct	morning	null
-alts	morning	mornings,mourning,mining,moaning,joining,modding
+alts	morning	mornings,mourning,mining,moaning,joining,meaning
 correct	indefenitely	null
 alts	indefenitely	indefinitely
 correct	exticise	null
-alts	exticise	exercise,excise,excuse,entities,excite,exercises
+alts	exticise	exercise,excise,excuse,exercises,exercised,entities
 correct	orentated	null
-alts	orentated	operated,related,oriented,ornate,repeated
-correct	higer	null
-alts	higer	higher,hover,huge,bigger,huber,hunger
+alts	orentated	operated,oriented,related,ornate,repeated
+correct	higer	higher
+alts	higer	higher,bigger,hover,hunger,huge,hitler
 correct	annlazes	null
 alts	annlazes	analyzes,amazes,analyses,analyzed,annals,atlases
 correct	anaylusis	analysis
-alts	anaylusis	analysis
+alts	anaylusis	analysis,analyses
 correct	edege	edge
-alts	edege	edge,edged,edges,eddie,emerge
+alts	edege	edge,edged,edges,emerge,eddie
 correct	contetinement	null
 alts	contetinement	confinement,containment
 correct	exspidtion	null
@@ -1507,9 +1507,9 @@ alts	essentual	essential,essentials
 correct	scuccer	null
 alts	scuccer	soccer,sucker,saucer
 correct	craly	null
-alts	craly	carly,crazy,crap,craft,crappy,crash
+alts	craly	carly,crazy,crappy,cranky,crap,craft
 correct	altometer	null
-alts	altometer	altogether,automated,alt meter,automate
+alts	altometer	altogether,automated
 correct	outimeter	null
 alts	outimeter	out meter,optimizer
 correct	vagabord	null
@@ -1519,11 +1519,11 @@ alts	extraordunary	extraordinary
 correct	extrordanary	null
 alts	extrordanary	extraordinary
 correct	could	null
-alts	could	cold,coupe,coils,found,couple,child
+alts	could	cold,couple,coupe,coils,found,child
 correct	remitt	null
 alts	remitt	remit,remote,remix,remind,resist,recite
 correct	bulatine	null
-alts	bulatine	blaine,byzantine,bullying,boating,bulletins,bursting
+alts	bulatine	blaine,byzantine,bulletins,bulletin,bullying,boating
 correct	comfirmation	confirmation
 alts	comfirmation	confirmation
 correct	ceazzed	null
@@ -1531,9 +1531,9 @@ alts	ceazzed	ceased
 correct	fokl	null
 alts	fokl	fool,cool,folk,fill,tool,roll
 correct	large	null
-alts	large	larger,page,late,latte,lathe,are
+alts	large	larger,page,late,latte,lathe,largest
 correct	annitials	null
-alts	annitials	animals,annals,annuities
+alts	annitials	annuities,animals,annals
 correct	galp	null
 alts	galp	fall,hall,gall,tall,call,all
 correct	galord	galore
@@ -1543,31 +1543,31 @@ alts	possesion	possession,possessions
 correct	wimmn	null
 alts	wimmn	women,woman,simon,win,wimp
 correct	lomber	longer
-alts	lomber	longer,lumber,lover,lower
+alts	lomber	longer,lumber,lover,lambert,lower
 correct	accrueded	null
-alts	accrueded	accrued,accused,accorded,accredited
+alts	accrueded	accrued,accused,accredited,accorded
 correct	inantind	null
 alts	inantind	inactive,intend,inning,inviting
 correct	site	null
-alts	site	sure,wife,sire,wire,sits,sites
+alts	site	sure,sites,suite,wife,sire,wire
 correct	look	null
-alts	look	pool,loom,looks,loop,lock,link
+alts	look	looks,pool,loom,loop,looked,lock
 correct	permenent	permanent
 alts	permenent	permanent
 correct	ch	null
 alts	ch	
 correct	oar	null
-alts	oar	par,or,oat,of,our,pat
+alts	oar	par,or,our,oat,of,part
 correct	bonet	null
-alts	bonet	honey,bone,none,bones,honest,bonnet
+alts	bonet	honey,honest,bonnet,bone,none,bones
 correct	wing	null
-alts	wing	sing,song,wong,sign,win,with
+alts	wing	sing,song,wong,sign,wings,swing
 correct	whitch	which
-alts	whitch	which,witch,with,switch,white
+alts	whitch	which,witch,with,switch,watch,white
 correct	piper	null
-alts	piper	paper,poker,pipe,piled,pier,power
+alts	piper	paper,poker,proper,pipe,piled,pier
 correct	word	null
-alts	word	wore,world,wire,work,words,sore
+alts	word	world,wore,words,wire,sword,work
 correct	avaiable	available
 alts	avaiable	available,variable
 correct	gneass	null
@@ -1575,25 +1575,25 @@ alts	gneass	grass,grease,glass,guess,gears,greasy
 correct	agencieces	null
 alts	agencieces	agencies
 correct	work	null
-alts	work	worm,works,word,worn,world,wore
+alts	work	works,worm,world,word,worn,week
 correct	surfieshent	null
 alts	surfieshent	
 correct	lust	null
-alts	lust	list,last,lost,puts,put,out
+alts	lust	list,last,lost,lists,puts,post
 correct	perhpas	perhaps
 alts	perhpas	perhaps
 correct	fisrtly	firstly
 alts	fisrtly	firstly
 correct	nowe	null
-alts	nowe	nose,now,jose,node,note,more
+alts	nowe	nose,now,jose,node,noise,note
 correct	reclaimation	null
 alts	reclaimation	reclamation
 correct	leanr	learn
-alts	leanr	learn,lean,leave,least,land,lane
+alts	leanr	learn,learnt,leaned,lean,leave,least
 correct	our	null
-alts	our	out,put,your,or,of,four
+alts	our	out,your,put,four,or,hour
 correct	affeminate	null
-alts	affeminate	affiliate,affectionate
+alts	affeminate	affectionate,affiliate
 correct	there	null
 alts	there	they're,three,here,these,threw,thee
 correct	muticual	null
@@ -1623,13 +1623,13 @@ taps-alts	kochelpr	kosher
 taps	dekkveeed	null
 taps-alts	dekkveeed	delivered
 taps	barow	null
-taps-alts	barow	brow,barrow,barks,bare,barlow,baron
+taps-alts	barow	barrow,barlow,narrow,brow,barks,bare
 taps	hwlen	helen
-taps-alts	hwlen	helen,when,helena,glen
+taps-alts	hwlen	helen,helena,when,glen
 taps	executed	null
-taps-alts	executed	executes,excited,execute,expected,secured
+taps-alts	executed	executes,excited,execute,expected,executives,secured
 taps	stating	null
-taps-alts	stating	staying,staging,staring,starting,seating,saying
+taps-alts	stating	staying,staging,starting,staring,staffing,seating
 taps	vobeted	null
 taps-alts	vobeted	voted,vomited
 taps	sixty	null
@@ -1653,15 +1653,15 @@ taps-alts	strohmeyer
 taps	settlwment	settlement
 taps-alts	settlwment	settlement,settlements
 taps	jnto	into
-taps-alts	jnto	into,unto,info,not,int
+taps-alts	jnto	into,unto,intro,info,not,int
 taps	alqska	alaska
 taps-alts	alqska	alaska,alaskan
 taps	setip	setup
 taps-alts	setip	setup,strip,step,stop
 taps	fifteenth	null
-taps-alts	fifteenth	fifteen,fourteenth
+taps-alts	fifteenth	fourteenth,fifteen
 taps	savings	null
-taps-alts	savings	saving,sayings,saints,saying,swings,sings
+taps-alts	savings	saving,sayings,saints,shaving,servings,saying
 taps	tamnje	null
 taps-alts	tamnje	tame
 taps	brennak	brennan
@@ -1673,23 +1673,23 @@ taps-alts	pipepines	pipelines,pipeline
 taps	remaon	remain
 taps-alts	remaon	remain,remains,reason
 taps	geex	feed
-taps-alts	geex	feed,fees,teen,gee,geek,tee
+taps-alts	geex	feed,fees,teen,gee,greed,geek
 taps	cjded	cured
 taps-alts	cjded	cured,codes,coded,creed,cider,cited
 taps	resigmqripn	null
 taps-alts	resigmqripn	
 taps	kbow	know
-taps-alts	kbow	know,knows,known
+taps-alts	kbow	know,knows,known,knew
 taps	jdat	null
 taps-alts	jdat	heat,meat,day,jest,jet,jay
 taps	leexs	leeds
 taps-alts	leexs	leeds,less,leads,lewis
 taps	sheld	shelf
-taps-alts	sheld	she'll,shelf,held,she'd,self,shed
+taps-alts	sheld	she'll,shelf,shield,held,she'd,self
 taps	expajsion	expansion
 taps-alts	expajsion	expansion
 taps	kunch	lunch
-taps-alts	kunch	lunch,punch,much,launch,inch
+taps-alts	kunch	lunch,launch,punch,much,inch
 taps	auol	aol
 taps-alts	auol	aol,all,soul,auto,atom,al
 taps	entiyt	entity
@@ -1699,9 +1699,9 @@ taps-alts	hesitsmt	hesitant
 taps	pitppzes	null
 taps-alts	pitppzes	puppies,pipes,pitches
 taps	flow	null
-taps-alts	flow	low,flows,food,cow,los,flew
+taps-alts	flow	flows,low,flown,flew,food,follow
 taps	prah	pray
-taps-alts	prah	pray,pay,play,ray,part,oral
+taps-alts	prah	pray,pay,play,peach,ray,part
 taps	brnddit	null
 taps-alts	brnddit	bandit
 taps	biatorical	historical
@@ -1713,7 +1713,7 @@ taps-alts	beliw	below,blow
 taps	hybt	hunt
 taps-alts	hybt	hunt,hurt,hint,hub,hut,hubs
 taps	howard	null
-taps-alts	howard	board,heard,hard
+taps-alts	howard	board,heard,hard,hayward,hazard
 taps	joyve	joyce
 taps-alts	joyve	joyce,move
 taps	wasaff	null
@@ -1735,61 +1735,61 @@ taps-alts	interests	interest,interested
 taps	wogn	sign
 taps-alts	wogn	sign,song,wong,wing,won,win
 taps	treaf	null
-taps-alts	treaf	treat,great,tread,threat,treaty,treats
+taps-alts	treaf	treat,great,threat,treaty,treats,tread
 taps	perfornance	performance
 taps-alts	perfornance	performance,performances
 taps	based	null
-taps-alts	based	bases,base,biased,baked,vase,baker
+taps-alts	based	biased,bases,base,baked,asked,basket
 taps	msnsste	null
 taps-alts	msnsste	
 taps	front	null
-taps-alts	front	font,from,fronts,frost,faint,fort
+taps-alts	front	fronts,font,from,frost,faint,fort
 taps	slternatuves	alternatives
 taps-alts	slternatuves	alternatives,alternative
 taps	leacs	leave
-taps-alts	leacs	leave,leafs,leads,less,peace,lead
+taps-alts	leacs	leave,leafs,leaves,leads,less,peace
 taps	appears	null
-taps-alts	appears	appear,appeals,spears,papers,appeared,appeal
+taps-alts	appears	appear,appeared,appeals,spears,papers,appeal
 taps	lookjng	looking
 taps-alts	lookjng	looking,looming
 taps	rest	null
-taps-alts	rest	test,rear,feet,eat,est,read
+taps-alts	rest	test,rear,tests,reset,feet,treat
 taps	asoed	asked
 taps-alts	asoed	asked,aside
 taps	nine	null
-taps-alts	nine	none,mine,bone,nike,june,bike
+taps-alts	nine	none,mine,bone,name,nike,june
 taps	soubea	null
 taps-alts	soubea	soybean,scuba,sober
 taps	zhopper	shopper
 taps-alts	zhopper	shopper,shoppers,zipper
 taps	hear	null
-taps-alts	hear	year,bear,heat,gear,head,near
+taps-alts	hear	year,bear,heat,gear,head,heard
 taps	facts	null
-taps-alts	facts	fact,acts,faces,fats,cats,facets
+taps-alts	facts	fact,acts,facets,faces,fats,factors
 taps	traffic	null
 taps-alts	traffic	tragic
 taps	notjce	notice
 taps-alts	notjce	notice,noticed,notices
 taps	treasa	null
-taps-alts	treasa	tread,treats,teresa,trees,treat,trash
+taps-alts	treasa	tread,treats,teresa,trees,treason,treat
 taps	olannong	planning
 taps-alts	olannong	planning
 taps	hope	null
-taps-alts	hope	home,how,hopes,hops,hoped,hips
+taps-alts	hope	hopes,hoped,home,how,hops,hips
 taps	csrlron	carlton
 taps-alts	csrlron	carlton,carlson
 taps	ncgkwn	null
 taps-alts	ncgkwn	
 taps	give	null
-taps-alts	give	five,vice,given,gives,gave,ice
+taps-alts	give	five,vice,given,gives,gave,grove
 taps	csrry	carry
 taps-alts	csrry	carry,carey,ferry,curry,carr
 taps	revised	null
-taps-alts	revised	refused,revise,reviewed,revived,review,recited
+taps-alts	revised	refused,reviewed,revise,revived,review,revisited
 taps	begotiated	null
 taps-alts	begotiated	
 taps	gows	goes
-taps-alts	gows	goes,boss,how,gods,cows,grows
+taps-alts	gows	goes,boss,how,grows,gods,cows
 taps	higher	null
 taps-alts	higher	bigger,highest,high,hitter
 taps	orocexures	procedures
@@ -1797,11 +1797,11 @@ taps-alts	orocexures	procedures,procedure
 taps	obiecyive	objective
 taps-alts	obiecyive	objective,objectives
 taps	callan	null
-taps-alts	callan	fallen,calls,call an,call,called,clean
+taps-alts	callan	fallen,calls,call an,calling,callahan,call
 taps	pgoenkc	null
 taps-alts	pgoenkc	
 taps	xhip	chip
-taps-alts	xhip	chip,hip,chips,chi,zip,clip
+taps-alts	xhip	chip,chips,hip,chi,zip,clip
 taps	fimkhouser	null
 taps-alts	fimkhouser	
 taps	drliverinv	delivering
@@ -1817,47 +1817,47 @@ taps-alts	commjtment	commitment,commitments
 taps	sboqimg	null
 taps-alts	sboqimg	
 taps	wendj	send
-taps-alts	wendj	send,wendy,sends,end,went,wed
+taps-alts	wendj	send,wendy,sends,end,went,wind
 taps	ovtkbwr	null
 taps-alts	ovtkbwr	
 taps	loqned	loaned
-taps-alts	loqned	loaned,lined,owned,loaded,leaned,looked
+taps-alts	loqned	loaned,lined,owned,leaned,loaded,looked
 taps	rawhidd	null
 taps-alts	rawhidd	raw hid
 taps	bebefucial	beneficial
 taps-alts	bebefucial	beneficial
 taps	team	null
-taps-alts	team	tram,teak,tea,teams,than,term
+taps-alts	team	teams,tram,steam,teak,tea,than
 taps	qelcome	welcome
 taps-alts	qelcome	welcome
-taps	rero	redo
-taps-alts	rero	redo,red,retro,ref,der,reel
+taps	rero	null
+taps-alts	rero	redo,retro,red,error,ref,der
 taps	taking	null
-taps-alts	taking	gaming,talking,asking,taxing,rating,facing
+taps-alts	taking	talking,gaming,tracking,ranking,asking,tapping
 taps	mean	null
-taps-alts	mean	man,men,means,mesh,meant,jean
+taps-alts	mean	means,meant,man,men,mesh,megan
 taps	soproaches	approaches
 taps-alts	soproaches	approaches,approached
 taps	conzokidaged	null
 taps-alts	conzokidaged	consolidated
 taps	items	null
-taps-alts	items	item,times,its,ties,terms,it's
+taps-alts	items	item,times,terms,its,teams,ties
 taps	effectigely	effectively
 taps-alts	effectigely	effectively
 taps	snooze	null
-taps-alts	snooze	snoop,snore,snooker,sneeze
-taps	hately	null
+taps-alts	snooze	snooker,sneeze,snoop,snore
+taps	hately	barely
 taps-alts	hately	barely,hardly,harley
 taps	commercial	null
 taps-alts	commercial	commercials,commercially
 taps	smigdles	null
-taps-alts	smigdles	smiles,miles,smiled,smile,singles,middle
+taps-alts	smigdles	smiles,singles,miles,smiled,smile,middle
 taps	cogebtrjx	null
 taps-alts	cogebtrjx	
 taps	kaminzku	null
 taps-alts	kaminzku	
 taps	proposal	null
-taps-alts	proposal	proposals,proposed,propose
+taps-alts	proposal	proposals
 taps	djnned	dinner
 taps-alts	djnned	dinner
 taps	efficiejgly	efficiently
@@ -1869,7 +1869,7 @@ taps-alts	cpokijg	cooking
 taps	deprwciatipn	depreciation
 taps-alts	deprwciatipn	depreciation
 taps	mass	null
-taps-alts	mass	made,ass,miss,maps,nasa,masks
+taps-alts	mass	masks,made,miss,mess,makes,maps
 taps	told	null
 taps-alts	told	gold,fold,role,old,golf,food
 taps	irrekrvant	irrelevant
@@ -1877,21 +1877,21 @@ taps-alts	irrekrvant	irrelevant
 taps	xeeeback	feedback
 taps-alts	xeeeback	feedback
 taps	harry	null
-taps-alts	harry	barry,hardy,hurry,hairy,hard,harvey
+taps-alts	harry	barry,hardy,harvey,hurry,harley,hardly
 taps	conversatioj	conversation
 taps-alts	conversatioj	conversation,conversations
 taps	retrade	null
-taps-alts	retrade	trade,retarded,re trade
+taps-alts	retrade	retarded,trade,re trade
 taps	commissipn	commission
 taps-alts	commissipn	commission,commissions
 taps	sweet	null
-taps-alts	sweet	sewer,sheet,sweets,sweat,sweep,swept
+taps-alts	sweet	sweets,sewer,sheet,sweat,sweep,swear
 taps	hedge	null
-taps-alts	hedge	edge,here,hedges,hodge,judge,hence
+taps-alts	hedge	edge,here,hedges,hodge,judge,huge
 taps	domewhat	somewhat
 taps-alts	domewhat	somewhat
 taps	scaru	scary
-taps-alts	scaru	scary,scar,scare,scarf,scars,scat
+taps-alts	scaru	scary,scare,scar,scarf,scars,scat
 taps	anxjohs	anxious
 taps-alts	anxjohs	anxious
 taps	wivbz	null
@@ -1899,23 +1899,23 @@ taps-alts	wivbz	wives,wiz
 taps	beltway	null
 taps-alts	beltway	betray
 taps	obtain	null
-taps-alts	obtain	obtains,brain,obtained
+taps-alts	obtain	obtains,obtained,brain
 taps	eccgange	exchange
 taps-alts	eccgange	exchange,exchanges,exchanged
 taps	tells	null
-taps-alts	tells	tell,fell,feels,temps,falls,telly
+taps-alts	tells	tell,fell,trolls,falls,feels,temps
 taps	purlize	null
 taps-alts	purlize	prize
 taps	zure	sure
-taps-alts	zure	sure,ziri,dude,due
+taps-alts	zure	sure,ziri,dude,zaire,due
 taps	taken	null
-taps-alts	taken	take,takes,talent,tale,token,tape
+taps-alts	taken	take,talent,takes,token,tale,tape
 taps	febenie	null
 taps-alts	febenie	
 taps	tranamiwsion	transmission
 taps-alts	tranamiwsion	transmission,transmissions
 taps	plan	null
-taps-alts	plan	loan,plans,play,plant,plane,plain
+taps-alts	plan	plans,plant,plane,plain,loan,play
 taps	lawd	laws
 taps-alts	lawd	laws,law,land,late,las,last
 taps	distribufe	distribute
@@ -1923,13 +1923,13 @@ taps-alts	distribufe	distribute,distributed,distributes,distributor
 taps	egjxenylt	null
 taps-alts	egjxenylt	
 taps	four	null
-taps-alts	four	for,our,tour,out,door,fur
+taps-alts	four	for,our,tour,found,court,flour
 taps	plus	null
-taps-alts	plus	plays,plug,plush,plugs,plums,pays
+taps-alts	plus	plays,plush,plugs,plums,plug,pulse
 taps	london	null
-taps-alts	london	linden,logon,lotion,lennon
+taps-alts	london	linden,logon,lennon,lotion
 taps	pager	null
-taps-alts	pager	page,later,payer,layer,pages,paper
+taps-alts	pager	page,later,payer,layer,pages,larger
 taps	dacid	david
 taps-alts	dacid	david,davis,said,acid
 taps	zidfqare	null
@@ -1937,11 +1937,11 @@ taps-alts	zidfqare
 taps	outstanding	null
 taps-alts	outstanding	
 taps	meetings	null
-taps-alts	meetings	meeting
+taps-alts	meetings	meeting,metering
 taps	tbousame	null
 taps-alts	tbousame	thousand
 taps	hoalie	null
-taps-alts	hoalie	hole,hollis,hale,hotline,hoodie,hottie
+taps-alts	hoalie	hole,hollis,hotline,hale,hoodie,hottie
 taps	confusdx	confused
 taps-alts	confusdx	confused,confuse
 taps	coverojg	covering
@@ -1949,7 +1949,7 @@ taps-alts	coverojg	covering,coverings
 taps	liquieate	null
 taps-alts	liquieate	liquidity
 taps	appreciate	null
-taps-alts	appreciate	appreciated,appreciates,appreciative
+taps-alts	appreciate	appreciated,appreciates,appreciative,approximate
 taps	artachmenr	attachment
 taps-alts	artachmenr	attachment,attachments
 taps	lawsyits	lawsuits
@@ -1959,19 +1959,19 @@ taps-alts	eavues	eagles,waves,elves
 taps	substitute	null
 taps-alts	substitute	substituted,substitutes
 taps	mann	null
-taps-alts	mann	man,many,main,ann,jan,and
+taps-alts	mann	man,many,main,ann,manner,jan
 taps	impteszed	impressed
 taps-alts	impteszed	impressed
 taps	pfltection	protection
-taps-alts	pfltection	protection
+taps-alts	pfltection	protection,protections
 taps	your	null
 taps-alts	your	you're,hour,you,tour,our,yours
 taps	pushed	null
-taps-alts	pushed	pushes,used,pursued,push,punished,posted
+taps-alts	pushed	pushes,punished,pursued,used,paused,posted
 taps	cafe	null
 taps-alts	cafe	care,card,cars,are,cage,cats
 taps	event	null
-taps-alts	event	even,events,went,ever,recent,sent
+taps-alts	event	events,recent,even,decent,went,ever
 taps	griday	friday
 taps-alts	griday	friday
 taps	shiplerd	null
@@ -1979,21 +1979,21 @@ taps-alts	shiplerd	shoppers,shipped,shipper,shopper,slippers,shielded
 taps	gptster	null
 taps-alts	gptster	poster,gutter
 taps	namrs	null
-taps-alts	namrs	names,james,named,name,mars
+taps-alts	namrs	names,james,named,name,name's,mars
 taps	fannin	null
 taps-alts	fannin	fannie,fan in,fanny
 taps	assistant	null
 taps-alts	assistant	assistants,assisting,assistance
 taps	continuing	null
-taps-alts	continuing	continuity,continuum,containing,convincing,contributing,combining
-taps	wilk	null
-taps-alts	wilk	will,silk,walk,wild,sick,wiki
+taps-alts	continuing	continuity,containing,contributing,continuum,convincing,combining
+taps	wilk	will
+taps-alts	wilk	will,silk,walk,well,wild,sick
 taps	tanya	null
-taps-alts	tanya	any,tanks,tampa,tan,anna,tang
+taps-alts	tanya	any,tanks,tampa,tony,tiny,tanaka
 taps	improve	null
 taps-alts	improve	improved,improves
 taps	whole	null
-taps-alts	whole	who'll,while,hole,whose,hope,whale
+taps-alts	whole	who'll,while,hole,whose,whale,hope
 taps	debbir	debbie
 taps-alts	debbir	debbie,debtor
 taps	icims	icons
@@ -2003,7 +2003,7 @@ taps-alts	noyt	not,boy,out,nor,note,boys
 taps	invooces	null
 taps-alts	invooces	invoices,involves,involved,invoice,involve,invoked
 taps	opening	null
-taps-alts	opening	openings,owning,pending,peeing
+taps-alts	opening	openings,pending,owning
 taps	bfidveline	null
 taps-alts	bfidveline	
 taps	orhdt	null
@@ -2015,23 +2015,23 @@ taps-alts	fwturnung	returning,turning
 taps	before	null
 taps-alts	before	become,bore,beware
 taps	loan	null
-taps-alts	loan	plan,loans,liam,lan,load,logan
+taps-alts	loan	plan,loans,logan,liam,lan,load
 taps	flovht	flight
 taps-alts	flovht	flight
 taps	lspt	kept
-taps-alts	lspt	kept,let,slot,lot,left,last
+taps-alts	lspt	kept,slept,let,slot,lot,last
 taps	round	null
-taps-alts	round	found,around,ground,fund
+taps-alts	round	found,around,ground,rounds,fund
 taps	serious	null
 taps-alts	serious	seriously,series,sirius,sermons,seniors,serials
 taps	yjmimy	null
 taps-alts	yjmimy	yummy,jimmy
 taps	stuff	null
-taps-alts	stuff	stiff,staff,stuck,stuffy,stud,snuff
+taps-alts	stuff	staff,stiff,stuffy,stuck,stud,stuffed
 taps	fibging	null
 taps-alts	fibging	finding,fishing,fitting,forging,firing,filing
 taps	roget	null
-taps-alts	roget	roger,rover,right,rogers,forget
+taps-alts	roget	roger,rover,rogers,forget,right,rocket
 taps	ckmfsrenvung	null
 taps-alts	ckmfsrenvung	
 taps	effortz	efforts
@@ -2043,11 +2043,11 @@ taps-alts	loqding	loading,leading,losing
 taps	jerome	null
 taps-alts	jerome	jeremy
 taps	full	null
-taps-alts	full	fill,till,film,fully,fall,fell
+taps-alts	full	fill,till,fully,film,fall,fell
 taps	retyrn	return
 taps-alts	retyrn	return,returns
 taps	feez	null
-taps-alts	feez	fees,feed,reed,feds,fred,feel
+taps-alts	feez	fees,feed,reed,feels,feeds,feds
 taps	conveniebt	convenient
 taps-alts	conveniebt	convenient
 taps	xigging	null
@@ -2057,21 +2057,21 @@ taps-alts	lrtdorm
 taps	hivhland	highland
 taps-alts	hivhland	highland,highlands
 taps	revenues	null
-taps-alts	revenues	revenue,revenge
+taps-alts	revenues	revenue,revenge,receives
 taps	fptm	form
-taps-alts	fptm	form,firm,farm
+taps-alts	fptm	form,firm,farm,from
 taps	ehran	null
-taps-alts	ehran	earn,ran,era,ethan,enron,erin
+taps-alts	ehran	earn,ran,ethan,era,enron,errand
 taps	allow	null
-taps-alts	allow	allows,alloy,all,slow,aloe,alloys
+taps-alts	allow	allows,allowed,alloys,alloy,all,slow
 taps	oeepiny	keeping
 taps-alts	oeepiny	keeping
 taps	kissouri	missouri
 taps-alts	kissouri	missouri
 taps	qyarter	quarter
-taps-alts	qyarter	quarter,quartet,quarters
+taps-alts	qyarter	quarter,quarters,quartet
 taps	sedint	seeing
-taps-alts	sedint	seeing,sewing,sending,siding
+taps-alts	sedint	seeing,sending,sewing,siding,sediment
 taps	lrwsaure	null
 taps-alts	lrwsaure	pressure
 taps	plantimv	planting
@@ -2087,11 +2087,11 @@ taps-alts	nonkmize
 taps	eecrow	escrow
 taps-alts	eecrow	escrow
 taps	petw	null
-taps-alts	petw	pete,pets,pet,peter,pee,pegs
+taps-alts	petw	pete,pets,peter,pet,pee,pegs
 taps	travy	null
-taps-alts	travy	tracy,tract,track,tray,gray,trace
+taps-alts	travy	tracy,tract,tracey,track,tray,gray
 taps	thrba	null
-taps-alts	thrba	turbo,threw,throw,tuba,three,thread
+taps-alts	thrba	turbo,threw,throw,tuba,thread,three
 taps	miwtake	mistake
 taps-alts	miwtake	mistake,mistakes,mistaken
 taps	fone	null
@@ -2111,21 +2111,21 @@ taps-alts	uljng	using,lung,long,lang
 taps	lawlsss	null
 taps-alts	lawlsss	laws ss
 taps	pueblo	null
-taps-alts	pueblo	puerto,pablo
+taps-alts	pueblo	pablo,puerto
 taps	twajfa	null
 taps-alts	twajfa	
 taps	hate	null
 taps-alts	hate	gate,hard,hats,hare,have,are
 taps	peak	null
-taps-alts	peak	speak,peso,peaks,pak,pea,peas
+taps-alts	peak	speak,peso,peaks,pearl,pak,peek
 taps	iutlooo	outlook
 taps-alts	iutlooo	outlook
 taps	forporate	corporate
 taps-alts	forporate	corporate
 taps	water	null
-taps-alts	water	waters,wanted,wager,walter,waiter,eager
+taps-alts	water	waters,wanted,walter,waiter,waited,watery
 taps	fridge	null
-taps-alts	fridge	ridge,fridges,fringe,fudge,ride,friday
+taps-alts	fridge	fridges,ridge,fringe,fudge,friday,ride
 taps	minority	null
 taps-alts	minority	majority
 taps	cbeckiny	checking
@@ -2135,7 +2135,7 @@ taps-alts	hdadway	had way
 taps	interoffice	null
 taps-alts	interoffice	interface
 taps	maol	mail
-taps-alts	maol	mail,nail,jail,mall,aol,main
+taps-alts	maol	mail,nail,jail,mall,mails,aol
 taps	reaspn	reason
 taps-alts	reaspn	reason,reasons
 taps	dtress	stress
@@ -2143,21 +2143,21 @@ taps-alts	dtress	stress,dress,trees
 taps	eerands	errands
 taps-alts	eerands	errands,errand
 taps	mediq	media
-taps-alts	mediq	media
+taps-alts	mediq	media,median,medina
 taps	minor	null
-taps-alts	minor	mine,mind,minors,manor,major,mini
+taps-alts	minor	minors,mine,manor,mind,major,miner
 taps	utilisef	utilized
 taps-alts	utilisef	utilized,utilize,utilizes
 taps	hurts	null
-taps-alts	hurts	butts,hurt,burst,hurst,nuts,burns
+taps-alts	hurts	butts,hurt,burst,hurst,nuts,hours
 taps	podsibilutg	null
 taps-alts	podsibilutg	possibility
 taps	owns	null
-taps-alts	owns	lens,own,towns,owens,opens,owes
+taps-alts	owns	lens,own,towns,owens,opens,ovens
 taps	allofate	allocate
 taps-alts	allofate	allocate,allocated
 taps	soors	doors
-taps-alts	soors	doors,spots,door,woods,sports,slots
+taps-alts	soors	doors,sports,spots,door,woods,slots
 taps	avquisitkon	acquisition
 taps-alts	avquisitkon	acquisition,acquisitions
 taps	ibcreasr	increase
@@ -2165,11 +2165,11 @@ taps-alts	ibcreasr	increase,increased,increases
 taps	capabiliyy	capability
 taps-alts	capabiliyy	capability
 taps	away	null
-taps-alts	away	way,say,was,stay,always,any
+taps-alts	away	way,always,say,was,anyway,stay
 taps	shall	null
-taps-alts	shall	she'll,hall,small,wall,shell,shalt
+taps-alts	shall	she'll,hall,small,shell,wall,shalt
 taps	changing	null
-taps-alts	changing	chanting,hanging,charging,chatting,charting,having
+taps-alts	changing	chanting,hanging,charging,chatting,charting,charming
 taps	fanyastic	fantastic
 taps-alts	fanyastic	fantastic
 taps	wecojd	second
@@ -2189,9 +2189,9 @@ taps-alts	cpmkng	coming
 taps	suspect	null
 taps-alts	suspect	suspects,aspect,suspected,subject
 taps	general	null
-taps-alts	general	generals,genera,federal,funeral,central,generally
+taps-alts	general	generals,generally,genera,federal,funeral,genital
 taps	bkll	bill
-taps-alts	bkll	bill,hill,biol,bull,ball,bell
+taps-alts	bkll	bill,hill,bills,biol,bull,billy
 taps	keffet	null
 taps-alts	keffet	effect
 taps	overjjghg	null
@@ -2199,15 +2199,15 @@ taps-alts	overjjghg	overnight,oversight
 taps	cafdgetia	null
 taps-alts	cafdgetia	cafeteria
 taps	rewerting	null
-taps-alts	rewerting	referring,rewriting,resting,reporting,resulting,repeating
+taps-alts	rewerting	referring,rewriting,reporting,respecting,rendering,resting
 taps	rahge	range
-taps-alts	rahge	range,rate,rage,rang,ranges
+taps-alts	rahge	range,rate,ranges,ranger,rage,ranged
 taps	tradeq	null
-taps-alts	tradeq	trades,trade,trader,traded,traces,grades
+taps-alts	tradeq	trades,trade,trader,traded,traders,traces
 taps	beyalc	behalf
 taps-alts	beyalc	behalf
 taps	consjser	consider
-taps-alts	consjser	consider,consumer,considers
+taps-alts	consjser	consider,considers,consumer
 taps	potentosk	null
 taps-alts	potentosk	potential
 taps	thoffeenth	null
@@ -2219,7 +2219,7 @@ taps-alts	rorhot	forgot,robot
 taps	annivrrsary	anniversary
 taps-alts	annivrrsary	anniversary
 taps	paso	null
-taps-alts	paso	past,pass,ask,last,pas,asp
+taps-alts	paso	past,pass,ask,last,pas,peso
 taps	sigjals	signals
 taps-alts	sigjals	signals,signal
 taps	determuning	determining
@@ -2227,17 +2227,17 @@ taps-alts	determuning	determining
 taps	buddhisn	buddhism
 taps-alts	buddhisn	buddhism,buddhist
 taps	pnfe	once
-taps-alts	pnfe	once,one,life,page,knife,pace
+taps-alts	pnfe	once,one,knife,life,pence,page
 taps	loket	null
-taps-alts	loket	like,poker,likes,pocket,liked,loot
+taps-alts	loket	like,poker,pocket,likes,liked,loot
 taps	zumplu	null
 taps-alts	zumplu	zulu
 taps	apply	null
-taps-alts	apply	apple,ally,supply,applet,app,apples
+taps-alts	apply	apple,supply,applet,ally,apples,app
 taps	info	null
-taps-alts	info	into,unto,onto,inf,inc,in
+taps-alts	info	into,unto,onto,inf,inc,intro
 taps	temembef	remember
-taps-alts	temembef	remember
+taps-alts	temembef	remember,remembers
 taps	filjs	null
 taps-alts	filjs	folks,films,files,fills,film,file
 taps	honeymoon	null
@@ -2251,13 +2251,13 @@ taps-alts	pathstic	pathetic
 taps	pinnacle	null
 taps-alts	pinnacle	pinball,printable,pineapple
 taps	adeitionz	additions
-taps-alts	adeitionz	additions,addition,addictions
+taps-alts	adeitionz	additions,addition,addictions,additional
 taps	tride	tried
-taps-alts	tride	tried,tries,ride,true,tired,trade
+taps-alts	tride	tried,tries,trade,ride,true,tired
 taps	loxations	locations
 taps-alts	loxations	locations,location
 taps	olay	play
-taps-alts	olay	play,okay,pay,lay,plan,plays
+taps-alts	olay	play,okay,plays,pay,lay,plan
 taps	xhange	change
 taps-alts	xhange	change,chance,changes,changed
 taps	kelpy	kelly
@@ -2267,7 +2267,7 @@ taps-alts	halpenrr	happened
 taps	qbole	whole
 taps-alts	qbole	whole,able,above,bold
 taps	just	null
-taps-alts	just	must,hist,judy,nuts,host,hurt
+taps-alts	just	must,hist,judy,nuts,host,most
 taps	eeeo	week
 taps-alts	eeeo	week,seek,deep,see,seem,seen
 taps	rwslonfing	null
@@ -2275,9 +2275,9 @@ taps-alts	rwslonfing	responding
 taps	rrzponds	responds
 taps-alts	rrzponds	responds,respond
 taps	found	null
-taps-alts	found	round,fund,find,fond,ground,could
+taps-alts	found	round,ground,fund,find,fond,could
 taps	weat	null
-taps-alts	weat	west,wear,seat,what,eat,went
+taps-alts	weat	west,wear,seat,what,eat,wheat
 taps	ubdecided	undecided
 taps-alts	ubdecided	undecided
 taps	karon	karin
@@ -2295,17 +2295,17 @@ taps-alts	bqnkwrs	bankers
 taps	ahove	above
 taps-alts	ahove	above,have
 taps	like	null
-taps-alts	like	lime,life,likes,luke,live,liked
-taps	beimg	null
-taps-alts	beimg	being,bring
+taps-alts	like	likes,lime,liked,alike,life,luke
+taps	beimg	being
+taps-alts	beimg	being,bring,beings,boeing
 taps	swven	seven
-taps-alts	swven	seven,even,when,seen,sven,steven
+taps-alts	swven	seven,even,steven,when,seen,sven
 taps	swaiyimg	null
 taps-alts	swaiyimg	waiting,saying,staying,sailing
 taps	whethrr	whether
 taps-alts	whethrr	whether
 taps	onew	knew
-taps-alts	onew	knew,one,new,ones,know,knee
+taps-alts	onew	knew,one,new,know,ones,knee
 taps	mitpwy	null
 taps-alts	mitpwy	
 taps	lnoqs	knows
@@ -2321,35 +2321,35 @@ taps-alts	mprris	morris
 taps	sosays	null
 taps-alts	sosays	sprays,so says,says,essays,stays,soaps
 taps	mkor	null
-taps-alts	mkor	mood,moor,nor,motor,moore,mod
+taps-alts	mkor	mood,moor,motor,moore,major,nor
 taps	wjllqtd	null
 taps-alts	wjllqtd	
 taps	night	null
-taps-alts	night	might,nights,knight,bright,high,nigh
+taps-alts	night	might,nights,knight,bright,mighty,height
 taps	ebrkm	null
 taps-alts	ebrkm	br km
 taps	details	null
-taps-alts	details	detail,detailed,retail,deals,emails
+taps-alts	details	detailed,detail,retail,deals
 taps	djppotr	null
 taps-alts	djppotr	
 taps	taeget	target
 taps-alts	taeget	target,targets
 taps	ecojomic	economic
 taps-alts	ecojomic	economic,economics
-taps	uoles	null
-taps-alts	uoles	holes,holds,hopes,hole,homes,holmes
+taps	uoles	holes
+taps-alts	uoles	holes,holds,hopes,holmes,hole,homes
 taps	move	null
-taps-alts	move	more,movie,moved,none,moves,mine
+taps-alts	move	movie,moved,more,moves,novel,mover
 taps	wantex	wanted
 taps-alts	wantex	wanted
 taps	heifbtened	heightened
 taps-alts	heifbtened	heightened
 taps	trust	null
-taps-alts	trust	trusts,test,thrust,fruit,true,truss
+taps-alts	trust	trusts,thrust,test,fruit,trusted,true
 taps	ajdes	null
 taps-alts	ajdes	sides,aides,aided,aires,andes,aids
 taps	paste	null
-taps-alts	paste	past,last,late,page,pasta,pastel
+taps-alts	paste	past,last,pastel,late,lasted,pasta
 taps	spapshkt	null
 taps-alts	spapshkt	snapshot,snapshots
 taps	precludw	preclude
@@ -2372,8 +2372,8 @@ taps	thinoobg	null
 taps-alts	thinoobg	thinking
 taps	ernsirive	null
 taps-alts	ernsirive	sensitive
-taps	hopee	null
-taps-alts	hopee	hoped,hopes,hope,holes,hole,hopped
+taps	hopee	hoped
+taps-alts	hopee	hoped,hopes,hope,holes,hopped,hopper
 taps	vestung	null
 taps-alts	vestung	
 taps	wkepdnet	null
@@ -2381,19 +2381,19 @@ taps-alts	wkepdnet
 taps	bptrowing	borrowing
 taps-alts	bptrowing	borrowing
 taps	erop	drop
-taps-alts	erop	drop,stop,shop,drops
-taps	ddby	null
-taps-alts	ddby	debt,deny,dry,derby,deb
+taps-alts	erop	drop,stop,drops,europe,shop,wrap
+taps	ddby	debt
+taps-alts	ddby	debt,deny,derby,dry,darby,deb
 taps	assofiatez	associates
 taps-alts	assofiatez	associates,associated,associate
 taps	cokpited	computed
-taps-alts	cokpited	computer,computed,compiled,compared,compute,competed
+taps-alts	cokpited	computer,computed,compared,compiled,competed,compute
 taps	procedd	proceed
-taps-alts	procedd	proceed,process,proceeds
+taps-alts	procedd	proceed,proceeds,process,proceeded
 taps	eepetde	null
 taps-alts	eepetde	
 taps	equipment	null
-taps-alts	equipment	requirement,equipped,equivalent
+taps-alts	equipment	requirement,equivalent,equipped
 taps	vudfet	budget
 taps-alts	vudfet	budget
 taps	scenaroos	scenarios
@@ -2595,7 +2595,7 @@ correct-ctx	to what	null
 next	to what	i,tom,he
 complete	to what th	the,they,this
 correct-ctx	what the	null
-next	what the	hell,problem,fuck
+next	what the	hell,problem,future
 complete	what the fo	following,for,found
 correct-ctx	the form	null
 next	the form	of,in,below
@@ -2836,8 +2836,8 @@ correct-ctx	issue with	null
 next	issue with	that,the,layla
 complete	issue with hu	human,hurt,huge
 correct-ctx	with huge	null
-next	with huge	selection,tits,mistake
-complete	with huge ti	tits,time,times
+next	with huge	selection,mistake,amount
+complete	with huge ti	time,times,title
 correct-ctx	huge time	null
 next	huge time	to,for,of
 complete	huge time se	series,see,search
@@ -3425,7 +3425,7 @@ correct-ctx	been very	null
 next	been very	busy,happy,good
 complete	been very ro	room,road,rock
 correct-ctx	very rough	null
-next	very rough	and,sex,draft
+next	very rough	and,draft,day
 complete	very rough th	the,that,this
 correct-ctx	rough this	null
 next	rough this	is,page,book
@@ -4280,7 +4280,7 @@ correct-ctx	tim has	null
 next	tim has	been,a,to
 complete	tim has hu	human,hurt,huge
 correct-ctx	has huge	null
-next	has huge	debts,boobs,hands
+next	has huge	debts,hands,selection
 complete	has huge pr	problem,price,products
 correct-ctx	huge problems	null
 next	null i	have,don't,think
@@ -6077,7 +6077,7 @@ correct-ctx	now running	null
 next	now running	out,a,the
 complete	now running no	now,not,no
 correct-ctx	running non	null
-next	running non	grata,nude,stop
+next	running non	grata,stop,confrontational
 complete	running non re	refundable,really,read
 correct-ctx	non regulated	null
 next	non regulated	by,in,and
@@ -7470,7 +7470,7 @@ complete	try to ge	get,general,getting
 correct-ctx	to get	null
 next	to get	to,a,out
 complete	to get la	last,layla,language
-correct-ctx	get lavo	lack
+correct-ctx	get lavo	null
 next	get lavo	the,to,of
 complete	get lavo an	and,an,any
 correct-ctx	lavo and	null
@@ -7717,7 +7717,7 @@ correct-ctx	in getting	null
 next	in getting	a,the,elected
 complete	in getting ce	center,cell,central
 correct-ctx	getting certified	null
-next	getting certified	by,nurse,asshole
+next	getting certified	by,nurse,sites
 next	certified in	the,a,this
 complete	certified in mo	more,most,money
 correct-ctx	in monterey	null

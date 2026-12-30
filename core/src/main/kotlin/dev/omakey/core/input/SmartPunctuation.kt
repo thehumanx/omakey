@@ -1,7 +1,8 @@
 package dev.omakey.core.input
 
 /**
- * Smart punctuation (research 3.10), off by default: a straight double quote becomes “ or ”, a
+ * Smart punctuation (research 3.10), off by default, in two switches (curly quotes; dashes and
+ * arrows): a straight double quote becomes “ or ”, a
  * second hyphen turns the first into an em dash (iOS's `--` → —), and arrows join up as they are
  * typed: `->` (and `-->`, which is `—>` by then) → →, `<-` → ←, `=>` → ⇒. `<=` is left alone: it
  * reads as "less than or equal" as often as an arrow.
@@ -26,8 +27,9 @@ object SmartPunctuation {
     const val DOUBLE_ARROW = "⇒"
 
     /** What typing [typed] should do with [before] (at least the last character) before the
-     * cursor, or null to type it as it is. */
-    fun rewrite(typed: String, before: String): Rewrite? {
+     * cursor, or null to type it as it is. [curlyQuotes] and [dashes] are the two switches. */
+    fun rewrite(typed: String, before: String, curlyQuotes: Boolean, dashes: Boolean): Rewrite? {
+        if (if (typed == "\"") !curlyQuotes else !dashes) return null
         val last = before.lastOrNull()
         return when (typed) {
             "\"" -> Rewrite.Type(if (opensQuote(last)) "“" else "”")
@@ -47,6 +49,6 @@ object SmartPunctuation {
     }
 
     /** A quote opens at the start, after a space, or after an opening bracket or dash. */
-    private fun opensQuote(last: Char?): Boolean =
+    internal fun opensQuote(last: Char?): Boolean =
         last == null || last.isWhitespace() || last in "([{“‘—–-/"
 }

@@ -73,6 +73,8 @@ class LanguageProfile(
     /** Letter groups people confuse when *spelling* (Russian й/и, unstressed о/а), priced by
      * autocorrect like a near-miss rather than a far-apart key. See [OrthographicConfusions]. */
     val confusableLetters: List<String> = emptyList(),
+    /** What one of those costs, in `ChannelModel`'s units: 1 is about a slip onto the next key. */
+    val confusableCost: Float = 1f,
     /** Letters commonly left out altogether (Russian ь, ъ), cheap for autocorrect to restore. */
     val omittableLetters: Set<Char> = emptySet(),
     /** Lone lowercase letters that are no word of the language, each autocorrected to the
@@ -89,6 +91,15 @@ class LanguageProfile(
     /** Words autocorrect, accent restoration and the bar never offer, in lookup form: vulgar
      * forms one letter from a clean word (Turkish i/ı). See `AutocorrectIndex.neverProduces`. */
     val neverProduce: Set<String> = emptySet(),
+    /** How far a fix must outscore a rare dictionary word, as typed, before autocorrect replaces it
+     * ("gere" → "here"; `AutocorrectIndex.correctRareWord`). Higher where a word has many endings,
+     * most of them rare and meant: at English's 1.5, Turkish and Russian changed 0.05–0.12 points more
+     * correctly typed words ("açmam" → "açmak"); at 3 that all but disappears (2026-12-30). */
+    val rareWordLead: Float = 3f,
+    /** Letters over the spacebar: one of them inside "ibam" is likely the space, missed upwards. */
+    val keysAboveSpace: String = "",
+    /** Words of one letter, which a missing space can hide ("ihave" → "I have"). */
+    val oneLetterWords: Set<String> = emptySet(),
 ) {
     /** This profile with other spelling-confusion tables; everything else unchanged. */
     fun withOrthography(confusable: List<String>, omittable: Set<Char>): LanguageProfile =
@@ -123,6 +134,10 @@ class LanguageProfile(
         respellings = respellings,
         casing = casing,
         neverProduce = neverProduce,
+        rareWordLead = rareWordLead,
+        keysAboveSpace = keysAboveSpace,
+        oneLetterWords = oneLetterWords,
+        confusableCost = confusableCost,
     )
 
     init {
@@ -181,6 +196,14 @@ class LanguageProfile(
             alwaysCapitalized = mapOf("i" to "I"),
             keepAsTyped = EnglishShorthand.words,
             strayLetters = mapOf("o" to "i", "j" to "i"),
+            rareWordLead = 1.5f,
+            // "seperate", "definately", "spoak": unsure which vowel. At 3, misspellings fixed
+            // 16.7 → 17.7 %, with no more wrong ones; at 2.5, "thisis" was "thesis" and not "this is"
+            // (2026-12-30).
+            confusableLetters = listOf("aeiou"),
+            confusableCost = 3f,
+            keysAboveSpace = "cvbnm",
+            oneLetterWords = setOf("i", "a"),
         )
     }
 }

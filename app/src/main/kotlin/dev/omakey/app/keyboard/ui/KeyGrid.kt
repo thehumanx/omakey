@@ -583,6 +583,7 @@ internal fun KeyGrid(
                                                         primaryEvent, viewModel, keyLookupByCode, swipeRightSpace,
                                                         onPreviewKey, onOpenSettings, feedback,
                                                         onSwipeDeleteTriggered = onSwipeDeleteTriggeredStable,
+                                                        keyAt = { x, y -> keyEntryAt(x, y)?.let { keyBoundsState.value[it] } },
                                                     )
                                                 } else if (backspaceHeldAt != null && !backspaceRepeating && !backspaceSlide) {
                                                     // A held Backspace whose delete waits for the
@@ -597,7 +598,10 @@ internal fun KeyGrid(
                                                 // right-hand G previews over itself, not the left one.
                                                 onPreviewEntry(keyEntryAt(other.position.x, other.position.y))
                                                 onPreviewKey(code)
-                                                viewModel.onKeyTap(code)
+                                                tapKey(
+                                                    viewModel, code, other.position.x, other.position.y,
+                                                    keyEntryAt(other.position.x, other.position.y)?.let { keyBoundsState.value[it] },
+                                                )
                                             }
                                         }
                                     }
@@ -707,6 +711,7 @@ internal fun KeyGrid(
                                             gestureEvent, viewModel, keyLookupByCode, swipeRightSpace,
                                             onPreviewKey, onOpenSettings, feedback,
                                             onSwipeDeleteTriggered = onSwipeDeleteTriggeredStable,
+                                            keyAt = { x, y -> keyEntryAt(x, y)?.let { keyBoundsState.value[it] } },
                                         )
                                         // A release only for a plain tap; a held key that typed
                                         // its letter, a too-long press, a cancel stay quiet.
@@ -1393,6 +1398,13 @@ private fun actOnLeftKeyHold(target: Int, viewModel: KeyboardViewModel, onOpenSe
     if (target == SpecialKeyCode.SETTINGS) onOpenSettings() else viewModel.onKeyTap(target)
 }
 
+/** Types [code], telling autocorrect where in [key] the finger came down when that is the key typed. */
+private fun tapKey(viewModel: KeyboardViewModel, code: Int, x: Float, y: Float, key: Pair<KeyDefinition, Rect>?) {
+    val rect = key?.takeIf { it.first.code == code }?.second
+    if (rect == null || rect.width <= 0f || rect.height <= 0f) return viewModel.onKeyTap(code)
+    viewModel.onKeyTap(code, dx = (x - rect.center.x) / rect.width, dy = (y - rect.center.y) / rect.height)
+}
+
 private fun handleGestureEvent(
     event: GestureEvent?,
     viewModel: KeyboardViewModel,
@@ -1402,6 +1414,8 @@ private fun handleGestureEvent(
     onOpenSettings: () -> Unit,
     feedback: KeyboardFeedback,
     onSwipeDeleteTriggered: () -> Unit = {},
+    /** The key drawn at a point, to tell where in it a tap landed. */
+    keyAt: (Float, Float) -> Pair<KeyDefinition, Rect>? = { _, _ -> null },
 ) {
     when (event) {
         is GestureEvent.KeyTap -> {
@@ -1414,7 +1428,7 @@ private fun handleGestureEvent(
                     onOpenSettings()
                 } else {
                     onPreviewKey(event.keyCode)
-                    viewModel.onKeyTap(event.keyCode)
+                    tapKey(viewModel, event.keyCode, event.x, event.y, keyAt(event.x, event.y))
                 }
             }
         }

@@ -401,6 +401,10 @@ private fun SuggestionBar(
                 onAcceptEmoji = viewModel::onEmojiSuggestionAccepted,
                 snippetOffer = uiState.snippetOffer,
                 onAcceptSnippet = viewModel::acceptSnippetOffer,
+                storeUpdateOffered = uiState.storeUpdateOffered,
+                onAcceptStoreUpdate = { viewModel.dismissStoreUpdate(tapped = true) },
+                wordFix = uiState.wordFix,
+                onAcceptWordFix = viewModel::acceptWordFix,
                 clipOffer = uiState.clipOffer,
                 onAcceptClip = viewModel::acceptClipOffer,
                 suggestionToBlock = uiState.suggestionToBlock,
@@ -512,6 +516,9 @@ private fun StripButton(
 // can render a real extension-bar sample with the exact same chip styling — see that call site's
 // own doc for why a static sample beats trying to host a full KeyboardViewModel/TopStrip in
 // Settings.
+/** A word fix or "Update available" is two words, so it gets more of the bar than the suggestions beside it. */
+private const val WIDE_CHIP_WEIGHT = 1.8f
+
 // combinedClickable: the long-press on a suggestion (Never suggest).
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
@@ -532,6 +539,12 @@ internal fun SuggestionsTabContent(
     /** A typed short code's snippet, offered first (see KeyboardViewModel.acceptSnippetOffer). */
     snippetOffer: dev.omakey.app.keyboard.SnippetOffer? = null,
     onAcceptSnippet: () -> Unit = {},
+    /** An update is waiting in the Play Store (see KeyboardViewModel.offerStoreUpdate). */
+    storeUpdateOffered: Boolean = false,
+    onAcceptStoreUpdate: () -> Unit = {},
+    /** A fix for the word before the one just finished (see KeyboardViewModel.offerWordFix). */
+    wordFix: dev.omakey.app.keyboard.WordFix? = null,
+    onAcceptWordFix: () -> Unit = {},
     /** Text copied a moment ago, offered as a paste chip (see KeyboardViewModel.offerRecentClip). */
     clipOffer: dev.omakey.app.keyboard.ClipOffer? = null,
     onAcceptClip: () -> Unit = {},
@@ -560,7 +573,7 @@ internal fun SuggestionsTabContent(
 
     // Only while there is genuinely nothing to show. A cold start that already has suggestions
     // (because the word was typed after loading finished) must not flash a placeholder over them.
-    if (loading && suggestions.isEmpty() && emojiSuggestions.isEmpty() && clipOffer == null) {
+    if (loading && suggestions.isEmpty() && emojiSuggestions.isEmpty() && clipOffer == null && !storeUpdateOffered) {
         Box(
             Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = if (isGridMode) 0.dp else 8.dp),
             contentAlignment = Alignment.CenterStart,
@@ -627,7 +640,7 @@ internal fun SuggestionsTabContent(
     val density = androidx.compose.ui.platform.LocalDensity.current
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().fillMaxHeight()) {
     // Offers (a snippet, a clip) are short-lived and keep the equal slots they always had.
-    val fitting = fitWhole && snippetOffer == null && clipOffer == null
+    val fitting = fitWhole && snippetOffer == null && wordFix == null && clipOffer == null && !storeUpdateOffered
     val casing = LocalCasing.current
     // Each word's label, as the cell below draws it.
     fun labelOf(index: Int, suggestion: String): String {
@@ -690,13 +703,14 @@ internal fun SuggestionsTabContent(
             label: String,
             clickLabel: String,
             onClick: () -> Unit,
+            weight: Float = 1f,
         ) {
             val stripSurface = theme.stripSurface(isGridMode)
             val inkFill = theme.labelOn(stripSurface).toComposeColor()
             val onInk = (if (theme.crafted != null) theme.onInk else stripSurface).toComposeColor()
             Row(
                 Modifier
-                    .weight(1f)
+                    .weight(weight)
                     .padding(horizontal = 3.dp, vertical = 6.dp)
                     .background(inkFill, androidx.compose.foundation.shape.RoundedCornerShape(if (isGridMode) 0.dp else 10.dp))
                     .clickable(onClickLabel = clickLabel) { onClick() }
@@ -723,8 +737,23 @@ internal fun SuggestionsTabContent(
                 ActionChip(dev.omakey.core.icons.OmakeyIcons.Snippet, snippetOffer.label, "Type snippet", onAcceptSnippet)
                 true
             }
+            // Before a clip: this one is gone at the next key, the clip stays a while.
+            wordFix != null -> {
+                ActionChip(
+                    dev.omakey.core.icons.OmakeyIcons.Sparkle, "${wordFix.typed} → ${wordFix.fix}",
+                    "Change ${wordFix.typed} to ${wordFix.fix}", onAcceptWordFix, weight = WIDE_CHIP_WEIGHT,
+                )
+                true
+            }
             clipOffer != null -> {
                 ActionChip(dev.omakey.core.icons.OmakeyIcons.Clipboard, clipOffer.label, "Paste what you copied", onAcceptClip)
+                true
+            }
+            storeUpdateOffered -> {
+                ActionChip(
+                    dev.omakey.core.icons.OmakeyIcons.Download, "Update available",
+                    "Open omakey in the Play Store", onAcceptStoreUpdate, weight = WIDE_CHIP_WEIGHT,
+                )
                 true
             }
             else -> false

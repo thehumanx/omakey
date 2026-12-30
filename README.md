@@ -60,18 +60,18 @@ it too, and kind people from Reddit, GitHub and email keep making it better.
 
 ## What's new
 
-**7.2.1**
-- Pick the button at the end of the suggestion bar: language, emoji, voice or clipboard.
-- Pick the left key on the symbols page too, then hold the key left of the spacebar to use it
-  without leaving the letters.
-- Search emoji in your own language. "gato", "Katze" and "кошка" all find a cat, once you update your
-  language pack.
-- English (UK) learned the newer words, like "onboarding" and "livestream". Update its pack too.
-- With TalkBack on, the Settings key on the symbols page works.
+**7.3.0**
+- Autocorrect fixes many more typos: missed letters ("peple"), the key next door ("noce") and a letter
+  hit instead of the spacebar ("didbyou").
+- Next words learn from you. Type two words together a couple of times and omakey starts to guess them.
+- No more explicit suggestions. You can still type whatever you like.
+- If the next word makes a slip clear, like "a food idea", the bar offers to fix just that word.
+- Typing slips: a private list of the words omakey gets wrong for you, if you turn it on.
+- Curly quotes, dashes and arrows, and moving punctuation to the word each have their own switch.
 
 Older releases are in the [changelog](CHANGELOG.md).
 
-**Up next:** better suggestions and more languages.
+**Up next:** more languages, and suggestions that keep getting better.
 
 Found a bug or have an idea? Write to omakey@iambishistha.com or
 [open an issue](https://github.com/thehumanx/omakey/issues). If you have an older phone, I'd love to
@@ -173,8 +173,10 @@ A few finer points:
 - **An Enter key that says what it does:** Go, Search, Send, Next or Done.
 - **A popup for each key you press,** in three styles, or none.
 - **Fast, sloppy typing is fine.** Overlapping fingers won't mix up your letters.
-- **Little helpers:** double-tap space for a full stop, space after punctuation, and smart punctuation
-  (“curly quotes”, — and →). The last two are off until you turn them on.
+- **Little helpers:** double-tap space for a full stop, space after punctuation, “curly quotes”,
+  and dashes and arrows (— and →). The last three are off until you turn them on.
+- **Punctuation finds its word:** a mark typed after a space moves back against the word. Prefer it where
+  you typed it? That's a switch.
 
 ### Suggestions and autocorrect
 
@@ -184,21 +186,28 @@ Autocorrect is off when you install omakey. Turn it on in Settings → Correctio
   two fixes are equally likely, both wait in the bar.
 - **It never changes a word as you send it,** and it leaves web addresses, email addresses and
   passwords alone.
-- **It catches the messy ones:** a wrong first letter ("qccount"), a missing space ("thisis"), a stray
-  digit ("h3llo") or two mistakes in one word. "mp3" and "24hrs" are left alone.
+- **It catches the messy ones:** a missed letter ("peple"), a wrong first letter ("qccount"), a missing
+  space ("thisis"), a stray digit ("h3llo") or two mistakes in one word. It also looks at where in the
+  key you tapped. "mp3" and "24hrs" are left alone.
 - **It knows contractions:** "dont" becomes don't. A real word like "well" stays, with we'll offered in
   the bar.
 - **It reads the words around it,** so it can offer "this" when you typed "thus".
+- **It takes a second look.** Type "a food idea" and the bar offers "food → good". Nothing changes unless
+  you tap it.
 - **Got it wrong?** One Backspace puts your word back. So does the ↩ in the bar, or a swipe up.
 - **It learns your words.** Use one three times, or undo its correction once, and it's yours. See, edit
   or delete them all under Learned words, or turn learning off.
-- **Hold a suggestion** to never see it again.
+- **Its next-word guesses become yours.** It remembers which words you type together, on your phone only,
+  and never from password fields or incognito.
+- **Hold a suggestion** to never see it again. Explicit words are never suggested on their own.
 - **Next-word suggestions** are on when you install. You can also put the choices for the word you're
   typing above the letters: Settings → Corrections & suggestions → Word choices above letters.
 - **App rules** (Settings → Privacy): no autocorrect in a terminal, always incognito in your banking
   app, or a different language per app.
 - **Typing statistics** (Settings → Privacy) count your words and the letters you saved. Only counts,
   never what you typed.
+- **Typing slips,** on the same page, is a private list of fixes you undid and words you retyped. It's off
+  until you turn it on, and only leaves your phone if you share it.
 
 ### Clipboard, snippets and text tools
 
@@ -301,8 +310,9 @@ Accents and spellings are put back when autocorrect is on. German, Polish and Uk
 
 - **Search every setting** from the top of Settings. Type "vibrate" or "dark" and go straight there.
 - **TalkBack:** when a screen reader is on, omakey switches to plain tap-to-type by itself.
-- **Updates:** the Play version updates through Play. The GitHub version tells you when there's a new
-  release. You choose when to install it.
+- **Updates:** the Play version updates through Play, and shows a small "Update available" chip if
+  you've been a version behind for a week. The GitHub version tells you when there's a new release. You
+  choose when to install it.
 
 ## Privacy
 
@@ -312,9 +322,9 @@ It uses the internet for two things:
 
 - **Language packs,** only when you download one. They hold words and layouts, never code, and each
   one from the list is checked before it's installed.
-- **Update checks, in the GitHub version only.** Every 12 hours it asks GitHub if there's a newer
-  version. It never downloads or installs anything by itself, and you can turn it off. The Play version
-  doesn't do this at all.
+- **Update checks.** The GitHub version asks GitHub every 12 hours if there's a newer version, and you
+  can turn that off. The Play version asks the Play Store app on your phone about once a day. Neither
+  downloads or installs anything by itself.
 
 **Clipboard history** skips anything an app marks as sensitive, like most passwords. Nothing is saved
 in password fields or while incognito is on. Clear it or turn it off in **Settings → Clipboard**.

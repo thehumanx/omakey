@@ -27,8 +27,8 @@ android {
         // refuses same-or-lower versionCode as a downgrade and uninstalling first would wipe local
         // app data (learned words, settings, clipboard history). Bump versionName only when
         // actually cutting a release.
-        versionCode = 96
-        versionName = "7.2.1"
+        versionCode = 97
+        versionName = "7.3.0"
     }
 
     // Two distribution channels from one codebase. `sideload` is the GitHub Releases APK and keeps
@@ -36,6 +36,8 @@ android {
     // itself, or steering users to an APK outside Play, by any route but Play, so that build has
     // no update UI, no background worker and no POST_NOTIFICATIONS permission (declared only in
     // src/sideload/AndroidManifest.xml). SELF_UPDATE is the single switch the code reads.
+    // What `play` may do is ask the Play Store itself, through Google's library, and open its page
+    // (src/play/.../StoreUpdate.kt).
     flavorDimensions += "dist"
     productFlavors {
         create("sideload") {
@@ -163,6 +165,13 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     // Only the sideload flavor runs the periodic update check; Play has no WorkManager at all.
     "sideloadImplementation"(libs.androidx.work.runtime.ktx)
+    // Asks the Play Store whether an update is waiting. Play flavor only: it is closed source.
+    "playImplementation"(libs.play.app.update)
+    constraints {
+        "playImplementation"(libs.androidx.fragment) {
+            because("app-update brings a Fragment older than 1.3, which breaks registerForActivityResult")
+        }
+    }
     // Inline autofill's style bundle (UiVersions / InlineSuggestionUi): the format password managers read.
     implementation(libs.androidx.autofill)
 

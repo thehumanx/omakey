@@ -35,6 +35,7 @@ import dev.omakey.app.design.Omakey
 import dev.omakey.app.design.RowTrailing
 import dev.omakey.app.design.SettingsCard
 import dev.omakey.app.design.SettingsRowLayout
+import dev.omakey.core.stats.TypingSlipsPreferences
 import dev.omakey.core.stats.TypingStatsPreferences
 
 /*
@@ -46,12 +47,15 @@ import dev.omakey.core.stats.TypingStatsPreferences
 private val HeroNumber = TextStyle(fontFamily = Figtree, fontWeight = FontWeight.Bold, fontSize = 48.sp, lineHeight = 52.sp, letterSpacing = (-1).sp)
 
 @Composable
-internal fun TypingStatsOverlay(onClose: () -> Unit) {
+internal fun TypingStatsOverlay(onOpenSlips: () -> Unit, onClose: () -> Unit) {
     BackHandler(onBack = onClose)
     val context = LocalContext.current
     val prefs = remember { TypingStatsPreferences(context.applicationContext) }
     DisposableEffect(prefs) { onDispose { prefs.close() } }
     val stats by prefs.stats.collectAsState()
+    val slipsPrefs = remember { TypingSlipsPreferences(context.applicationContext) }
+    DisposableEffect(slipsPrefs) { onDispose { slipsPrefs.close() } }
+    val slips by slipsPrefs.slips.collectAsState()
     var confirmReset by remember { mutableStateOf(false) }
     val c = Omakey.colors
     val number = remember { java.text.NumberFormat.getIntegerInstance() }
@@ -106,6 +110,20 @@ internal fun TypingStatsOverlay(onClose: () -> Unit) {
                     title = "Reset counts",
                     modifier = Modifier.clickable(role = Role.Button) { confirmReset = true },
                     leading = null,
+                )
+            }
+        }
+        item {
+            SettingsCard {
+                SettingsRowLayout(
+                    title = "Typing slips",
+                    description = when {
+                        !slips.enabled -> "Off"
+                        slips.list.isEmpty() -> "Nothing noted yet"
+                        else -> "${number.format(slips.list.size)} noted"
+                    },
+                    trailing = RowTrailing.Chevron,
+                    modifier = Modifier.clickable(role = Role.Button, onClick = onOpenSlips),
                 )
             }
         }

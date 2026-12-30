@@ -51,6 +51,18 @@ data class WordEntity(
     }
 }
 
+/** How often the user typed [word] right after [previous], for next-word guesses. See
+ * [dev.omakey.core.predict.PersonalPairs]. v10. */
+@Entity(tableName = "word_pairs", primaryKeys = ["locale", "previous", "word"])
+data class WordPairEntity(
+    val locale: String,
+    val previous: String,
+    val word: String,
+    /** Decayed use count, scaled by [WordEntity.COUNT_SCALE]. */
+    val frequency: Int,
+    val lastUsedTimestamp: Long,
+)
+
 @Entity(tableName = "clipboard_history")
 data class ClipboardEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,

@@ -2,6 +2,7 @@ package dev.omakey.core.predict
 
 import dev.omakey.core.db.WordDao
 import dev.omakey.core.db.WordEntity
+import dev.omakey.core.db.WordPairEntity
 import dev.omakey.core.locale.LanguageProfile
 import dev.omakey.core.locale.toLookupForm
 import dev.omakey.core.predict.lm.LanguageModel
@@ -28,7 +29,10 @@ class NgramPredictionEngine(
     /** For elided forms: "l'hom" completes "hom" after "l'", and "l'homme" as context is "homme"
      * preceded by "l'" — the way the model was built. */
     private val profile: LanguageProfile = LanguageProfile.English,
+    /** Which word this user types after which. */
+    private val pairs: PersonalPairs = PersonalPairs(),
 ) : PredictionEngine {
+    private val explicit = ExplicitWords.of(locale)
 
     override suspend fun suggestNext(
         beforePreviousWord: String?,
@@ -48,7 +52,14 @@ class NgramPredictionEngine(
         val beforePreviousId =
             beforePreviousWord?.let { model.indexOf(it.toLookupForm(profile.casing)) } ?: LanguageModel.NO_WORD
 
-        val best = TopCandidates(limit, model)
+        // Asked by id, and only for words about to be kept, so it costs nothing on most offers.
+        val explicitContext = prefix.isEmpty() && explicit.isExplicitContext(model, previousId)
+        fun isWithheld(word: String) = if (prefix.isEmpty()) {
+            explicit.isNeverGuessed(word) || (explicitContext && explicit.isAssociated(word))
+        } else {
+            word != prefix && explicit.isHidden(word) && !personal.isTrusted(word)
+        }
+        val best = TopCandidates(limit, model) { id -> isWithheld(model.wordAt(id)) }
 
         // Strongest context first. These rows are already probability-ordered, so the prefix filter
         // is the only work; scoring still goes through the common backoff chain below so that a
@@ -88,7 +99,20 @@ class NgramPredictionEngine(
         // went out of their way to teach the keyboard this word, which is a far stronger signal
         // than any corpus statistic about a word they have never typed.
         personal.matching(prefix, limit).forEach { results += it }
-        best.words(model).forEach { if (results.size < limit) results += it }
+        val habits = previousWord?.let { pairs.after(it.toLookupForm(profile.casing)) }
+        val ranked = if (habits == null) {
+            best.words(model)
+        } else {
+            // The same candidates, plus the words this user follows the last one with, by one chance.
+            val general = best.scored(model).toMap(HashMap())
+            for (word in habits.words) {
+                if (word in general || !word.startsWith(prefix) || word == prefix || isWithheld(word)) continue
+                val id = model.indexOf(word)
+                general[word] = if (id == LanguageModel.NO_WORD) Float.NEGATIVE_INFINITY else model.logProbability(id, previousId, beforePreviousId)
+            }
+            general.entries.sortedByDescending { (word, score) -> habits.chance(word, kotlin.math.exp(score.toDouble())) }.map { it.key }
+        }
+        ranked.forEach { if (results.size < limit) results += it }
         return results.take(limit).toList()
     }
 
@@ -110,6 +134,25 @@ class NgramPredictionEngine(
         persist(word, explicit = false)
     }
 
+    /** Only between two words the keyboard knows: a typo must not become a habit. For an elided word
+     * ("l'homme") the pair is its two halves, the way the model and [suggestNext] read it. */
+    override suspend fun recordWordPair(previousWord: String, word: String) {
+        val split = profile.splitClitic(word)
+        val previous = (split?.first ?: withoutClitic(previousWord)).toLookupForm(profile.casing)
+        val next = (split?.second ?: word).toLookupForm(profile.casing)
+        if (!isRealWord(previous) || !isRealWord(next)) return
+        val recorded = pairs.record(previous, next)
+        val pair = recorded.pair
+        wordDao.upsertPair(WordPairEntity(locale, pair.previous, pair.word, (pair.count * WordEntity.COUNT_SCALE).toInt(), pair.lastUsed))
+        recorded.dropped.forEach { wordDao.deletePair(locale, it.previous, it.word) }
+    }
+
+    private fun isRealWord(word: String): Boolean {
+        if (word.isEmpty()) return false
+        val id = model.indexOf(word)
+        return (id != LanguageModel.NO_WORD && !model.isFragment(id)) || personal.isTrusted(word)
+    }
+
     override suspend fun recordKeptOverCorrection(word: String) {
         persist(word, explicit = false, weight = PersonalLanguageModel.KEPT_OVER_CORRECTION_WEIGHT)
     }
@@ -126,7 +169,8 @@ class NgramPredictionEngine(
         val normalized = withoutClitic(word.trim()).toLookupForm(profile.casing)
         if (normalized.isEmpty()) return
         personal.forget(normalized)
-        wordDao.delete(locale, normalized)
+        pairs.forget(normalized)
+        wordDao.forget(locale, normalized)
     }
 
     /** The word a clitic is attached to — "homme" for "l'homme". What gets learned is the word, not
@@ -160,7 +204,11 @@ class NgramPredictionEngine(
     /** Fixed-size "keep the best N" over a stream of scored ids. Insertion-ordered rather than a
      * heap because N is the suggestion-strip limit — six — where the constant factors of a heap
      * cost more than the linear shifts it saves. */
-    private class TopCandidates(private val limit: Int, private val model: LanguageModel) {
+    private class TopCandidates(
+        private val limit: Int,
+        private val model: LanguageModel,
+        private val isWithheld: (Int) -> Boolean,
+    ) {
         private val ids = IntArray(limit)
         private val scores = FloatArray(limit)
         private var size = 0
@@ -171,7 +219,7 @@ class NgramPredictionEngine(
             for (i in 0 until size) if (ids[i] == id) return
             if (size == limit && score <= scores[size - 1]) return
             // Only once it would actually be kept, so the check costs nothing on most offers.
-            if (model.isFragment(id)) return
+            if (model.isFragment(id) || isWithheld(id)) return
             var position = size.coerceAtMost(limit - 1)
             while (position > 0 && scores[position - 1] < score) {
                 ids[position] = ids[position - 1]
@@ -184,6 +232,8 @@ class NgramPredictionEngine(
         }
 
         fun words(model: LanguageModel): List<String> = (0 until size).map { model.wordAt(ids[it]) }
+
+        fun scored(model: LanguageModel): List<Pair<String, Float>> = (0 until size).map { model.wordAt(ids[it]) to scores[it] }
     }
 
     private companion object {

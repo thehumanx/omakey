@@ -19,8 +19,16 @@ data class AutocorrectSettings(
     /** Off by default, like the toggles above: typing . , ! ? ; : adds a space after it. See
      * [dev.omakey.core.input.PunctuationSpacing] for when that space is taken back. */
     val autoSpaceAfterPunctuation: Boolean = false,
-    /** Off by default: curly double quotes and `--` → — ([dev.omakey.core.input.SmartPunctuation]). */
-    val smartPunctuation: Boolean = false,
+    /** On by default, as it was before it had a switch: a mark typed right after a word's space
+     * goes against the word ("test ," → "test, "). Off for people who type "example !a" and mean
+     * it (user feedback, 2026-12). See [dev.omakey.core.input.PunctuationSpacing.takesSpace]. */
+    val punctuationAgainstWord: Boolean = true,
+    /** Off by default: straight double quotes become “ ” ([dev.omakey.core.input.SmartPunctuation]).
+     * Its own switch since 2026-12: some phones' fonts draw “ as wide as a Chinese character, which
+     * reads as a space before the quote, and dashes and arrows shouldn't have to go with it. */
+    val curlyQuotes: Boolean = false,
+    /** Off by default: `--` → — and typed arrows → ([dev.omakey.core.input.SmartPunctuation]). */
+    val smartDashes: Boolean = false,
     /** How soon the second space must follow the first to make ". " (user feedback, 2026-12:
      * half a second was too tight for Fleksy users). Set with a slider; always within
      * [DOUBLE_TAP_WINDOW_MIN_MS]..[DOUBLE_TAP_WINDOW_MAX_MS]. */
@@ -63,8 +71,16 @@ class AutocorrectPreferences(context: Context) {
         store.edit { putBoolean(KEY_AUTO_SPACE_AFTER_PUNCTUATION, enabled) }
     }
 
-    fun setSmartPunctuation(enabled: Boolean) {
-        store.edit { putBoolean(KEY_SMART_PUNCTUATION, enabled) }
+    fun setPunctuationAgainstWord(enabled: Boolean) {
+        store.edit { putBoolean(KEY_PUNCTUATION_AGAINST_WORD, enabled) }
+    }
+
+    fun setCurlyQuotes(enabled: Boolean) {
+        store.edit { putBoolean(KEY_CURLY_QUOTES, enabled) }
+    }
+
+    fun setSmartDashes(enabled: Boolean) {
+        store.edit { putBoolean(KEY_SMART_DASHES, enabled) }
     }
 
     fun close() = store.close()
@@ -74,7 +90,10 @@ class AutocorrectPreferences(context: Context) {
         autoCapitalizeEnabled = prefs.getBoolean(KEY_AUTO_CAPITALIZE_ENABLED, true),
         doubleTapSpaceForPeriod = prefs.getBoolean(KEY_DOUBLE_TAP_SPACE_FOR_PERIOD, true),
         autoSpaceAfterPunctuation = prefs.getBoolean(KEY_AUTO_SPACE_AFTER_PUNCTUATION, false),
-        smartPunctuation = prefs.getBoolean(KEY_SMART_PUNCTUATION, false),
+        punctuationAgainstWord = prefs.getBoolean(KEY_PUNCTUATION_AGAINST_WORD, true),
+        // Until each is set on its own, both follow the one switch they used to be.
+        curlyQuotes = prefs.getBoolean(KEY_CURLY_QUOTES, prefs.getBoolean(KEY_SMART_PUNCTUATION, false)),
+        smartDashes = prefs.getBoolean(KEY_SMART_DASHES, prefs.getBoolean(KEY_SMART_PUNCTUATION, false)),
         doubleTapSpaceWindowMs = AutocorrectSettings.clampDoubleTapWindow(
             prefs.getInt(KEY_DOUBLE_TAP_SPACE_WINDOW_MS, AutocorrectSettings.DOUBLE_TAP_WINDOW_DEFAULT_MS),
         ),
@@ -87,6 +106,10 @@ class AutocorrectPreferences(context: Context) {
         const val KEY_DOUBLE_TAP_SPACE_FOR_PERIOD = "double_tap_space_for_period"
         const val KEY_DOUBLE_TAP_SPACE_WINDOW_MS = "double_tap_space_window_ms"
         const val KEY_AUTO_SPACE_AFTER_PUNCTUATION = "auto_space_after_punctuation"
+        const val KEY_PUNCTUATION_AGAINST_WORD = "punctuation_against_word"
+        const val KEY_CURLY_QUOTES = "curly_quotes"
+        const val KEY_SMART_DASHES = "smart_dashes"
+        /** The single switch before [KEY_CURLY_QUOTES] and [KEY_SMART_DASHES]; only read now. */
         const val KEY_SMART_PUNCTUATION = "smart_punctuation"
     }
 }
