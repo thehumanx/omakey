@@ -3,7 +3,7 @@
  "displayName": "Russian",
  "nativeName": "Русский",
  "currency": "₽",
- "packVersion": "1.2.0",
+ "packVersion": "1.3.0",
  "packFormat": 1,
  "minAppVersionCode": 29,
  "letterLayout": "jcuken_ru",

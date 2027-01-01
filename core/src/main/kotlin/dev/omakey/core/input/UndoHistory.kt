@@ -110,6 +110,14 @@ class UndoHistory(private val limit: Int = DEFAULT_LIMIT) {
         return edit
     }
 
+    /** Removes and returns the last step if it typed exactly [inserted]: what it typed is going on
+     * (the "кто-" of "кто-то"), and one step for the whole will take its place. */
+    fun takeBackLast(inserted: String): TextEdit? {
+        if (undoStack.lastOrNull()?.inserted != inserted) return null
+        coalescingBackspaces = false
+        return undoStack.removeLast()
+    }
+
     /** Drops both histories — a new input field is a new editing context, and edits made in the
      * previous one describe text this one never had. */
     fun clear() {

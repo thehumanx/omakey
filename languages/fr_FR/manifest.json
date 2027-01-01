@@ -3,7 +3,7 @@
  "displayName": "French",
  "nativeName": "Français",
  "currency": "€",
- "packVersion": "1.2.0",
+ "packVersion": "1.3.0",
  "packFormat": 1,
  "letterLayout": "azerty_fr",
  "letterLayoutChoices": [

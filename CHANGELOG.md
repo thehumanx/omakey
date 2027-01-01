@@ -5,6 +5,23 @@ All notable changes to omakey are documented here. Format loosely follows
 
 ## [Unreleased]
 
+## [7.3.1] — 2027-01-01
+
+Words with a hyphen in Russian, French and Ukrainian, and a way back to what you typed for words
+corrected earlier.
+
+Thank you to Natalia, who wrote in about «кто-то» and its friends, and to
+[Galvarey](https://github.com/GalvareyPoco), who built the memory for corrected words
+([#40](https://github.com/thehumanx/omakey/pull/40)).
+
+### Added
+- **Words with a hyphen, in Russian, French and Ukrainian.** «кто-то», «как-то», «по-моему»,
+  «когда-нибудь», "peut-être", "là-bas", «будь-який»: omakey now knows them, suggests them and fixes
+  typos in them. Leave the hyphen out and it puts it back: «ктото» becomes «кто-то». Typed it with a
+  space? The bar offers «когда-нибудь» for «когда нибудь»; tap to take it. And a few that don't want a
+  hyphen lose it: «по-этому» becomes «поэтому». Update the language pack in Settings → Languages to
+  get them.
+
 ### Fixed
 - **Words you corrected earlier are remembered.** Delete back to one and swipe up for what you typed,
   or swipe down for its other choices. It used to know only the last word, so "teh" was lost once you

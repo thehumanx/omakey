@@ -126,6 +126,14 @@ import kotlin.random.Random
  * Touch noise unchanged; damage to correct words +0.01–0.03 points (pl 0.18, es 0.21, pt 0.12 %).
  * The remaining accent misses are mostly vocabulary coverage (rare verb forms, proper names).
  * Floors below sit just under these.
+ *
+ * Words with a hyphen ("кто-то", "peut-être"), 2027-01-01, packs 1.2.0 → 1.3.0. The builder dropped
+ * them all before, so none was known. Fixed / wrong %, held-out words typed without the hyphen:
+ *   ru_RU  0.0 / 6.7 → 81.3 / 0.7     uk_UA  0.0 / 4.2 → 75.0 / 4.2     fr_FR  0.0 / 24.9 → 81.7 / 1.1
+ * with the hyphen and one slip:
+ *   ru_RU 61.9 / 3.0 → 76.9 / 0.0     uk_UA 53.8 / 0.0 → 73.1 / 0.0     fr_FR 57.0 / 2.4 → 73.7 / 1.3
+ * Damage to correct words, all of them: ru 0.069 → 0.061, uk unchanged, fr 0.151 → 0.126 %. Touch
+ * noise and accent restoration within 0.3 points, phonetic +1.2. Misses are one-off compounds.
  */
 class LanguagePackEvaluationTest {
 
@@ -675,6 +683,76 @@ class LanguagePackEvaluationTest {
         assertTrue("orthographic strip recall regressed: $orthoStripRate", orthoStripRate >= RU_ORTHO_STRIP)
         assertTrue("transliteration regressed: top-1 $top1Rate top-3 $top3Rate", top1Rate >= RU_TRANSLIT_TOP1 && top3Rate >= RU_TRANSLIT_TOP3)
         assertTrue("casual-spelling transliteration regressed: $casualRate", casualRate >= RU_TRANSLIT_CASUAL_TOP3)
+    }
+
+    @Test fun russianHyphens() = hyphens("ru_RU", fixed = 79.0, wrong = 2.0) { index ->
+        // The words of the report (email, 2026-12-30), typed with the hyphen and without.
+        for (word in listOf("кто-то", "как-то", "по-моему", "когда-нибудь")) {
+            assertEquals(null, index.correct(word))
+            assertEquals(word, index.correct(word.replace("-", "")))
+        }
+        for (word in listOf("всё-таки", "все-таки")) assertEquals(null, index.correct(word))
+        assertTrue(index.correct("всетаки") in setOf("всё-таки", "все-таки"))
+        assertEquals("поэтому", index.correct("по-этому"))
+        assertEquals("когда-нибудь", index.hyphenatedFrom("когда", "нибудь"))
+        assertEquals("кто-то", index.hyphenatedFrom("кто", "то"))
+        // Right as they are at least as often as not.
+        assertEquals(null, index.hyphenatedFrom("я", "то"))
+    }
+    @Test fun ukrainianHyphens() = hyphens("uk_UA", fixed = 70.0, wrong = 8.0) { index ->
+        assertEquals("коли-небудь", index.correct("колинебудь"))
+        assertEquals("будь ласка", index.correct("будь-ласка"))
+    }
+    @Test fun frenchHyphens() = hyphens("fr_FR", fixed = 79.0, wrong = 2.5) { index ->
+        assertEquals("peut-être", index.correct("peut-etre"))
+        assertEquals("là-bas", index.correct("la-bas"))
+        assertEquals("rendez-vous", index.correct("rendezvous"))
+        assertEquals("qu'est-ce", index.correct("qu'estce"))
+        assertEquals(null, index.hyphenatedFrom("peut", "être"))
+    }
+
+    /**
+     * Words with a hyphen ("кто-то", "peut-être") in the held-out text, typed four ways: right,
+     * without the hyphen, with a slip on one letter, and with accents left off.
+     */
+    private fun hyphens(id: String, fixed: Double, wrong: Double, check: (AutocorrectIndex) -> Unit) {
+        val engine = install(id)
+        val sentences = sentences(id)
+        assumeTrue("no held-out $id sentences", sentences.isNotEmpty())
+        val index = engine.index
+        val random = Random(66)
+        fun hyphenated(corrupt: (String) -> String?) = measure(engine, sentences) { w -> if ('-' in w) corrupt(w) else null }
+        var total = 0; var known = 0; var changed = 0
+        val changes = LinkedHashSet<String>()
+        for (sentence in sentences) for (i in sentence.indices) {
+            val word = sentence[i].takeIf { '-' in it } ?: continue
+            total++
+            if (index.isKnown(word)) known++
+            index.correct(word, index.contextOf(sentence.getOrNull(i - 1), sentence.getOrNull(i - 2)))?.let { changed++; changes += "$word→$it" }
+        }
+        val misses = LinkedHashSet<String>()
+        val dropped = hyphenated { w -> w.replace("-", "").takeIf { !index.isKnown(it) } }
+        for (sentence in sentences) for (w in sentence) if ('-' in w) {
+            val typed = w.replace("-", "")
+            if (!index.isKnown(typed)) index.correct(typed).let { if (it != w) misses += "$typed→$it" }
+        }
+        val slip = hyphenated { w ->
+            val at = w.indices.filter { w[it] != '-' }.random(random)
+            val key = w[at]
+            val near = engine.geometry.keys.filter { it != key && engine.geometry.areAdjacent(key, it) }
+            if (near.isEmpty()) null else w.replaceRange(at, at + 1, near.random(random).toString()).takeIf { !index.isKnown(it) }
+        }
+        val bare = hyphenated { w -> stripAccents(w).takeIf { it != w && !index.isKnown(it) } }
+        println("$id hyphenated: $total in text, %.1f %% known, %.2f %% changed though right $changes".format(100.0 * known / total, 100.0 * changed / total))
+        println("$id hyphen left out: $dropped")
+        println("$id hyphen left out, misses: ${misses.take(40)}")
+        println("$id hyphenated, one slip: $slip")
+        println("$id hyphenated, accents left off: $bare")
+        println("$id correct words damaged (all words): %.3f %%".format(damage(engine, sentences)))
+        if (!index.hasHyphenatedWords) return // A pack from before 1.3.0: measured, not held to this.
+        check(index)
+        assertTrue("hyphen restoration regressed: $dropped", dropped.fixedRate >= fixed && dropped.wrongRate <= wrong)
+        assertTrue("words typed right were changed: $changes", 100.0 * changed / total <= 2.0)
     }
 
     /** Percentage of correctly typed words of three letters or more that correction changes. */

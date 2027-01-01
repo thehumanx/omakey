@@ -38,6 +38,9 @@ data class ProfileSpec(
     /** Words never offered or produced by correction, though left in the dictionary; see
      * [LanguageProfile.neverProduce]. Absent in older packs. */
     val neverProduce: List<String> = emptyList(),
+    /** Misspellings with one certain reading, fixed on space: "по-этому" → "поэтому", "как-будто" →
+     * "как будто". See [LanguageProfile.respellings]. */
+    val respellings: Map<String, String> = emptyMap(),
 ) {
     fun toProfile(casing: dev.omakey.core.locale.Casing = dev.omakey.core.locale.Casing.ROOT): LanguageProfile {
         require(doubleSpaceInserts.length == 1) { "doubleSpaceInserts must be one character" }
@@ -63,6 +66,7 @@ data class ProfileSpec(
             omittableLetters = omittableLetters.toSet(),
             casing = casing,
             neverProduce = neverProduce.map { it.toLookupForm(casing) }.toSet(),
+            respellings = respellings.mapKeys { it.key.toLookupForm(casing) },
         )
     }
 }

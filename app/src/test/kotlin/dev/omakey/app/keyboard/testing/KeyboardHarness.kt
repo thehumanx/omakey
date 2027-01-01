@@ -47,6 +47,8 @@ import java.nio.channels.FileChannel
 class KeyboardHarness(
     initialText: String = "",
     autocorrect: Boolean = true,
+    /** The language typed in: English (US), or [russian]. */
+    private val locale: dev.omakey.core.locale.KeyboardLocale = dev.omakey.core.locale.KeyboardLocale.Default,
     configure: Settings.() -> Unit = {},
 ) {
     class Settings(
@@ -78,9 +80,14 @@ class KeyboardHarness(
     val typingSlips = dev.omakey.core.stats.TypingSlipsPreferences(context) { nowMs }
     val barPreferences = TopStripTabPreferences(context)
     private val personal = PersonalLanguageModel(clock = { nowMs })
-    private val model = englishModel
-    val autocorrectIndex = AutocorrectIndex().apply { load(model, personal) }
-    val engine = NgramPredictionEngine(model, wordDao, personal)
+    private val model = (locale.languageModel as? dev.omakey.core.locale.ModelSource.File)?.let { LanguageModel.load(File(it.path)) } ?: englishModel
+    val autocorrectIndex = AutocorrectIndex().apply {
+        if (model === englishModel) load(model, personal) else load(
+            model, personal, locale.profile,
+            dev.omakey.core.predict.spatial.KeyboardGeometry.from(locale.letterLayout, locale.profile::isWordChar, locale.profile.casing),
+        )
+    }
+    val engine = NgramPredictionEngine(model, wordDao, personal, locale.id, locale.profile)
 
     val vm: KeyboardViewModel
 
@@ -108,6 +115,7 @@ class KeyboardHarness(
             removeWord = { localeId, word -> blockedWords.remove(localeId, word) },
             restoreWord = { localeId, word -> blockedWords.restore(localeId, word) },
             typingSlips = typingSlips,
+            localeController = dev.omakey.core.locale.FixedLocaleController(locale),
             uptimeMillis = { nowMs },
             wallClockMillis = { nowMs },
             backgroundDispatcher = dispatcher,
@@ -189,7 +197,7 @@ class KeyboardHarness(
 
     // --- plumbing ------------------------------------------------------------------------------
 
-    private fun act(block: () -> Unit) {
+    fun act(block: () -> Unit) {
         nowMs += stepMs
         block()
         settle()
@@ -208,6 +216,15 @@ class KeyboardHarness(
     }
 
     companion object {
+        /** Russian as its pack sets it up, with core's small test model (tiny_russian.bin). */
+        val russian: dev.omakey.core.locale.KeyboardLocale by lazy {
+            val root = generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "languages/ru_RU").isDirectory }
+            val pack = java.nio.file.Files.createTempDirectory("ru_RU").toFile().also { it.deleteOnExit() }
+            File(root, "languages/ru_RU").copyRecursively(pack, overwrite = true)
+            File(root, "core/src/test/resources/lm/tiny_russian.bin").copyTo(File(pack, "lm.bin"), overwrite = true)
+            dev.omakey.core.pack.PackLoader.load(pack)
+        }
+
         /** The shipping English model, mapped once per test JVM, as core's TestLanguageModel does. */
         private val englishModel: LanguageModel by lazy {
             var dir: File? = File("").absoluteFile

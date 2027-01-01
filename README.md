@@ -60,14 +60,10 @@ it too, and kind people from Reddit, GitHub and email keep making it better.
 
 ## What's new
 
-**7.3.0**
-- Autocorrect fixes many more typos: missed letters ("peple"), the key next door ("noce") and a letter
-  hit instead of the spacebar ("didbyou").
-- Next words learn from you. Type two words together a couple of times and omakey starts to guess them.
-- No more explicit suggestions. You can still type whatever you like.
-- If the next word makes a slip clear, like "a food idea", the bar offers to fix just that word.
-- Typing slips: a private list of the words omakey gets wrong for you, if you turn it on.
-- Curly quotes, dashes and arrows, and moving punctuation to the word each have their own switch.
+**7.3.1**
+- Words with a hyphen in Russian, French and Ukrainian: «кто-то», "peut-être", «будь-який». Forget the
+  hyphen and omakey puts it back. Update the language pack in Settings → Languages to get them.
+- Delete back to a word omakey corrected earlier and swipe up: what you typed comes back.
 
 Older releases are in the [changelog](CHANGELOG.md).
 

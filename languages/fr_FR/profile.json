@@ -42,6 +42,13 @@
   "nest": "n'est",
   "jsuis": "je suis"
  },
+ "respellings": {
+  "quand-même": "quand même",
+  "quand-meme": "quand même",
+  "parce-que": "parce que",
+  "bien-sûr": "bien sûr",
+  "en-fait": "en fait"
+ },
  "emojiWords": {
   "bonjour": [
    "👋"

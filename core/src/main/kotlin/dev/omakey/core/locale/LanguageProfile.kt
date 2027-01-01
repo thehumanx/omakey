@@ -164,6 +164,10 @@ class LanguageProfile(
 
     fun isWord(text: CharSequence): Boolean = text.isNotEmpty() && text.all(::isWordChar)
 
+    /** [isWord], or words joined by hyphens ("кто-то"). */
+    fun isWordOrHyphenated(text: CharSequence): Boolean =
+        isWord(text) || dev.omakey.core.input.HyphenatedWords.isHyphenated(text, ::isWordChar)
+
     companion object {
         const val WESTERN_DIGITS = "0123456789"
         const val DEVANAGARI_DIGITS = "०१२३४५६७८९"

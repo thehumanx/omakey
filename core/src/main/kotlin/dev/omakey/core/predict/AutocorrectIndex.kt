@@ -154,6 +154,10 @@ class AutocorrectIndex(
 
     fun contextOf(previousWord: String?, beforePreviousWord: String?): Context {
         val languageModel = model ?: return Context.NONE
+        // "кафе-бар", a compound the model doesn't have: what follows it follows "бар".
+        if (previousWord != null && HYPHEN in previousWord && !isKnown(previousWord)) {
+            return contextOf(previousWord.substringAfterLast(HYPHEN), null)
+        }
         // "l'homme" as the previous word is two tokens to the model: "homme", preceded by "l'".
         profile.splitClitic(previousWord.orEmpty())?.let { (clitic, rest) -> return contextOf(rest, clitic) }
         return Context(
@@ -222,6 +226,7 @@ class AutocorrectIndex(
         correctionFloor = floorAtRank(correctionRank)
         strictFloor = floorAtRank(strictRank)
         commonFloor = floorAtRank(COMMON_RANK)
+        hasHyphenatedWords = (0 until languageModel.alphabetSize).any { languageModel.alphabetChar(it) == HYPHEN }
         model = languageModel
     }
 
@@ -398,7 +403,7 @@ class AutocorrectIndex(
             readings += alternativesOf(forms.first(), limit, context, null)
             return readings.take(limit)
         }
-        if (!profile.isWord(lower)) return emptyList()
+        if (!profile.isWordOrHyphenated(lower)) return emptyList()
 
         val results = LinkedHashSet<String>()
         // Checked before the length gate below — several contraction keys ("im", "id") are shorter
@@ -421,7 +426,7 @@ class AutocorrectIndex(
         val scored = ArrayList<Scored>(SCORED_CAPACITY)
         val editBound = if (lower.length >= thirdEditMinLength) maxBrowsableEdits else minOf(maxEdits, maxBrowsableEdits)
         collectCandidates(lower, correctionFloor, context, editBound, taps, scored)
-        if (!isKnownForCorrection(lower)) {
+        if (!isKnownForCorrection(lower) && HYPHEN !in lower) {
             correctSplitCandidate(lower, context, allowSlip = scored.isEmpty())?.let { scored += it }
         }
         scored.sortByDescending { it.score }
@@ -575,6 +580,7 @@ class AutocorrectIndex(
         // measured 2026-12-17, applying them to short non-words gained little (Portuguese "ja" →
         // "já") and made 0.2–0.5 % more mistyped words into wrong ones (Spanish, French).
         if (lower.length < MIN_LENGTH || lower.length > MAX_LENGTH) return null
+        if (HYPHEN in lower) return correctHyphenated(typed, lower, context, taps)
         if (!profile.isWord(lower)) return null
         // Never "correct" an already-real word, unless it is so rare that a slip is likelier.
         if (isKnownForCorrection(lower)) return correctRareWord(typed, lower, context, taps)
@@ -588,10 +594,84 @@ class AutocorrectIndex(
         if (best.score < confidenceThreshold) return null
         val runnerUp = scored.getOrNull(1)
         val margin = if (best.score >= strongScore) strongMargin else ambiguityMargin
-        if (runnerUp != null && best.score - runnerUp.score < margin && !isAccentRestoration(lower, best.text)) {
+        if (runnerUp != null && best.score - runnerUp.score < margin && !isAccentRestoration(lower, best.text) &&
+            !isHyphenRestoration(lower, best.text)
+        ) {
             return null
         }
         return best.text
+    }
+
+    /** Whether [candidate] is [typed] with only its hyphen put back ("ктото" → "кто-то"), and perhaps
+     * accents. Every letter typed is there, so like [isAccentRestoration] it is a spelling, not a
+     * guess between words: "всетаки" is not in doubt because "всё-таки" and "все-таки" both fit. */
+    private fun isHyphenRestoration(typed: String, candidate: String): Boolean {
+        if (HYPHEN !in candidate) return false
+        val joined = candidate.filter { it != HYPHEN }
+        return joined == typed || isAccentRestoration(typed, joined)
+    }
+
+    /**
+     * [correct] for a word typed with a hyphen. One that is a word stays, however rare: nobody types
+     * a hyphen by a slip. So does one made of words ("кафе-бар", "мама-то"), since anyone may join two,
+     * unless the language lists it as a misspelling ("по-этому"). Otherwise the whole is fixed when
+     * that gives another hyphenated word ("кто-нибуть"), and failing that each part on its own, as
+     * words on either side of a hyphen always were.
+     */
+    private fun correctHyphenated(typed: String, lower: String, context: Context, taps: TouchTrace.Taps?): String? {
+        if (!profile.isWordOrHyphenated(lower) || isKnownForCorrection(lower)) return null
+        profile.respellings[lower]?.let { return it }
+        // Only an accent missing ("la-bas", "peut-etre") is settled before the parts are asked:
+        // "la" and "bas" are words too.
+        val scored = rankedCorrections(lower, context, taps).filter { HYPHEN in it.text }
+        val best = scored.firstOrNull()
+        if (best != null && isAccentRestoration(lower, best.text)) return best.text
+        val parts = typed.split(HYPHEN)
+        if (parts.all(::isKnown)) return null
+        if (best != null && best.score >= confidenceThreshold) {
+            val margin = if (best.score >= strongScore) strongMargin else ambiguityMargin
+            if (scored.size < 2 || best.score - scored[1].score >= margin) return best.text
+        }
+        val fixed = parts.map { part -> correct(part)?.takeIf { ' ' !in it && HYPHEN !in it } ?: part }
+        return fixed.joinToString(HYPHEN.toString()).takeIf { fixed != parts }
+    }
+
+    /** Whether words of the language start with [head] and a hyphen ("кто" → "кто-то"), also when
+     * [head] lacks an accent ("la" → "là-bas"). Always false where the model has no such words. */
+    fun startsHyphenated(head: String): Boolean {
+        val languageModel = model ?: return false
+        if (!hasHyphenatedWords || head.isEmpty()) return false
+        val lower = (profile.splitClitic(head)?.second ?: head).toLookupForm(profile.casing)
+        fun starts(text: String) = !languageModel.prefixRange(text + HYPHEN).isEmpty() ||
+            profile.respellings.keys.any { it.startsWith(text + HYPHEN) }
+        if (starts(lower)) return true
+        for (i in lower.indices) {
+            val group = profile.equivalentLetters.firstOrNull { lower[i] in it } ?: continue
+            if (group.any { it != lower[i] && starts(lower.replaceRange(i, i + 1, it.toString())) }) return true
+        }
+        return false
+    }
+
+    /** Whether the language in use has words with a hyphen inside. */
+    @Volatile
+    var hasHyphenatedWords: Boolean = false
+        private set
+
+    /**
+     * The hyphenated word meant by [first] and [second] typed with a space between ("когда нибудь"),
+     * or null. Only when the two stand together far less often than the word does: "peut être" and
+     * "по моему" are also right as they are. For offering, never for changing unasked.
+     */
+    fun hyphenatedFrom(first: String, second: String): String? {
+        val languageModel = model ?: return null
+        if (!hasHyphenatedWords) return null
+        val (a, b) = first.toLookupForm(profile.casing) to second.toLookupForm(profile.casing)
+        val whole = languageModel.indexOf("$a$HYPHEN$b")
+        if (whole == LanguageModel.NO_WORD || !mayOffer(languageModel.wordAt(whole), a)) return null
+        val (firstId, secondId) = languageModel.indexOf(a) to languageModel.indexOf(b)
+        if (firstId == LanguageModel.NO_WORD || secondId == LanguageModel.NO_WORD) return languageModel.wordAt(whole)
+        val apart = languageModel.unigramLogProbability(firstId) + languageModel.logProbability(secondId, firstId, LanguageModel.NO_WORD)
+        return languageModel.wordAt(whole).takeIf { languageModel.unigramLogProbability(whole) - apart >= HYPHENATED_LEAD }
     }
 
     /** "icalled" → "called" may have lost an "I", so it is only offered. A doubled letter
@@ -864,7 +944,7 @@ class AutocorrectIndex(
         profile.splitClitic(word)?.let { (clitic, rest) -> return realWordNeighbors(rest).mapTo(LinkedHashSet()) { clitic + it } }
         val lower = word.toLookupForm(profile.casing)
         if (lower.length < MIN_LENGTH || lower.length > MAX_LENGTH) return emptySet()
-        if (!profile.isWord(lower)) return emptySet()
+        if (!profile.isWordOrHyphenated(lower)) return emptySet()
         val neighbours = mutableSetOf<String>()
         forEachCandidate(languageModel, lower) { id, _ ->
             if (languageModel.isFragment(id)) return@forEachCandidate
@@ -883,7 +963,8 @@ class AutocorrectIndex(
     internal fun rankedCorrections(lower: String, context: Context = Context.NONE, taps: TouchTrace.Taps? = null): List<Scored> {
         val scored = ArrayList<Scored>(SCORED_CAPACITY)
         collectCandidates(lower, correctionFloor, context, maxEdits, taps, scored)
-        correctSplitCandidate(lower, context, allowSlip = scored.isEmpty())?.let { scored += it }
+        // Never two words out of one typed with a hyphen: "кафе-бар" is not "кафе бар".
+        if (HYPHEN !in lower) correctSplitCandidate(lower, context, allowSlip = scored.isEmpty())?.let { scored += it }
         scored.sortByDescending { it.score }
         scored.removeAll { !mayOffer(it.text, lower) }
         return scored
@@ -1235,6 +1316,12 @@ class AutocorrectIndex(
 
     private companion object {
         const val MIN_LENGTH = 3
+
+        private const val HYPHEN = dev.omakey.core.input.HyphenatedWords.HYPHEN
+
+        /** How much likelier the hyphenated word must be than its parts apart, in log units (about
+         * 20 times), for [hyphenatedFrom]. */
+        const val HYPHENATED_LEAD = 3f
 
         /** Unknown words this long are fixed on their own gates ([correctShortNonWord]). */
         const val SHORT_FIX_LENGTH = 2

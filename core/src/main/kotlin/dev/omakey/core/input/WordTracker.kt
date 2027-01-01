@@ -241,12 +241,22 @@ class WordTracker {
         const val APOSTROPHES = "'\u2019"
 
         /** The words of [text], one per run of [isWordChar] or digits, with an apostrophe between
-         * two letters kept inside the word. Runs without a letter are left out. */
-        fun wordsOf(text: String, isWordChar: (Char) -> Boolean): List<String> {
+         * two letters kept inside the word, and a hyphen inside an [isHyphenatedWord]. Runs without a
+         * letter are left out. */
+        fun wordsOf(text: String, isWordChar: (Char) -> Boolean, isHyphenatedWord: (String) -> Boolean = { false }): List<String> {
             val words = ArrayList<String>()
             val word = StringBuilder()
-            for (i in 0..text.length) {
+            var i = -1
+            while (++i <= text.length) {
                 val c = text.getOrNull(i)
+                if (word.isEmpty() && c != null && isWordChar(c)) {
+                    val end = HyphenatedWords.endOf(text, i, isWordChar, isHyphenatedWord)
+                    if (text.substring(i, end).contains(HyphenatedWords.HYPHEN)) {
+                        words += text.substring(i, end)
+                        i = end - 1
+                        continue
+                    }
+                }
                 val inside = c != null && (isWordChar(c) || c.isDigit() ||
                     (c in APOSTROPHES && word.isNotEmpty() && text.getOrNull(i + 1)?.let(isWordChar) == true))
                 if (inside) {
