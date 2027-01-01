@@ -31,8 +31,18 @@ class PunctuationSpacingTest {
     @Test
     fun `closers take a picked word's space, not one the user typed`() {
         assertTrue(afterPick(")", "(help "))
-        assertFalse(afterWord(")", "(help ", "en"))
+        assertFalse(afterWord("]", "[help ", "en"))
         assertFalse(afterWord("\"", "\"help ", "en"))
+    }
+
+    @Test
+    fun `a closing parenthesis, or a smile, takes a typed space too`() {
+        fun afterOther(next: String, before: String) = PunctuationSpacing.takesSpace(next, before, Pending.TYPED_OTHER, "ru")
+        assertTrue(afterWord(")", "привет ", "ru"))
+        assertTrue(afterWord(")", "(help ", "en"))
+        for (before in listOf("Спасибо! ", "да)) ", "😂 ", "ок. ")) assertTrue(before, afterOther(")", before))
+        for (before in listOf("foo( ", "привет  ", "привет\n ", " ")) assertFalse(before, afterOther(")", before))
+        for (next in listOf("!", ",", "]", "(", "\"")) assertFalse(next, afterOther(next, "Спасибо! "))
     }
 
     @Test

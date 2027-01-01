@@ -18,6 +18,7 @@ class BoundarySpacesTest {
 
     @Test fun `a space after a mark is not a word's space`() {
         spaces.spaceTyped(endsWord = false)
+        assertEquals(Pending.TYPED_OTHER, spaces.take())
         assertEquals(Pending.NONE, spaces.take())
     }
 

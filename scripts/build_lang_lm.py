@@ -38,6 +38,12 @@ REPO = Path(__file__).resolve().parent.parent
 HELDOUT_MODULO = 50
 HELDOUT_LIMIT = 3000
 PUNCTUATION = ".,!?;:\"()[]{}¿¡«»…—–-“”„‘"
+#: Subtitle count that makes a hyphenated word admissible when the proofread text is too small to have
+#: it. Subtitles are where stutters ("п-привет") and misspellings ("что-бы") live, hence the extra
+#: conditions in [Lang.admits_hyphenated].
+HYPHENATED_MIN_FREQUENCY = 30
+#: The same for a word of a language's own [Lang.hyphen_pattern].
+HYPHENATED_PATTERN_FREQUENCY = 10
 
 
 @dataclass
@@ -74,6 +80,18 @@ class Lang:
     weight_conversational_unigram: float = 0.5
     vocab: int = 150_000
     wikipedia: str | None = None
+    #: Whether words written with a hyphen ("кто-то", "peut-être") are words of their own. Without it
+    #: each one is dropped from the counts whole: in Russian that lost "что-то", the 60th most common
+    #: word, and left "чтото" with nothing to be corrected to (user report, 2026-12-30).
+    hyphens: bool = False
+    #: Whether subtitle counts alone may admit one. Off where the subtitles are mixed with another
+    #: language: Ukrainian's are full of Russian ("кого-то", "погоди-ка").
+    hyphens_from_subtitles: bool = True
+    #: Hyphenated words safe to admit on a few sightings, because the pattern only makes real ones.
+    hyphen_pattern: re.Pattern | None = None
+    #: Parts that mark a hyphenated token as scanning noise (French "agit-ii" for "agit-il"), and
+    #: whole misspellings made of real words ("es-ce" for "est-ce").
+    hyphen_noise: frozenset[str] = frozenset()
     #: How text is lowercased. `str.lower` everywhere but Turkish ([turkish_lower]).
     lower: Callable[[str], str] = str.lower
     #: Extra folding after accents are stripped, for a letter that is not a base letter plus a
@@ -84,12 +102,38 @@ class Lang:
     def __post_init__(self):
         body = f"[{re.escape(self.letters)}]+"
         tail = "'?" if self.trailing_apostrophe else ""
-        self.word_re = re.compile(f"^{body}(?:'{body})*{tail}$" if self.apostrophes else f"^{body}$")
+        word = f"{body}(?:'{body})*{tail}" if self.apostrophes else body
+        self.word_re = re.compile(f"^{word}(?:-{word})*$" if self.hyphens else f"^{word}$")
 
     def accept(self, word: str) -> bool:
         return (bool(word) and len(word) <= build_lm.MAX_WORD_LEN
                 and (word in self.clitics or bool(self.word_re.match(word)))
                 and (self.well_formed is None or self.well_formed(word)))
+
+    def admits_hyphenated(self, word: str, frequency: int, conversational: int, known: set[str],
+                          counts: Counter, pairs: Counter) -> bool:
+        """Whether [word] ("кто-то"), not in the dictionary, is written that way on purpose.
+
+        [frequency] and [conversational] are how often the subtitles and the proofread text have it;
+        [counts] the subtitles' counts, [pairs] the proofread text's word pairs, [known] the words
+        without a hyphen. Refused:
+         - a stutter ("я-я", "не-не"), unless proofread text has it ("чуть-чуть");
+         - a word written joined ("что-бы" for "чтобы") or apart ("как-будто" for "как будто"):
+           admitting one would make that misspelling a correction target.
+        """
+        parts = word.split("-")
+        if self.hyphen_noise.intersection([word, *parts]):
+            return False
+        if conversational < self.min_evidence:
+            needed = HYPHENATED_PATTERN_FREQUENCY if self.hyphen_pattern and self.hyphen_pattern.match(word) else HYPHENATED_MIN_FREQUENCY
+            if not self.hyphens_from_subtitles or frequency < needed or any(p not in known for p in parts):
+                return False
+            if any(b.startswith(a) or a.startswith(b) for a, b in zip(parts, parts[1:])):
+                return False
+        joined = "".join(parts)
+        if joined in known and counts[joined] >= frequency:
+            return False
+        return not (len(parts) == 2 and pairs[(parts[0], parts[1])] > conversational)
 
     def strip(self, word: str) -> str:
         """[word] as typed without this language's accents ("günaydın" → "gunaydin")."""
@@ -99,7 +143,7 @@ class Lang:
     def tokens(self, text: str) -> list[str]:
         """Lowercase NFC tokens of [text], clitics split off, non-words dropped."""
         out = []
-        for raw in unicodedata.normalize("NFC", self.lower(text)).replace("’", "'").split():
+        for raw in unicodedata.normalize("NFC", self.lower(text)).replace("’", "'").replace("\u2011", "-").split():
             token = raw.strip(PUNCTUATION)
             for clitic in self.clitics:
                 if token.startswith(clitic) and len(token) > len(clitic):
@@ -274,18 +318,36 @@ def build(lang: Lang, cache: Path, verbose: bool):
                 break
     attested -= space_typos
     accent_typos |= space_typos
+    freq = Counter()
+    if lang.frequency_list:
+        freq = read_frequency_list(fetch(lang.frequency_list, cache, verbose), lang, verbose)
+    if lang.hyphens:
+        plain = {w for w in dictionary | attested if "-" not in w}
+        hyphenated = {w for w in (set(freq) | attested) - dictionary - accent_typos if "-" in w}
+        refused = {w for w in hyphenated if strip(w) in stripped_dictionary or not lang.admits_hyphenated(
+            w, freq[w], conv_uni[w], plain, freq, conv_bi)}
+        attested = (attested | hyphenated) - refused
     allowed = dictionary | attested | set(lang.clitics)
     log(verbose, f"        {len(dictionary):,} dictionary + {len(attested):,} attested "
                  f"({len(accent_typos):,} accent-dropped or run-together typos refused) -> {len(allowed):,} admissible")
 
-    freq_p = {}
-    if lang.frequency_list:
-        freq_p = to_probabilities(read_frequency_list(fetch(lang.frequency_list, cache, verbose), lang, verbose))
-    conv_p = to_probabilities(conv_uni)
-    w_freq = lang.weight_frequency_unigram if freq_p else 0.0
+    w_freq = lang.weight_frequency_unigram if freq else 0.0
     w_conv = 1.0 - w_freq
-    blended = {w: w_freq * freq_p.get(w, 0.0) + w_conv * conv_p.get(w, 0.0) for w in (set(freq_p) | set(conv_p)) & allowed}
-    ranked = sorted(blended.items(), key=lambda kv: -kv[1])[:lang.vocab]
+
+    def blend(admit: Callable[[str], bool]) -> list[tuple[str, float]]:
+        """The allowed words [admit] takes, most likely first."""
+        freq_p = to_probabilities(Counter({w: c for w, c in freq.items() if admit(w)})) if freq else {}
+        conv_p = to_probabilities(Counter({w: c for w, c in conv_uni.items() if admit(w)}))
+        blended = {w: w_freq * freq_p.get(w, 0.0) + w_conv * conv_p.get(w, 0.0)
+                   for w in (set(freq_p) | set(conv_p)) & allowed if admit(w)}
+        # Equal chances in word order: in set order, thousands of words at the limit came and went
+        # from one build to the next.
+        return sorted(blended.items(), key=lambda kv: (-kv[1], kv[0]))
+
+    # Hyphenated words come on top of the size limit, and the others are chosen without looking at
+    # them, so adding them takes no other word away.
+    chosen = {w for w, _ in blend(lambda w: "-" not in w)[:lang.vocab]}
+    ranked = [(w, p) for w, p in blend(lambda w: True) if w in chosen or "-" in w]
     mass = sum(p for _, p in ranked)
     unigram = {w: p / mass for w, p in ranked}
     vocabulary = sorted(unigram)
@@ -358,8 +420,9 @@ def french_probes(model: dict) -> None:
         model,
         contexts=["je", "de", "la", "le", "c'"],
         required=["je", "tu", "est", "être", "très", "déjà", "français", "ça", "où", "à", "c'", "l'", "j'",
-                  "qu'", "d'", "aujourd'hui", "merci", "bonjour"],
-        misspellings=["etre", "tres", "deja", "francais", "aujourdhui"],
+                  "qu'", "d'", "aujourd'hui", "merci", "bonjour",
+                  "peut-être", "est-ce", "rendez-vous", "là-bas", "après-midi", "grand-mère", "a-t-il", "vas-y"],
+        misspellings=["etre", "tres", "deja", "francais", "aujourdhui", "peut-etre", "la-bas", "es-ce"],
     )
     expect_top(model, "c'", "est", 3)
     expect_top(model, "je", "suis", 5)
@@ -415,8 +478,12 @@ def russian_probes(model: dict) -> None:
         model,
         contexts=["я", "не", "что", "это", "в"],
         required=["я", "ты", "он", "не", "что", "это", "привет", "спасибо", "пожалуйста", "хорошо",
-                  "здравствуйте", "сегодня", "ещё", "еще", "всё", "все", "мой", "мои", "надо"],
-        misspellings=["превет", "спосибо", "харашо", "пожалуйсто", "здраствуйте", "севодня"],
+                  "здравствуйте", "сегодня", "ещё", "еще", "всё", "все", "мой", "мои", "надо",
+                  "кто-то", "как-то", "всё-таки", "все-таки", "по-моему", "когда-нибудь", "что-нибудь", "кое-что",
+                  "из-за", "по-русски", "во-первых", "какому-либо"],
+        # The last eight: written without the hyphen, or with one that doesn't belong.
+        misspellings=["превет", "спосибо", "харашо", "пожалуйсто", "здраствуйте", "севодня",
+                      "ктото", "чтото", "всетаки", "помоему", "когданибудь", "по-этому", "что-бы", "как-будто"],
     )
     expect_top(model, "доброе", "утро", 3)
     expect_top(model, "добрый", "день", 5)
@@ -476,9 +543,9 @@ def ukrainian_probes(model: dict) -> None:
         model,
         contexts=["я", "не", "що", "це", "в"],
         required=["я", "не", "що", "це", "привіт", "дякую", "будь", "ласка", "добре", "сьогодні", "її", "є",
-                  "м'ясо", "здоров'я"],
+                  "м'ясо", "здоров'я", "будь-який", "коли-небудь", "по-моєму", "врешті-решт"],
         # Russian spellings typed on a Ukrainian keyboard: the dictionary gate must keep them out.
-        misspellings=["спасибо", "сегодня", "хорошо", "пожалуйста"],
+        misspellings=["спасибо", "сегодня", "хорошо", "пожалуйста", "что-то", "кого-то", "будь-ласка"],
     )
     # "доброго ранку" (good morning), not "добрий день": in Tatoeba's Ukrainian "добрий день" is
     # rare (8 sentences, 2026-12-11) and "добрий" mostly precedes people ("добрий учитель"),
@@ -593,6 +660,8 @@ LANGS = {
         code="fr_FR",
         name="French",
         letters="abcdefghijklmnopqrstuvwxyzàâæçéèêëîïôœùûüÿ",
+        hyphens=True,
+        hyphen_noise=frozenset({"ii", "ya", "es-ce", "peux-être"}),
         apostrophes=True,
         clitics=("jusqu'", "lorsqu'", "puisqu'", "quoiqu'", "qu'", "l'", "d'", "j'", "n'", "s'", "c'", "m'", "t'"),
         clitic_cases=("l'homme", "L'Homme", "qu'il", "jusqu'à", "lorsqu'on", "c'est", "j'ai", "d'accord",
@@ -642,6 +711,13 @@ LANGS = {
         code="ru_RU",
         name="Russian",
         letters="абвгдеёжзийклмнопрстуфхцчшщъыьэюя",
+        hyphens=True,
+        # что-то, кому-нибудь, чьих-либо; по-тайски, по-волчьи. Not "по-…ому": "по-этому", a common
+        # misspelling, has the same shape.
+        hyphen_pattern=re.compile(
+            "^(?:кто|кого|кому|кем|ком|что|чего|чему|чем|чём|как|где|куда|откуда|когда|почему|зачем|отчего|сколько"
+            "|как(?:ой|ая|ое|ие|ого|ому|им|ом|ую|их|ими)|чей|чья|чь(?:ё|е|и|его|ему|им|ём|ем|их|ими|ю|ей))-(?:то|нибудь|либо)$"
+            "|^по-[а-яё]+(?:ски|цки|ьи)$"),
         accent_marks=frozenset("\u0308"),
         # Russian inflects heavily: a 150k list leaves out forms people type every day.
         vocab=200_000,
@@ -732,6 +808,8 @@ LANGS = {
         code="uk_UA",
         name="Ukrainian",
         letters="абвгґдеєжзиіїйклмнопрстуфхцчшщьюя",
+        hyphens=True,
+        hyphens_from_subtitles=False,
         # The apostrophe is part of the spelling: м'ясо, здоров'я.
         apostrophes=True,
         vocab=200_000,

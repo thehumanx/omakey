@@ -252,6 +252,14 @@ internal fun AutocorrectToggle(settings: AutocorrectSettings, autocorrectPrefere
         checked = settings.autocorrectEnabled,
         onCheckedChange = autocorrectPreferences::setAutocorrectEnabled,
     )
+    if (settings.autocorrectEnabled) {
+        SettingToggle(
+            key = SettingKey.STRONGER_AUTOCORRECT,
+            description = "For typing fast: fixes words with several slips too. It guesses wrong a little more often, names most of all.",
+            checked = settings.strongerAutocorrect,
+            onCheckedChange = autocorrectPreferences::setStrongerAutocorrect,
+        )
+    }
 }
 
 @Composable

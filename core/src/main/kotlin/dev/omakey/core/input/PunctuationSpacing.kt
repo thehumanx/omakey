@@ -10,7 +10,8 @@ import dev.omakey.core.input.BoundarySpaces.Pending
  * One rule, [takesSpace], decides both, so a mark or a closer behaves the same after either:
  *  - **Punctuation** goes before the space ("?!", "...", "test ," → "test, ").
  *  - **A closing bracket or quote** does too ("word.)", "\"Hello.\""), except after a space the
- *    user typed: that one was meant.
+ *    user typed: that one was meant. Except ")", which never has one before it, and ends a
+ *    message as a smile in Russian ("Спасибо! )" → "Спасибо!) "; email, 2027-01-01).
  *  - **A digit, when the mark sits between digits** ("3.14", "1,000", "10:30") goes straight after
  *    the mark, so numbers aren't broken apart.
  *
@@ -26,6 +27,8 @@ object PunctuationSpacing {
     /** Unambiguous closers. A straight double quote is one only while a quote is open
      * ([quoteOpen]). The straight single quote is left out: it is an apostrophe too ("'90s"). */
     private val CLOSERS: Set<Char> = setOf(')', ']', '}', '”', '’', '»', '›')
+
+    private const val OPENERS = "([{"
 
     /** Marks that sit inside numbers: 3.14, 1,000, 10:30. */
     private val NUMERIC: Set<Char> = setOf('.', ',', ':')
@@ -68,7 +71,8 @@ object PunctuationSpacing {
             Pending.AFTER_MARK -> endsWithMarkSpace(textBefore) &&
                 (char in SPACED || closes || (char.isDigit() && inNumber(textBefore)))
             Pending.TYPED_WORD, Pending.PICKED_WORD -> beforeSpace.isLetterOrDigit() &&
-                if (char in SPACED) language != "fr" || char !in FRENCH_SPACED_BEFORE else closes && pending == Pending.PICKED_WORD
+                if (char in SPACED) language != "fr" || char !in FRENCH_SPACED_BEFORE else closes && (pending == Pending.PICKED_WORD || char == ')')
+            Pending.TYPED_OTHER -> char == ')' && !beforeSpace.isWhitespace() && beforeSpace !in OPENERS
         }
     }
 

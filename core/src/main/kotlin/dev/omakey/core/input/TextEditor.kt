@@ -33,6 +33,10 @@ class TextEditor(
 
     private fun isWordChar(c: Char): Boolean = profile().isWordChar(c)
 
+    /** Whether words joined by a hyphen are one word ("кто-то"), which the vocabulary knows. Set by
+     * the keyboard; see [HyphenatedWords]. */
+    var isHyphenatedWord: (String) -> Boolean = { false }
+
     /** Word deletion groups digits with letters ("abc123" is one swipe), as it always has. */
     private fun isWordOrDigit(c: Char): Boolean = isWordChar(c) || c.isDigit()
 
@@ -351,9 +355,9 @@ class TextEditor(
         val connection = ic ?: return null
         val before = connection.getTextBeforeCursor(MAX_CURSOR_CONTEXT_CHARS, 0)?.toString() ?: ""
         val after = connection.getTextAfterCursor(MAX_CURSOR_CONTEXT_CHARS, 0)?.toString() ?: ""
-        val beforePart = before.takeLastWhile(::isWordChar)
-        val afterPart = after.takeWhile(::isWordChar)
-        if (beforePart.isEmpty() && afterPart.isEmpty()) return null
+        val around = HyphenatedWords.around(before + after, before.length, ::isWordChar, isHyphenatedWord) ?: return null
+        val beforePart = before.substring(around.first)
+        val afterPart = after.substring(0, around.last + 1 - before.length)
         return WordAtCursor(word = beforePart + afterPart, charsBeforeCursor = beforePart.length, charsAfterCursor = afterPart.length)
     }
 
@@ -386,7 +390,7 @@ class TextEditor(
         while (index > 0 && !isWordChar(textBefore[index - 1])) index--
         val separator = textBefore.substring(index, end)
         end = index
-        while (index > 0 && isWordChar(textBefore[index - 1])) index--
+        index = HyphenatedWords.startOf(textBefore, end, ::isWordChar, isHyphenatedWord)
         val word = textBefore.substring(index, end)
         if (word.isEmpty()) return null
         return WordBeforeCursor(word, separator)
@@ -399,10 +403,11 @@ class TextEditor(
      * punctuation or a line break leads up to the word, so it starts afresh. */
     fun wordPrecedingWordInFocus(): String? {
         val before = ic?.getTextBeforeCursor(MAX_CURSOR_CONTEXT_CHARS, 0)?.toString().orEmpty()
-        val focused = before.dropLastWhile { !isWordChar(it) }.dropLastWhile { isWordChar(it) }
+        val upToWord = before.dropLastWhile { !isWordChar(it) }
+        val focused = upToWord.take(HyphenatedWords.startOf(upToWord, upToWord.length, ::isWordChar, isHyphenatedWord))
         val previous = focused.trimEnd(' ')
         if (previous.length == focused.length) return null
-        return previous.takeLastWhile { isWordChar(it) }.ifEmpty { null }
+        return previous.substring(HyphenatedWords.startOf(previous, previous.length, ::isWordChar, isHyphenatedWord)).ifEmpty { null }
     }
 
     /**

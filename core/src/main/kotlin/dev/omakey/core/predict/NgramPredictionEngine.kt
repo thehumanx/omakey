@@ -41,6 +41,10 @@ class NgramPredictionEngine(
         limit: Int,
     ): List<String> {
         if (limit <= 0) return emptyList()
+        // A compound the model doesn't have ("кафе-бар") is followed by what follows its last part.
+        if (previousWord != null && '-' in previousWord && !isRealWord(previousWord.toLookupForm(profile.casing))) {
+            return suggestNext(null, previousWord.substringAfterLast('-'), currentPrefix, limit)
+        }
         profile.splitClitic(previousWord.orEmpty())?.let { (clitic, rest) ->
             return suggestNext(clitic, rest, currentPrefix, limit)
         }

@@ -25,12 +25,14 @@ class ExplicitWords private constructor(hidden: List<String>, quiet: List<String
     private val quietWords = quiet.filterNot { it.endsWith('*') }.toHashSet()
     private val quietStems = quiet.filter { it.endsWith('*') }.map { it.dropLast(1) }
 
-    /** [word] in lookup form; either word of a split counts. */
+    /** [word] in lookup form; either word of a split or of a hyphenated word counts. */
     fun isHidden(word: String): Boolean =
-        if (' ' in word) word.split(' ').any(::isHidden) else word in hiddenWords || hiddenStems.any(word::startsWith)
+        if (isSeveral(word)) word.split(' ', '-').any(::isHidden) else word in hiddenWords || hiddenStems.any(word::startsWith)
 
     fun isNeverGuessed(word: String): Boolean =
-        isHidden(word) || word in quietWords || quietStems.any(word::startsWith)
+        if (isSeveral(word)) word.split(' ', '-').any(::isNeverGuessed) else isHidden(word) || word in quietWords || quietStems.any(word::startsWith)
+
+    private fun isSeveral(word: String) = ' ' in word || '-' in word
 
     /** Whether the likeliest words after [previousId] show the model learned it from porn. */
     fun isExplicitContext(model: LanguageModel, previousId: Int): Boolean =

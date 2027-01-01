@@ -404,6 +404,8 @@ class KeyboardViewModel(
     )
 
     init {
+        autocorrectIndex.stronger = { autocorrectPreferences.settings.value.strongerAutocorrect }
+        textEditor.isHyphenatedWord = { it == words.bufferedWord || autocorrectIndex.isKnown(it) }
         // Keeps an already-open keyboard in sync if the user changes theme/layout settings from
         // Settings while the IME view is alive (same process, different Activity).
         themeRepository.currentTheme
@@ -851,6 +853,7 @@ class KeyboardViewModel(
      * the next key, never applied by itself.
      */
     private fun offerWordFix() {
+        if (offerHyphen()) return
         val typed = previousLeftAsTyped ?: return
         val next = words.lastCommittedCased ?: return
         if (!fieldAllowsAutocorrect || !profile.autoApplyCorrections || selectionActive || transliterating()) return
@@ -868,6 +871,23 @@ class KeyboardViewModel(
         }
     }
 
+    /** "когда нибудь" was typed for "когда-нибудь": offers the two joined, in the same chip. */
+    private fun offerHyphen(): Boolean {
+        if (!autocorrectIndex.hasHyphenatedWords || !fieldAllowsAutocorrect || selectionActive || transliterating()) return false
+        val second = lastLeftAsTyped ?: return false
+        val first = previousLeftAsTyped ?: return false
+        val through = "$first $second${words.boundarySeparator}"
+        val text = textEditor.textBeforeCursor(through.length + 1)
+        // Whole words only: not the end of "кое-кто то".
+        if (!text.endsWith(through) || (text.length > through.length && !text.first().isWhitespace())) return false
+        val joined = autocorrectIndex.hyphenatedFrom(first, second) ?: return false
+        if (blockedWords().isBlocked(locale().id, joined)) return false
+        val typed = "$first $second"
+        val cased = WordCasing.forTyped(first, joined, profile, predictionEngine::spellingOf)
+        _uiState.update { it.copy(wordFix = WordFix(typed, cased, through)) }
+        return true
+    }
+
     private fun clearWordFix() {
         wordFixJob?.cancel()
         wordFixJob = null
@@ -882,8 +902,16 @@ class KeyboardViewModel(
         if (!textEditor.replaceBefore(offer.through, fixed)) return
         undoHistory.breakCoalescing()
         pushUndo(TextEdit(removed = offer.through, inserted = fixed))
-        words.retargetPreviousToLast(offer.fix)
         previousLeftAsTyped = null
+        if (' ' in offer.typed) {
+            // Two words became one: it is the last word now, with what came before them as context.
+            discardPendingLearn()
+            lastLeftAsTyped = null
+            rereadContext()
+            refreshSuggestions(checkContextualCorrection = true)
+            return
+        }
+        words.retargetPreviousToLast(offer.fix)
         // Finishing the next word counted it as used; it was a typo, so that is taken back. A word
         // the user really uses or saved is trusted, and so was never offered a fix.
         scope.launch { predictionEngine.deleteWord(offer.typed) }
@@ -1691,7 +1719,7 @@ class KeyboardViewModel(
         discardPendingLearn()
         // The word is already finished (autocorrect only fires at a boundary), so no later
         // flushWordBuffer will stage it: stage it here, to survive the next word like any other.
-        if (undoesAutocorrect && incognitoPreferences.shouldLearn() && profile.isWord(original)) {
+        if (undoesAutocorrect && incognitoPreferences.shouldLearn() && profile.isWordOrHyphenated(original)) {
             pendingLearn = PendingLearn(word = original, previousWord = null, keptOverCorrection = true)
         }
         refreshNextWords()
@@ -2067,6 +2095,7 @@ class KeyboardViewModel(
         // Typing means the user isn't pasting the clip just copied.
         dismissClipOffer()
         cancelBlockSuggestion()
+        if (!profile.isWord(rawText)) closeOpenHyphen()
         // Before anything is typed: the space that just ended a word goes after a mark typed now
         // ("test ," → "test, "), and a space this keyboard just added after punctuation may have
         // to go first ("?!", "3.14").
@@ -2144,6 +2173,8 @@ class KeyboardViewModel(
                 dev.omakey.core.input.WordFragment.canResume(textEditor.textBeforeCursor(it.length + 1), it, profile::isWordChar)
         }
         resumableWord = null
+        // "кто-" with its hyphen typed earlier (deleted back to, or after a fix to "кто").
+        if (resumed == null && isWordText && words.isBufferEmpty) openHyphen()
         if (resumed != null) {
             // The word's own choices were on the bar for it as a finished word; it is being typed now.
             activeCorrection = null
@@ -2169,6 +2200,8 @@ class KeyboardViewModel(
                 (endsWord || textEditor.textBeforeCursor(2).let { it.length == 2 && profile.isWordChar(it[0]) })
             words.boundarySeparator = separator
             val char = text.singleOrNull()
+            // Not after a fix, which a backspace now takes back; then the next letter opens it.
+            val opened = char == dev.omakey.core.input.HyphenatedWords.HYPHEN && lastAutocorrect == null && openHyphen()
             // Real bug, fixed: this used to pass checkContextualCorrection = true for *every*
             // non-letter character, including digits and arbitrary symbols-page characters (@, #,
             // $, ...) that never actually end a word the way sentence punctuation does. Since
@@ -2180,7 +2213,7 @@ class KeyboardViewModel(
             // committed, reappearing every time the user typed a digit/symbol with no live word
             // buffered. Only [punctuationCycle]'s actual sentence-ending/quoting characters (also
             // reused by swipe up/down's own punctuation-cycling) should re-trigger that check.
-            refreshSuggestions(checkContextualCorrection = char != null && char in punctuationCycle)
+            refreshSuggestions(checkContextualCorrection = char != null && char in punctuationCycle && !opened)
             if (char == '=') tryShowCalculatorResult()
         }
         val opensSentence = text.length == 1 && text[0] in profile.openingPunctuation
@@ -2196,6 +2229,40 @@ class KeyboardViewModel(
         }
     }
 
+
+    /**
+     * Right after "кто-", when words of the language start that way: the word goes on over the
+     * hyphen, so "кто-то" is completed, corrected, learned and followed as one word. Anything else
+     * before a hyphen stays a finished word, as in a language without such words. True when opened.
+     */
+    private fun openHyphen(): Boolean {
+        if (!autocorrectIndex.hasHyphenatedWords || words.isBufferNotEmpty || transliterating()) return false
+        val head = dev.omakey.core.input.HyphenatedWords
+            .headsBefore(textEditor.textBeforeCursor(CONTEXT_CHARS), profile::isWordChar)
+            .firstOrNull(autocorrectIndex::startsHyphenated) ?: return false
+        val open = head + dev.omakey.core.input.HyphenatedWords.HYPHEN
+        // The first half was staged, and noted, as a word of its own.
+        discardPendingLearn()
+        lastLeftAsTyped = previousLeftAsTyped
+        activeCorrection = null
+        words.resumeWord(open)
+        // Typed a moment ago, its step becomes the whole word's; older, the whole word's replaces it.
+        val step = undoHistory.takeBackLast(open)
+        pendingSelectionReplacement = if (step != null) step.removed.ifEmpty { null } else open
+        rereadContext()
+        return true
+    }
+
+    /** No letter followed the hyphen of [openHyphen] ("кто- ", "кто--"): the word ended before it. */
+    private fun closeOpenHyphen() {
+        if (!words.bufferedWord.endsWith(dev.omakey.core.input.HyphenatedWords.HYPHEN)) return
+        settleLiveWord()
+        words.clearBuffer()
+        pendingSelectionReplacement = null
+        activeCorrection = null
+        rereadContext()
+        words.boundarySeparator = dev.omakey.core.input.HyphenatedWords.HYPHEN.toString()
+    }
 
     /** Takes back the space this keyboard or the spacebar just put in, when [next] is a mark or a
      * closer that belongs before it ([PunctuationSpacing.takesSpace]); returns whether it did. The
@@ -2273,6 +2340,7 @@ class KeyboardViewModel(
     }
 
     private fun onSpace() {
+        closeOpenHyphen()
         if (transliterating() && translit.isComposing) {
             commitTranslit(separator = " ")
             spaces.spaceCommitted()
@@ -2390,6 +2458,7 @@ class KeyboardViewModel(
     }
 
     private fun onEnter() {
+        closeOpenHyphen()
         spaces.settle()
         if (translit.isComposing) commitTranslit(separator = "")
         val action = _uiState.value.enterAction
@@ -2521,6 +2590,8 @@ class KeyboardViewModel(
             AutoCapitalization.alwaysCapitalized(typed, profile)?.let { return BoundaryChange(it, isFix = false) }
         }
         if (!profile.autoApplyCorrections || !settings.autocorrectEnabled) return null
+        // "нью-", "là-": half a word so far, to be judged whole.
+        if (separator == "-" && autocorrectIndex.startsHyphenated(typed)) return null
         val correctedLower = autocorrectIndex.correct(typed, correctionContext(), words.taps()) ?: return null
         // Never into a word the user said never to suggest.
         if (blockedWords().isBlocked(locale().id, correctedLower)) return null
@@ -2784,7 +2855,7 @@ class KeyboardViewModel(
         val before = textEditor.textBeforeCursor(CONTEXT_CHARS)
         if (!before.endsWith(live)) return
         val finished = before.dropLast(live.length)
-        val found = dev.omakey.core.input.WordTracker.wordsOf(finished, profile::isWordChar)
+        val found = dev.omakey.core.input.WordTracker.wordsOf(finished, profile::isWordChar, autocorrectIndex::isKnown)
         words.apostropheOpen = finished.lastOrNull()?.let { it in dev.omakey.core.input.WordTracker.APOSTROPHES } == true &&
             finished.getOrNull(finished.length - 2)?.let(profile::isWordChar) == true
         words.restoreContext(found.lastOrNull(), found.getOrNull(found.size - 2))
@@ -3257,7 +3328,7 @@ class KeyboardViewModel(
         // Read whole: "don't" ends as its "t".
         val pairedWith = typedRightAfter(committed.previousWord, words.lastCommitted)
         pendingLearn = if (incognitoPreferences.shouldLearn() && lastAutocorrect == null &&
-            profile.isWord(word) && word != colonEmojiWord
+            profile.isWordOrHyphenated(word) && word != colonEmojiWord
         ) {
             // The word before this one, read before the commit shifted it — see
             // [WordTracker.commitWord] for why that comes back from the call rather than being
