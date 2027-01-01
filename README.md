@@ -144,6 +144,8 @@ A few finer points:
   its own, that's a setting.
 - **Swipe up and down** also work on a word you wrote a minute ago: tap into it and swipe. Swipe up on
   a saved word to forget it, or on a word that came with the keyboard to remove it.
+- **Delete back to a word omakey changed** and it still knows what you typed: swipe up to get it back,
+  or down for the other choices.
 - **Holding the spacebar** clears the keys away into a trackpad. Slide up or down to change line, move
   quickly to go further, or slide onto "Select all" at the top.
 - **Shift on selected text** goes through Title Case, CAPITALS and lowercase.
