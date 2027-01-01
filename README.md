@@ -63,6 +63,8 @@ it too, and kind people from Reddit, GitHub and email keep making it better.
 **7.3.1**
 - Words with a hyphen in Russian, French and Ukrainian: «кто-то», "peut-être", «будь-який». Forget the
   hyphen and omakey puts it back. Update the language pack in Settings → Languages to get them.
+- Stronger autocorrect, if you type fast and want more slips fixed. Settings → Corrections & suggestions.
+- A ")" after a space moves next to the word, so a smile sits where it should.
 - Delete back to a word omakey corrected earlier and swipe up: what you typed comes back.
 
 Older releases are in the [changelog](CHANGELOG.md).

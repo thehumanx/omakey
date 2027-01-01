@@ -9,6 +9,9 @@ data class AutocorrectSettings(
     /** Off for fresh installs (developer's call, 2026-11-24): suggestions still offer fixes;
      * nothing is replaced unless switched on. InstallDefaults keeps updating installs on "on". */
     val autocorrectEnabled: Boolean = false,
+    /** Off by default: with autocorrect on, fixes words with more slips in them, and guesses wrong a
+     * little more often ([AutocorrectIndex.stronger]; user feedback, 2027-01). */
+    val strongerAutocorrect: Boolean = false,
     val autoCapitalizeEnabled: Boolean = true,
     /** On for fresh installs since the design pass (InstallDefaults pins the old "off" for
      * updating installs) — tapping space twice quickly
@@ -55,6 +58,10 @@ class AutocorrectPreferences(context: Context) {
         store.edit { putBoolean(KEY_AUTOCORRECT_ENABLED, enabled) }
     }
 
+    fun setStrongerAutocorrect(enabled: Boolean) {
+        store.edit { putBoolean(KEY_STRONGER_AUTOCORRECT, enabled) }
+    }
+
     fun setAutoCapitalizeEnabled(enabled: Boolean) {
         store.edit { putBoolean(KEY_AUTO_CAPITALIZE_ENABLED, enabled) }
     }
@@ -87,6 +94,7 @@ class AutocorrectPreferences(context: Context) {
 
     private fun load(prefs: SharedPreferences) = AutocorrectSettings(
         autocorrectEnabled = prefs.getBoolean(KEY_AUTOCORRECT_ENABLED, false),
+        strongerAutocorrect = prefs.getBoolean(KEY_STRONGER_AUTOCORRECT, false),
         autoCapitalizeEnabled = prefs.getBoolean(KEY_AUTO_CAPITALIZE_ENABLED, true),
         doubleTapSpaceForPeriod = prefs.getBoolean(KEY_DOUBLE_TAP_SPACE_FOR_PERIOD, true),
         autoSpaceAfterPunctuation = prefs.getBoolean(KEY_AUTO_SPACE_AFTER_PUNCTUATION, false),
@@ -102,6 +110,7 @@ class AutocorrectPreferences(context: Context) {
     internal companion object {
         const val PREFS_NAME = "omakey_autocorrect_prefs"
         const val KEY_AUTOCORRECT_ENABLED = "autocorrect_enabled"
+        const val KEY_STRONGER_AUTOCORRECT = "stronger_autocorrect"
         const val KEY_AUTO_CAPITALIZE_ENABLED = "auto_capitalize_enabled"
         const val KEY_DOUBLE_TAP_SPACE_FOR_PERIOD = "double_tap_space_for_period"
         const val KEY_DOUBLE_TAP_SPACE_WINDOW_MS = "double_tap_space_window_ms"

@@ -50,15 +50,46 @@ class AutocorrectIndex(
     private val contractionRatio: Float = CONTRACTION_RATIO,
     /** The score the best candidate must reach for [correct] to apply it silently; see
      * [CONFIDENCE_THRESHOLD]. */
-    private val confidenceThreshold: Float = CONFIDENCE_THRESHOLD,
+    confidenceThreshold: Float = CONFIDENCE_THRESHOLD,
     /** How far the best candidate must lead the next one for [correct] to apply it; see
      * [AMBIGUITY_MARGIN]. */
-    private val ambiguityMargin: Float = AMBIGUITY_MARGIN,
+    ambiguityMargin: Float = AMBIGUITY_MARGIN,
     /** A best candidate scoring at least this needs only [strongMargin] over the next; see
      * [STRONG_SCORE]. */
-    private val strongScore: Float = STRONG_SCORE,
-    private val strongMargin: Float = STRONG_MARGIN,
+    strongScore: Float = STRONG_SCORE,
+    strongMargin: Float = STRONG_MARGIN,
 ) {
+    /** When [correct] changes a word unasked, and how far from the letters typed it looks. */
+    internal data class Gates(
+        /** See [CONFIDENCE_THRESHOLD]. */
+        val confidence: Float,
+        /** See [AMBIGUITY_MARGIN]. */
+        val margin: Float,
+        /** See [STRONG_SCORE]. */
+        val strongScore: Float,
+        val strongMargin: Float,
+        /** Words at least this long may be three, and four, edits away. */
+        val thirdEditFrom: Int = Int.MAX_VALUE,
+        val fourthEditFrom: Int = Int.MAX_VALUE,
+        /** Share of [LanguageProfile.rareWordLead] a rare dictionary word must lose by. */
+        val rareLeadShare: Float = 1f,
+    ) {
+        /** How far the best candidate, scoring [score], must lead the next. */
+        fun leadFor(score: Float) = if (score >= strongScore) strongMargin else margin
+
+        fun editBound(length: Int, usual: Int) = when {
+            length >= fourthEditFrom -> 4
+            length >= thirdEditFrom -> 3
+            else -> usual
+        }
+    }
+
+    private val usualGates = Gates(confidenceThreshold, ambiguityMargin, strongScore, strongMargin)
+
+    /** Whether "Stronger autocorrect" is on ([STRONGER]); read on each use, like [removedWords]. */
+    @Volatile var stronger: () -> Boolean = { false }
+
+    private val gates: Gates get() = if (stronger()) STRONGER else usualGates
 
     @Volatile private var model: LanguageModel? = null
     @Volatile private var personal: PersonalLanguageModel = PersonalLanguageModel()
@@ -73,6 +104,7 @@ class AutocorrectIndex(
      */
     @Volatile var removedWords: () -> Set<String> = { emptySet() }
     @Volatile private var strictFloor: Float = Float.NEGATIVE_INFINITY
+    @Volatile private var strongerRareFloor: Float = Float.NEGATIVE_INFINITY
 
     /** Which letter each digit is the long-press of on the keyboard in use; see [DigitSlips]. Set
      * by the keyboard when the layout changes. */
@@ -226,6 +258,7 @@ class AutocorrectIndex(
         correctionFloor = floorAtRank(correctionRank)
         strictFloor = floorAtRank(strictRank)
         commonFloor = floorAtRank(COMMON_RANK)
+        strongerRareFloor = floorAtRank(STRONGER_RARE_RANK)
         hasHyphenatedWords = (0 until languageModel.alphabetSize).any { languageModel.alphabetChar(it) == HYPHEN }
         model = languageModel
     }
@@ -553,10 +586,10 @@ class AutocorrectIndex(
      * whatever it was, and 82% of such words were rewritten ("bibek" → "bike", "rohan" → "than",
      * "refinancing" → "financing"): the reports of autocorrect "changing words to different
      * words". The gates are the keep-it-as-typed reading competing on the same scale:
-     *  - [confidenceThreshold]: the best candidate must explain the letters well enough for how
+     *  - [Gates.confidence]: the best candidate must explain the letters well enough for how
      *    rare it is. A one-key slip into almost any word passes; two dropped letters only into a
      *    very common word.
-     *  - [ambiguityMargin]: it must clearly beat the next reading. Two near-equal guesses mean the
+     *  - [Gates.margin]: it must clearly beat the next reading. Two near-equal guesses mean the
      *    keyboard does not know, and the strip — which still offers both — is the place to ask.
      */
     fun correct(typed: String, context: Context = Context.NONE, taps: TouchTrace.Taps? = null): String? {
@@ -591,9 +624,9 @@ class AutocorrectIndex(
         if (scored.isEmpty()) return null
         val best = scored[0]
         if (dropsOneLetterWord(lower, best.text)) return null
-        if (best.score < confidenceThreshold) return null
+        if (best.score < gates.confidence) return null
         val runnerUp = scored.getOrNull(1)
-        val margin = if (best.score >= strongScore) strongMargin else ambiguityMargin
+        val margin = gates.leadFor(best.score)
         if (runnerUp != null && best.score - runnerUp.score < margin && !isAccentRestoration(lower, best.text) &&
             !isHyphenRestoration(lower, best.text)
         ) {
@@ -628,8 +661,8 @@ class AutocorrectIndex(
         if (best != null && isAccentRestoration(lower, best.text)) return best.text
         val parts = typed.split(HYPHEN)
         if (parts.all(::isKnown)) return null
-        if (best != null && best.score >= confidenceThreshold) {
-            val margin = if (best.score >= strongScore) strongMargin else ambiguityMargin
+        if (best != null && best.score >= gates.confidence) {
+            val margin = gates.leadFor(best.score)
             if (scored.size < 2 || best.score - scored[1].score >= margin) return best.text
         }
         val fixed = parts.map { part -> correct(part)?.takeIf { ' ' !in it && HYPHEN !in it } ?: part }
@@ -690,7 +723,7 @@ class AutocorrectIndex(
     private fun isRare(lower: String): Boolean {
         val languageModel = model ?: return false
         val id = languageModel.indexOf(lower)
-        return id != LanguageModel.NO_WORD && languageModel.unigramLogProbability(id) < strictFloor
+        return id != LanguageModel.NO_WORD && languageModel.unigramLogProbability(id) < (if (stronger()) strongerRareFloor else strictFloor)
     }
 
     /**
@@ -709,12 +742,12 @@ class AutocorrectIndex(
         val id = languageModel.indexOf(lower)
         val scored = rankedCorrections(lower, context, taps)
         val best = scored.firstOrNull() ?: return null
-        if (' ' in best.text || best.score < confidenceThreshold) return null
+        if (' ' in best.text || best.score < gates.confidence) return null
         val asTyped = channel.languageModelWeight *
             personal.adjustById(id, languageModel.logProbability(id, context.previousId, context.beforePreviousId))
-        if (best.score - asTyped < profile.rareWordLead) return null
+        if (best.score - asTyped < profile.rareWordLead * gates.rareLeadShare) return null
         val runnerUp = scored.getOrNull(1)
-        if (runnerUp != null && best.score - runnerUp.score < ambiguityMargin) return null
+        if (runnerUp != null && best.score - runnerUp.score < gates.margin) return null
         return best.text
     }
 
@@ -777,9 +810,9 @@ class AutocorrectIndex(
         if (!profile.isWord(lower) || isKnownForCorrection(lower)) return null
         val scored = (shortWordScores(lower, context, taps) ?: return null).second.filter { mayOffer(it.text, lower) }
         val best = scored.firstOrNull() ?: return null
-        if (best.score < confidenceThreshold) return null
+        if (best.score < gates.confidence) return null
         val runnerUp = scored.getOrNull(1)
-        if (runnerUp != null && best.score - runnerUp.score < ambiguityMargin) return null
+        if (runnerUp != null && best.score - runnerUp.score < gates.margin) return null
         return best.text
     }
 
@@ -792,9 +825,9 @@ class AutocorrectIndex(
         val (typedScore, all) = shortWordScores(lower, context, taps) ?: return null
         val scored = all.filter { mayOffer(it.text, lower) }
         val best = scored.firstOrNull() ?: return null
-        if (best.score < confidenceThreshold || best.score - typedScore < profile.rareWordLead) return null
+        if (best.score < gates.confidence || best.score - typedScore < profile.rareWordLead * gates.rareLeadShare) return null
         val runnerUp = scored.getOrNull(1)
-        if (runnerUp != null && best.score - runnerUp.score < ambiguityMargin) return null
+        if (runnerUp != null && best.score - runnerUp.score < gates.margin) return null
         return best.text
     }
 
@@ -962,7 +995,7 @@ class AutocorrectIndex(
      * best first, before its gates. Internal so tests can see why a word was or wasn't changed. */
     internal fun rankedCorrections(lower: String, context: Context = Context.NONE, taps: TouchTrace.Taps? = null): List<Scored> {
         val scored = ArrayList<Scored>(SCORED_CAPACITY)
-        collectCandidates(lower, correctionFloor, context, maxEdits, taps, scored)
+        collectCandidates(lower, correctionFloor, context, gates.editBound(lower.length, maxEdits), taps, scored)
         // Never two words out of one typed with a hyphen: "кафе-бар" is not "кафе бар".
         if (HYPHEN !in lower) correctSplitCandidate(lower, context, allowSlip = scored.isEmpty())?.let { scored += it }
         scored.sortByDescending { it.score }
@@ -1445,6 +1478,30 @@ class AutocorrectIndex(
          */
         const val STRONG_SCORE = -5f
         const val STRONG_MARGIN = 0.65f
+
+        /**
+         * "Stronger autocorrect" (off by default; asked for by email, 2027-01-01, for typing fast
+         * without looking). Swept 2027-01-01 on sentences typed with Gaussian taps, positions
+         * used. Fixed / wrong in % of mistyped words, at light (0.30) and fast (0.42) noise, and
+         * correct words changed:
+         * ```
+         *            usual                                 stronger
+         * English    83.2 / 1.0   62.5 / 2.8   0.125      87.6 / 1.5   79.3 / 3.1   0.200
+         * Russian    79.0 / 0.7   57.9 / 2.2   0.042      86.3 / 1.8   75.0 / 3.2   0.075
+         * German     77.4 / 1.7   60.2 / 3.7   0.117      84.3 / 1.5   76.5 / 3.2   0.167
+         * ```
+         * Most of it is reach: a fast word has three or four neighbouring slips, and the taps price
+         * each one as likely. Unknown names are rewritten more often: 14.3 → 19.3 %.
+         * Lowering [CONFIDENCE_THRESHOLD] instead fixes nothing more and doubles the wrong ones, so
+         * it stays; margins of 0.5 / 0.3 add a point of fixes for a point and a half of wrong ones.
+         */
+        val STRONGER = Gates(
+            CONFIDENCE_THRESHOLD, margin = 0.65f, strongScore = STRONG_SCORE, strongMargin = 0.4f,
+            thirdEditFrom = 4, fourthEditFrom = 7, rareLeadShare = 0.6f,
+        )
+
+        /** [STRICT_RANK] for [correctRareWord], in [STRONGER]. */
+        const val STRONGER_RARE_RANK = 4_000
 
         /**
          * When [recheck] offers a fix: how far it must beat a dictionary word as typed

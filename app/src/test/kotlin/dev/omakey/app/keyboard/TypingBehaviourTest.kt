@@ -220,6 +220,40 @@ class TypingBehaviourTest {
         assertEquals("example! a|", withCursor.lowercase())
     }
 
+    @Test fun `a closing parenthesis goes against what it follows, as a smile too`() {
+        for ((typed, expected) in listOf(
+            "thanks )" to "Thanks) |", "thanks )))" to "Thanks))) |", "thanks! )" to "Thanks!) |", "(thanks )" to "(Thanks) |",
+            "thanks  )" to "Thanks  )|", "thanks (" to "Thanks (|", "thanks ]" to "Thanks ]|",
+        )) with(keyboard(configure = { autocorrect.setDoubleTapSpaceForPeriod(false) })) {
+            type(typed)
+            assertEquals(typed, expected.lowercase(), withCursor.lowercase())
+        }
+        with(keyboard(configure = { autocorrect.setPunctuationAgainstWord(false) })) {
+            type("thanks )")
+            assertEquals("Thanks )|", withCursor)
+        }
+    }
+
+    @Test fun `a smile after a space is one undo step back`() = with(keyboard()) {
+        type("thanks )")
+        undo()
+        assertEquals("Thanks |", withCursor)
+    }
+
+    @Test fun `stronger autocorrect fixes a word with three slips, and Backspace still takes it back`() {
+        with(keyboard()) { type("probkwns "); assertEquals("Probkwns |", withCursor) }
+        with(keyboard(configure = { autocorrect.setStrongerAutocorrect(true) })) {
+            type("probkwns ")
+            assertEquals("Problems |", withCursor)
+            backspace()
+            assertEquals("Probkwns|", withCursor)
+        }
+        with(keyboard(autocorrect = false, configure = { autocorrect.setStrongerAutocorrect(true) })) {
+            type("probkwns ")
+            assertEquals("Probkwns |", withCursor)
+        }
+    }
+
     @Test fun `with moving punctuation off a mark stays where it was typed`() = with(keyboard(configure = { autocorrect.setPunctuationAgainstWord(false) })) {
         type("example")
         space()

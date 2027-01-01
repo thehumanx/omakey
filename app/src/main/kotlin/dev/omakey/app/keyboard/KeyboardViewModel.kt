@@ -404,6 +404,7 @@ class KeyboardViewModel(
     )
 
     init {
+        autocorrectIndex.stronger = { autocorrectPreferences.settings.value.strongerAutocorrect }
         textEditor.isHyphenatedWord = { it == words.bufferedWord || autocorrectIndex.isKnown(it) }
         // Keeps an already-open keyboard in sync if the user changes theme/layout settings from
         // Settings while the IME view is alive (same process, different Activity).

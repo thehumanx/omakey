@@ -24,6 +24,8 @@ class BoundarySpaces(private val now: () -> Long) {
         AFTER_MARK,
         /** The user's own (the spacebar, swipe right), ending a word. */
         TYPED_WORD,
+        /** The user's own, after anything else ("Thanks! ", "😂 "). */
+        TYPED_OTHER,
         /** This keyboard's, finishing a picked word. */
         PICKED_WORD,
     }
@@ -34,6 +36,9 @@ class BoundarySpaces(private val now: () -> Long) {
     /** A space just ended a word (the spacebar, swipe right, a picked word); a mark typed next
      * may take its place ("test ," → "test, ", issue #29). */
     private var wordSpace = false
+
+    /** A space was typed after something other than a word. */
+    private var otherSpace = false
 
     /** That word space came from picking a word, not from the spacebar: a space typed next by
      * habit is that one, not a second ("your  "). Only while [wordSpace] still holds. */
@@ -46,6 +51,7 @@ class BoundarySpaces(private val now: () -> Long) {
      * space a mark may move. */
     fun spaceTyped(endsWord: Boolean) {
         wordSpace = endsWord
+        otherSpace = !endsWord
         lastSpaceAtMs = now()
     }
 
@@ -78,6 +84,7 @@ class BoundarySpaces(private val now: () -> Long) {
     fun settle() {
         autoSpace = false
         wordSpace = false
+        otherSpace = false
     }
 
     /** A new field, or anything else after which nothing from the last boundary applies. */
@@ -92,6 +99,7 @@ class BoundarySpaces(private val now: () -> Long) {
         val pending = when {
             autoSpace -> Pending.AFTER_MARK
             wordSpace -> if (pickedSpace) Pending.PICKED_WORD else Pending.TYPED_WORD
+            otherSpace -> Pending.TYPED_OTHER
             else -> Pending.NONE
         }
         settle()

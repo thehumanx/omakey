@@ -125,6 +125,7 @@ internal enum class SettingKey(
     LANGUAGES("Languages", SettingsSectionKey.LANGUAGES, listOf("download", "pack", "layout", "get more languages", "remove", "qwertz", "azerty", "dvorak", "colemak", "letters only", "keyboard layout"), sectionLevel = true),
     INSTALL_FROM_FILE("Install from file", SettingsSectionKey.LANGUAGES, listOf("zip", "language pack")),
     AUTOCORRECT("Autocorrect", SettingsSectionKey.CORRECTIONS, listOf("spelling", "typo", "fix")),
+    STRONGER_AUTOCORRECT("Stronger autocorrect", SettingsSectionKey.CORRECTIONS, listOf("aggressive", "fast typing", "fleksy", "more fixes", "typos")),
     NEXT_WORD_PREDICTION("Next-word prediction", SettingsSectionKey.CORRECTIONS, listOf("suggestions", "predict")),
     CANDIDATES_ON_KEYS("Word choices above letters", SettingsSectionKey.CORRECTIONS, listOf("word choices on the keys", "suggestions", "candidates", "suggestion bar", "large text", "fleksy", "cut off", "truncated")),
     SENTENCE_EMOJI("Emoji from the sentence", SettingsSectionKey.CORRECTIONS, listOf("emoji suggestions", "emoji prediction")),
