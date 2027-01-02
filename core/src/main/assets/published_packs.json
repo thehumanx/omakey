@@ -1,0 +1,138 @@
+{
+ "formatVersion": 1,
+ "generated": "2027-01-01",
+ "packs": [
+  {
+   "id": "de_DE",
+   "displayName": "German",
+   "nativeName": "Deutsch",
+   "packVersion": "1.3.0",
+   "packFormat": 1,
+   "minAppVersionCode": 72,
+   "sizeBytes": 5915959,
+   "sha256": "8a732c69a35bbf8821d5271827c1c7f2e2bb1f78b778514b5404b7c1c2bb91be",
+   "file": "de_DE-1.3.0.zip",
+   "license": "CC BY-SA 3.0 (derived in part from FrequencyWords); see sources"
+  },
+  {
+   "id": "en_GB",
+   "displayName": "English (UK)",
+   "nativeName": "English (UK)",
+   "packVersion": "1.1.0",
+   "packFormat": 1,
+   "minAppVersionCode": 78,
+   "sizeBytes": 7319995,
+   "sha256": "5fb39fb5fd7fb38941276e5dbaa00254b406f2c86c33205724fdca77f0100c6e",
+   "file": "en_GB-1.1.0.zip",
+   "license": "English model as in the app; British spellings from VarCon (permission notice in LICENSE-varcon.txt); see sources"
+  },
+  {
+   "id": "es_ES",
+   "displayName": "Spanish",
+   "nativeName": "Español",
+   "packVersion": "1.2.0",
+   "packFormat": 1,
+   "minAppVersionCode": 0,
+   "sizeBytes": 4749108,
+   "sha256": "702c7b6d8690c76265a81e201a36301516fb4b1e84cf0bbe1236d20235a09c0e",
+   "file": "es_ES-1.2.0.zip",
+   "license": "CC BY-SA 3.0 (derived in part from FrequencyWords); see sources"
+  },
+  {
+   "id": "fr_FR",
+   "displayName": "French",
+   "nativeName": "Français",
+   "packVersion": "1.3.0",
+   "packFormat": 1,
+   "minAppVersionCode": 0,
+   "sizeBytes": 5983033,
+   "sha256": "28b9a70ee41b79f1d31d36d34d363c7906d0df82c7054994eb417de782124f74",
+   "file": "fr_FR-1.3.0.zip",
+   "license": "CC BY-SA 3.0 (derived in part from FrequencyWords); see sources"
+  },
+  {
+   "id": "it_IT",
+   "displayName": "Italian",
+   "nativeName": "Italiano",
+   "packVersion": "1.2.0",
+   "packFormat": 1,
+   "minAppVersionCode": 0,
+   "sizeBytes": 6152630,
+   "sha256": "525157d1785e54517136aa09251234e2f9234b6a642341d69595f323978cd533",
+   "file": "it_IT-1.2.0.zip",
+   "license": "CC BY-SA 3.0 (derived in part from FrequencyWords); see sources"
+  },
+  {
+   "id": "ne_NP",
+   "displayName": "Nepali",
+   "nativeName": "नेपाली",
+   "packVersion": "1.2.0",
+   "packFormat": 1,
+   "minAppVersionCode": 0,
+   "sizeBytes": 6223165,
+   "sha256": "ba4d2f490393ff9e4b28c8535b3360acd176cafd22dd6696599da159c7c0dd7e",
+   "file": "ne_NP-1.2.0.zip",
+   "license": "CC BY-SA 4.0 (derived from Nepali Wikipedia); see sources"
+  },
+  {
+   "id": "pl_PL",
+   "displayName": "Polish",
+   "nativeName": "Polski",
+   "packVersion": "1.2.0",
+   "packFormat": 1,
+   "minAppVersionCode": 0,
+   "sizeBytes": 4323645,
+   "sha256": "d3ead55d86c75d726b46b6cfbaf5ebbea88a17405335cc115ed44b04a7420fd4",
+   "file": "pl_PL-1.2.0.zip",
+   "license": "CC BY-SA 3.0 (derived in part from FrequencyWords); see sources"
+  },
+  {
+   "id": "pt_BR",
+   "displayName": "Portuguese (Brazil)",
+   "nativeName": "Português (Brasil)",
+   "packVersion": "1.1.0",
+   "packFormat": 1,
+   "minAppVersionCode": 0,
+   "sizeBytes": 4771500,
+   "sha256": "69370538c2cc6471716cbd9624d1e4204714e67ea2be86cb11100b04774373c6",
+   "file": "pt_BR-1.1.0.zip",
+   "license": "CC BY-SA 3.0 (derived in part from FrequencyWords); see sources"
+  },
+  {
+   "id": "ru_RU",
+   "displayName": "Russian",
+   "nativeName": "Русский",
+   "packVersion": "1.3.0",
+   "packFormat": 1,
+   "minAppVersionCode": 29,
+   "sizeBytes": 7628880,
+   "sha256": "8c7e25d00753325784e3e1479be4efd6f7ad6779f78c4da0143343505a965421",
+   "file": "ru_RU-1.3.0.zip",
+   "license": "CC BY-SA 3.0 (derived in part from FrequencyWords); see sources"
+  },
+  {
+   "id": "tr_TR",
+   "displayName": "Turkish",
+   "nativeName": "Türkçe",
+   "packVersion": "1.1.0",
+   "packFormat": 1,
+   "minAppVersionCode": 78,
+   "sizeBytes": 6942665,
+   "sha256": "06889f0d44865c34d23546f85a2c9253a4f5ac1a6163974ef40f4c1d0f98bda2",
+   "file": "tr_TR-1.1.0.zip",
+   "license": "CC BY-SA 3.0 (derived in part from FrequencyWords); see sources"
+  },
+  {
+   "id": "uk_UA",
+   "displayName": "Ukrainian",
+   "nativeName": "Українська",
+   "packVersion": "1.3.0",
+   "packFormat": 1,
+   "minAppVersionCode": 0,
+   "sizeBytes": 3364793,
+   "sha256": "d78e9d19e20644ed1b20fe0796ccb5898011595dfeb24344d61fdb3efb646dc8",
+   "file": "uk_UA-1.3.0.zip",
+   "license": "CC BY-SA 3.0 (derived in part from FrequencyWords); see sources"
+  }
+ ]
+}

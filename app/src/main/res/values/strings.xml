@@ -12,7 +12,7 @@
         device. Two things use the network, and only these: checking for app updates (the button
         below, or automatically every 12 hours if \"Automatic update checks\" is on — it is by
         default), and downloading language packs, which happens only when you tap \"Get more
-        languages\" and choose one in Settings → Languages. Both talk only to omakey\'s GitHub
+        languages\" and choose one, or tap \"Update\" on one you have, in Settings → Languages. Both talk only to omakey\'s GitHub
         releases, and neither sends any typed text or other data.
     </string>
 </resources>

@@ -29,6 +29,13 @@ class LearnedWordEditsTest {
         }
     }
 
+    @Test
+    fun `a word with a hyphen is one word`() {
+        assertEquals(LearnedWordEdits.Edit("что-то", null), LearnedWordEdits.normalise("что-то", russian))
+        assertEquals(LearnedWordEdits.Edit("coca-cola", "Coca-Cola"), LearnedWordEdits.normalise("Coca-Cola", english))
+        for (bad in listOf("-", "что-", "-то", "что--то", "covid-19")) assertNull(bad, LearnedWordEdits.normalise(bad, russian))
+    }
+
     private fun row(word: String, frequency: Int, explicit: Boolean, lastUsed: Long) =
         WordEntity(word = word, frequency = frequency, isUserAdded = true, lastUsedTimestamp = lastUsed, explicit = explicit, locale = "en_US")
 

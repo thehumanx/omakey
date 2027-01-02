@@ -5,6 +5,27 @@ All notable changes to omakey are documented here. Format loosely follows
 
 ## [Unreleased]
 
+## [7.3.2] — 2027-01-02
+
+omakey now tells you when one of your languages has an update, and you can teach it words with a hyphen.
+
+If you type in Russian, French or Ukrainian, this is how you get the hyphenated words from 7.3.1: tap
+"Language update" on the bar, then Update.
+
+Thank you to Natalia, who wrote back to say «что-то» still wasn't right, and how to see it.
+
+### Added
+- **See when a language has an update.** The bar shows "Language update", and Settings → Languages has an
+  Update button right under the language. It used to be tucked away in "Get more languages", so the new
+  Russian, French and Ukrainian words were easy to miss. Nothing is downloaded until you tap Update.
+
+### Fixed
+- **An updated language works right away.** Some updates could wait until omakey was restarted, and
+  updating a language you had switched off turned it back on.
+- **Teach omakey a word with a hyphen, in any language.** Swipe up on «кафе-мурр» or "taco-thukpa" and it
+  learns the whole word. It used to learn only the last part, or take that part out of the dictionary.
+  Settings → Learned words → Add word takes them too.
+
 ## [7.3.1] — 2027-01-01
 
 Words with a hyphen in Russian, French and Ukrainian, a stronger autocorrect for fast typing, and a way

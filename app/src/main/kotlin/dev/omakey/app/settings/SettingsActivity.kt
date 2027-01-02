@@ -364,8 +364,13 @@ private fun SettingsScreen(
                         },
                     )
                 } else {
+                    val packUpdates by languagePacks.updates.collectAsState()
                     SettingsHome(
                         listState = homeListState,
+                        news = listOfNotNull(
+                            packUpdateSummary(packUpdates.filter { it.id in localeSettings.enabledIds }.map { it.displayName })
+                                ?.let { SettingsPage.LANGUAGES to it },
+                        ).toMap(),
                         onOpen = { nav = nav.openPage(it) },
                         onSearch = { nav = nav.openSearch() },
                         onOpenSystemSettings = onOpenSystemSettings,
@@ -655,6 +660,8 @@ private fun SettingsHome(
     onOpenSystemSettings: () -> Unit,
     onSwitchKeyboard: () -> Unit,
     summaries: Map<SettingsPage, String>,
+    /** Takes a page's second line while there is something to do there. */
+    news: Map<SettingsPage, String>,
 ) {
     val c = Omakey.colors
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -695,7 +702,7 @@ private fun SettingsHome(
                     SectionLabel(group.title)
                     SettingsCard(dividerInset = 70.dp) {
                         SettingsIndex.pagesIn(group).forEach { page ->
-                            HomeRow(page.title, summaries[page] ?: page.summary, page.icon()) { onOpen(page) }
+                            HomeRow(page.title, news[page] ?: summaries[page] ?: page.summary, page.icon(), isNews = page in news) { onOpen(page) }
                             // Snippets opens its own screen, so it isn't a page; it sits after Bar pages.
                             if (page == SettingsPage.BAR_PAGES) {
                                 HomeRow("Snippets", "Saved text and passwords", OmakeyIcons.Snippet) {
@@ -720,8 +727,9 @@ private fun SettingsHome(
 }
 
 @Composable
-private fun HomeRow(title: String, summary: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
+private fun HomeRow(title: String, summary: String, icon: androidx.compose.ui.graphics.vector.ImageVector, isNews: Boolean = false, onClick: () -> Unit) {
     SettingsRowLayout(
+        descriptionIsNews = isNews,
         title = title,
         description = summary,
         icon = icon,

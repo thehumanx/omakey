@@ -1,6 +1,6 @@
 # omakey privacy policy
 
-_Last updated: 2026-12-30_
+_Last updated: 2027-01-02_
 
 omakey is a keyboard, so it sees what you type. This page says what it does with that.
 
@@ -27,7 +27,8 @@ libraries in the app.
 ## What uses the network
 
 **Language packs.** Languages other than English are separate downloads. Nothing is
-fetched until you tap "Get more languages" in Settings → Languages and choose one. The download
+fetched until you tap "Get more languages" in Settings → Languages and choose one, or tap "Update" on
+one you have. omakey knows that a pack has an update from a list inside the app, not by asking. The download
 comes from omakey's public GitHub releases over HTTPS. Packs contain only data (a keyboard layout,
 word lists, a language model), never code, and are verified against a signed list before they are
 installed. The request does not include anything you typed or any other data about you. As with any

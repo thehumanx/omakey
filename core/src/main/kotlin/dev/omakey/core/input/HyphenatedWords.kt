@@ -43,6 +43,34 @@ object HyphenatedWords {
     }
 
     /**
+     * The whole run over hyphens that [word] is a part of, for teaching the keyboard a word it does
+     * not know: there the user says what one word is, not the vocabulary. [word] touches the cursor
+     * at the end of [before], or ends before the marks and spaces there. Null when [word] is no part
+     * of such a run, also when the text read back disagrees with it, or when the run starts in the
+     * middle of something: a number, or what [startsAfterApostrophe] refuses ("we're-…").
+     */
+    fun wholeOf(
+        word: String,
+        before: String,
+        after: String,
+        isWordChar: (Char) -> Boolean,
+        startsAfterApostrophe: (head: String) -> Boolean,
+    ): String? {
+        val touching = around(before + after, before.length, isWordChar) { true }
+        val text = if (touching != null) before + after else before.dropLastWhile { !isWordChar(it) }
+        val range = touching ?: around(text, text.length, isWordChar) { true } ?: return null
+        val whole = text.substring(range)
+        if (!isHyphenated(whole, isWordChar) || !"$HYPHEN$whole$HYPHEN".contains("$HYPHEN$word$HYPHEN")) return null
+        val glued = text.getOrNull(range.first - 1) ?: return whole
+        if (glued.isDigit()) return null
+        if (glued in WordTracker.APOSTROPHES) {
+            val head = text.substring(0, range.first - 1).takeLastWhile(isWordChar)
+            if (head.isNotEmpty() && !startsAfterApostrophe(head)) return null
+        }
+        return whole
+    }
+
+    /**
      * What stands before a hyphen at the end of [before] and may start a hyphenated word ("кто" in
      * "не кто-", "рио-де" in "рио-де-"), widest first. Empty when the text doesn't end in a hyphen
      * right after a letter.

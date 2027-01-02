@@ -4,6 +4,9 @@
 Signs with keystore/pack-signing-key.pem (ECDSA P-256, gitignored — back it up with the release
 keystore; losing it means shipping a new public key in an app update before any pack can change).
 
+Also copies the index to core/src/main/assets/published_packs.json, which is how the app knows that an
+installed pack has an update: commit it before building the release.
+
 It does not upload anything. Publishing is a separate, deliberate step:
 
     gh release create packs --title "Language packs" --notes "..." --latest=false   # once
@@ -74,6 +77,8 @@ def main() -> int:
     subprocess.run(["openssl", "dgst", "-sha256", "-verify", str(pub_path), "-signature", str(PACKS / "index.json.sig"),
                     str(index_path)], check=True, capture_output=True)
     pub_path.unlink()
+    # What the app compares installed packs with, without going online. Ships in the next release.
+    (REPO / "core/src/main/assets/published_packs.json").write_bytes(index_path.read_bytes())
     for entry in index["packs"]:
         print(f"{entry['id']} {entry['packVersion']}  {entry['file']}  {entry['sizeBytes']:,} bytes")
     print(f"wrote and verified {index_path.relative_to(REPO)} + .sig")

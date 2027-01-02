@@ -361,6 +361,14 @@ class TextEditor(
         return WordAtCursor(word = beforePart + afterPart, charsBeforeCursor = beforePart.length, charsAfterCursor = afterPart.length)
     }
 
+    /** The hyphenated word [word] is a part of, known or not; see [HyphenatedWords.wholeOf]. */
+    fun hyphenatedWhole(word: String): String? {
+        val connection = ic ?: return null
+        val before = connection.getTextBeforeCursor(MAX_CURSOR_CONTEXT_CHARS, 0)?.toString() ?: return null
+        val after = connection.getTextAfterCursor(MAX_CURSOR_CONTEXT_CHARS, 0)?.toString() ?: ""
+        return HyphenatedWords.wholeOf(word, before, after, ::isWordChar) { head -> profile().splitClitic("$head'x") != null }
+    }
+
     /** Replaces [word] (as previously returned by [wordAtCursor]) with [replacement], regardless
      * of where within the word the cursor was sitting — deletes both the before- and after-cursor
      * portions in one batched edit and leaves the cursor right after the replacement, matching how

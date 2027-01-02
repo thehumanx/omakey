@@ -401,8 +401,8 @@ private fun SuggestionBar(
                 onAcceptEmoji = viewModel::onEmojiSuggestionAccepted,
                 snippetOffer = uiState.snippetOffer,
                 onAcceptSnippet = viewModel::acceptSnippetOffer,
-                storeUpdateOffered = uiState.storeUpdateOffered,
-                onAcceptStoreUpdate = { viewModel.dismissStoreUpdate(tapped = true) },
+                updateOffer = uiState.updateOffer,
+                onAcceptUpdate = { viewModel.dismissUpdate(tapped = true) },
                 wordFix = uiState.wordFix,
                 onAcceptWordFix = viewModel::acceptWordFix,
                 clipOffer = uiState.clipOffer,
@@ -539,9 +539,9 @@ internal fun SuggestionsTabContent(
     /** A typed short code's snippet, offered first (see KeyboardViewModel.acceptSnippetOffer). */
     snippetOffer: dev.omakey.app.keyboard.SnippetOffer? = null,
     onAcceptSnippet: () -> Unit = {},
-    /** An update is waiting in the Play Store (see KeyboardViewModel.offerStoreUpdate). */
-    storeUpdateOffered: Boolean = false,
-    onAcceptStoreUpdate: () -> Unit = {},
+    /** An update is waiting (see KeyboardViewModel.offerUpdate). */
+    updateOffer: dev.omakey.app.keyboard.UpdateOffer? = null,
+    onAcceptUpdate: () -> Unit = {},
     /** A fix for the word before the one just finished (see KeyboardViewModel.offerWordFix). */
     wordFix: dev.omakey.app.keyboard.WordFix? = null,
     onAcceptWordFix: () -> Unit = {},
@@ -573,7 +573,7 @@ internal fun SuggestionsTabContent(
 
     // Only while there is genuinely nothing to show. A cold start that already has suggestions
     // (because the word was typed after loading finished) must not flash a placeholder over them.
-    if (loading && suggestions.isEmpty() && emojiSuggestions.isEmpty() && clipOffer == null && !storeUpdateOffered) {
+    if (loading && suggestions.isEmpty() && emojiSuggestions.isEmpty() && clipOffer == null && updateOffer == null) {
         Box(
             Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = if (isGridMode) 0.dp else 8.dp),
             contentAlignment = Alignment.CenterStart,
@@ -640,7 +640,7 @@ internal fun SuggestionsTabContent(
     val density = androidx.compose.ui.platform.LocalDensity.current
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().fillMaxHeight()) {
     // Offers (a snippet, a clip) are short-lived and keep the equal slots they always had.
-    val fitting = fitWhole && snippetOffer == null && wordFix == null && clipOffer == null && !storeUpdateOffered
+    val fitting = fitWhole && snippetOffer == null && wordFix == null && clipOffer == null && updateOffer == null
     val casing = LocalCasing.current
     // Each word's label, as the cell below draws it.
     fun labelOf(index: Int, suggestion: String): String {
@@ -749,10 +749,11 @@ internal fun SuggestionsTabContent(
                 ActionChip(dev.omakey.core.icons.OmakeyIcons.Clipboard, clipOffer.label, "Paste what you copied", onAcceptClip)
                 true
             }
-            storeUpdateOffered -> {
+            updateOffer != null -> {
+                val isPack = updateOffer == dev.omakey.app.keyboard.UpdateOffer.LANGUAGE_PACK
                 ActionChip(
-                    dev.omakey.core.icons.OmakeyIcons.Download, "Update available",
-                    "Open omakey in the Play Store", onAcceptStoreUpdate, weight = WIDE_CHIP_WEIGHT,
+                    dev.omakey.core.icons.OmakeyIcons.Download, if (isPack) "Language update" else "Update available",
+                    if (isPack) "Open Languages in omakey's settings" else "Open omakey in the Play Store", onAcceptUpdate, weight = WIDE_CHIP_WEIGHT,
                 )
                 true
             }
