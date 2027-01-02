@@ -20,12 +20,12 @@ object LearnedWordEdits {
      * capital ("iPhone"), null when the user wrote it all lowercase. */
     data class Edit(val word: String, val display: String?)
 
-    /** [input] as an [Edit], or null when it isn't one word of [profile]'s letters — a space, a
-     * digit, punctuation. */
+    /** [input] as an [Edit], or null when it isn't one word of [profile]'s letters, hyphens
+     * inside it included ("кто-то") — a space, a digit, punctuation. */
     fun normalise(input: String, profile: LanguageProfile): Edit? {
         val written = input.trim()
         val word = written.toLookupForm(profile.casing)
-        if (word.isEmpty() || !profile.isWord(word) || word.none { it.isLetter() }) return null
+        if (word.isEmpty() || !profile.isWordOrHyphenated(word) || word.none { it.isLetter() }) return null
         return Edit(word, written.takeIf { w -> w.any { it.isUpperCase() } })
     }
 

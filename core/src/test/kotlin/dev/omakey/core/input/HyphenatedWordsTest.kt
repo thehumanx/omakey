@@ -48,4 +48,17 @@ class HyphenatedWordsTest {
         assertEquals(listOf("don't", "кто-то"), words("don't кто-то"))
         assertEquals(listOf("кто", "то"), WordTracker.wordsOf("кто-то", letter))
     }
+
+    @Test fun `the whole of a word being taught, known or not`() {
+        fun whole(word: String, before: String, after: String = "") =
+            HyphenatedWords.wholeOf(word, before, after, Char::isLetter) { it == "l" }
+        assertEquals("что-то", whole("то", "я что-то"))
+        assertEquals("что-то", whole("то", "я что-то, "))
+        assertEquals("кто-нибудь", whole("кто", "кт", "о-нибудь был"))
+        assertEquals("рио-де-жанейро", whole("де", "рио-д", "е-жанейро"))
+        assertEquals("arc-en-ciel", whole("ciel", "l'arc-en-ciel"))
+        for ((word, before) in listOf("то" to "что то", "zorb" to "5-zorb", "b" to "a--b", "foo" to "we're-foo",
+            // What was read back is not what was typed.
+            "то" to "что-т", "кто" to "что-то")) assertEquals(before, null, whole(word, before))
+    }
 }

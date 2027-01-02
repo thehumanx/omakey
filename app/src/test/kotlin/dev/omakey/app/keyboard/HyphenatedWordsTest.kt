@@ -164,4 +164,78 @@ class HyphenatedWordsTest {
             assertEquals(emptyList<String>(), banners)
         }
     }
+
+    // --- teaching a word with a hyphen (email, 2027-01-01) ---
+
+    /** A language whose pack has no hyphenated words, as every pack was before 1.3.0. */
+    private fun english(text: String = "") =
+        KeyboardHarness(text) { autocorrect.setAutoCapitalizeEnabled(false) }.also { open += it }
+    private fun KeyboardHarness.learned() = kotlinx.coroutines.runBlocking { wordDao.all() }.filter { it.explicit }.map { it.word }
+
+    @Test fun `swipe up learns the whole word, in any language`() {
+        for (keyboard in listOf(english(), russian())) with(keyboard) {
+            val word = if (autocorrectIndex.hasHyphenatedWords) "кафе-мурр" else "taco-thukpa"
+            type(word)
+            swipeUp()
+            assertEquals(listOf("$word learned"), banners)
+            assertEquals(listOf(word), learned())
+            swipeUp()
+            assertEquals(listOf("$word learned", "$word unlearned"), banners)
+            assertEquals(emptyList<String>(), learned())
+        }
+    }
+
+    @Test fun `also after its space, and with the cursor in it`() {
+        for (place in listOf(null, 2, 7)) with(english()) {
+            type("taco-thukpa ")
+            if (place != null) moveCursor(place)
+            // The first may only put back what autocorrect changed.
+            swipeUp()
+            if (banners.isEmpty()) swipeUp()
+            assertEquals("$place", listOf("taco-thukpa learned"), banners)
+            assertEquals("taco-thukpa ", text)
+        }
+    }
+
+    @Test fun `a common or rare last part is neither kept nor removed in its place`() {
+        for (word in listOf("taco-the", "taco-nibble")) with(english()) {
+            type(word)
+            swipeUp()
+            assertEquals(listOf("$word learned"), banners)
+            assertTrue(blockedWords.settings.value.removedOf("en_US").isEmpty())
+        }
+    }
+
+    @Test fun `once learned it stays, and is suggested after the hyphen`() = with(english()) {
+        type("zorb-teh")
+        swipeUp()
+        type(" ")
+        assertEquals("zorb-teh ", text)
+        openField("")
+        type("zorb-teh ")
+        assertEquals("zorb-teh ", text)
+        type("zorb-")
+        assertTrue("$suggestions", "zorb-teh" in suggestions)
+        pick("zorb-teh")
+        assertEquals("zorb-teh zorb-teh ", text)
+    }
+
+    @Test fun `other words with that start are fixed as before`() = with(english()) {
+        type("well-thukpa")
+        swipeUp()
+        type(" a well-knwon fact ")
+        assertEquals("well-thukpa a well-known fact ", text)
+    }
+
+    @Test fun `numbers and contractions are not pulled in`() {
+        for ((typed, word) in listOf("5-zorbik" to "zorbik", "zorb--zorbik" to "zorbik")) with(english()) {
+            type(typed)
+            swipeUp()
+            assertEquals(listOf("$word learned"), banners)
+        }
+        with(english("we're-zorbik")) {
+            swipeUp()
+            assertEquals(listOf("zorbik learned"), banners)
+        }
+    }
 }

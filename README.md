@@ -60,12 +60,11 @@ it too, and kind people from Reddit, GitHub and email keep making it better.
 
 ## What's new
 
-**7.3.1**
-- Words with a hyphen in Russian, French and Ukrainian: «кто-то», "peut-être", «будь-який». Forget the
-  hyphen and omakey puts it back. Update the language pack in Settings → Languages to get them.
-- Stronger autocorrect, if you type fast and want more slips fixed. Settings → Corrections & suggestions.
-- A ")" after a space moves next to the word, so a smile sits where it should.
-- Delete back to a word omakey corrected earlier and swipe up: what you typed comes back.
+**7.3.2**
+- omakey tells you when one of your languages has an update: look for "Language update" on the bar, or
+  the Update button in Settings → Languages. Russian, French and Ukrainian have one waiting, with words
+  like «кто-то», "peut-être" and «будь-який».
+- Teach it any word with a hyphen: type it and swipe up. It learns the whole word now, not just the end.
 
 Older releases are in the [changelog](CHANGELOG.md).
 
@@ -320,7 +319,7 @@ What you type is your business, so omakey never sends it anywhere. No ads, no an
 
 It uses the internet for two things:
 
-- **Language packs,** only when you download one. They hold words and layouts, never code, and each
+- **Language packs,** only when you download or update one. They hold words and layouts, never code, and each
   one from the list is checked before it's installed.
 - **Update checks.** The GitHub version asks GitHub every 12 hours if there's a newer version, and you
   can turn that off. The Play version asks the Play Store app on your phone about once a day. Neither

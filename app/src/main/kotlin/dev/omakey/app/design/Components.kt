@@ -62,6 +62,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.omakey.core.icons.OmakeyIcons
 
@@ -241,6 +242,8 @@ fun SettingsRowLayout(
     horizontalPadding: Dp = 16.dp,
     leading: (@Composable () -> Unit)? = null,
     below: (@Composable () -> Unit)? = null,
+    /** The description is news (an update is waiting), not a standing explanation. */
+    descriptionIsNews: Boolean = false,
 ) {
     val c = Omakey.colors
     Row(
@@ -255,7 +258,11 @@ fun SettingsRowLayout(
         leading?.invoke()
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = Omakey.type.row, color = if (enabled) c.ink else c.subtle)
-            if (!description.isNullOrEmpty()) Text(description, style = Omakey.type.body, color = c.muted)
+            if (!description.isNullOrEmpty()) Text(
+                description,
+                style = if (descriptionIsNews) Omakey.type.body.copy(fontWeight = FontWeight.Medium) else Omakey.type.body,
+                color = if (descriptionIsNews) c.ink else c.muted,
+            )
             below?.invoke()
         }
         when (trailing) {

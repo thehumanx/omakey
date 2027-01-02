@@ -89,7 +89,7 @@ object PackLoader {
             extraLayouts = layouts - letterLayout,
             letterLayoutChoices = choices,
             layoutsOffByDefault = offByDefault,
-            languageModel = ModelSource.File(modelFile.absolutePath),
+            languageModel = ModelSource.File(modelFile.absolutePath, manifest.packVersion),
             profile = profile,
             currency = manifest.currency?.takeIf { it.length == 1 },
         )
@@ -120,7 +120,7 @@ object PackLoader {
             displayName = manifest.displayName,
             nativeName = manifest.nativeName,
             shortLabel = manifest.shortLabel?.take(MAX_SHORT_LABEL),
-            languageModel = ModelSource.File(modelFile.absolutePath),
+            languageModel = ModelSource.File(modelFile.absolutePath, manifest.packVersion),
             emojiKeywordsFile = emojiKeywords?.absolutePath ?: base.emojiKeywordsFile,
         )
     }

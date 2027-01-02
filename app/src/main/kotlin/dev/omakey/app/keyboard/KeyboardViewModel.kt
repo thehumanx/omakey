@@ -740,29 +740,29 @@ class KeyboardViewModel(
     fun editSnippet(id: Long?) = openSnippetEditor(id)
 
 
-    private var storeUpdateShownAtMs = 0L
-    private var onStoreUpdateGone: ((visibleMs: Long, tapped: Boolean) -> Unit)? = null
+    private var updateShownAtMs = 0L
+    private var onUpdateGone: ((visibleMs: Long, tapped: Boolean) -> Unit)? = null
 
     /**
-     * Shows the "Update available" chip (Play build; `StoreUpdateNotice` decides when) until a
+     * Shows the chip for [offer] (`StoreUpdateNotice`, `PackUpdateNotice` decide when) until a
      * letter is typed, another field opens or the keyboard closes. [onGone] is told how long it was
      * up and whether it was tapped. Not where it couldn't be seen, or in a sensitive field.
      */
-    fun offerStoreUpdate(onGone: (visibleMs: Long, tapped: Boolean) -> Unit) {
+    fun offerUpdate(offer: UpdateOffer, onGone: (visibleMs: Long, tapped: Boolean) -> Unit) {
         if (passwordField || fieldSensitive || deviceLocked.value || recentClip != null ||
             _uiState.value.topStripTab != TopStripTab.SUGGESTIONS
         ) return
-        dismissStoreUpdate()
-        storeUpdateShownAtMs = uptimeMillis()
-        onStoreUpdateGone = onGone
-        _uiState.update { it.copy(storeUpdateOffered = true) }
+        dismissUpdate()
+        updateShownAtMs = uptimeMillis()
+        onUpdateGone = onGone
+        _uiState.update { it.copy(updateOffer = offer) }
     }
 
-    fun dismissStoreUpdate(tapped: Boolean = false) {
-        val gone = onStoreUpdateGone ?: return
-        onStoreUpdateGone = null
-        _uiState.update { it.copy(storeUpdateOffered = false) }
-        gone(uptimeMillis() - storeUpdateShownAtMs, tapped)
+    fun dismissUpdate(tapped: Boolean = false) {
+        val gone = onUpdateGone ?: return
+        onUpdateGone = null
+        _uiState.update { it.copy(updateOffer = null) }
+        gone(uptimeMillis() - updateShownAtMs, tapped)
     }
 
     private var clipOfferExpiry: kotlinx.coroutines.Job? = null
@@ -1098,7 +1098,7 @@ class KeyboardViewModel(
         _uiState.update { it.copy(textSelected = false) }
         showToolsWhileSelecting(false, immediately = true)
         // An app restarting input in the same field isn't a reason to take it away.
-        if (!restarting || passwordField || fieldSensitive) dismissStoreUpdate()
+        if (!restarting || passwordField || fieldSensitive) dismissUpdate()
         // A new field may be a password field, where the clip chip never shows.
         updateClipOffer()
         // The word being composed belonged to the field being left; it is gone with it.
@@ -1740,10 +1740,14 @@ class KeyboardViewModel(
         // A word edited in the middle ("oczekujacych", "a" fixed to "ą") is the whole word around
         // the cursor, not the letters typed since the cursor was put there (issue #33).
         val atCursor = textEditor.wordAtCursor()
-        val original = activeCorrection?.originalWord
+        val inFocus = activeCorrection?.originalWord
             ?: dev.omakey.core.input.WordFragment.wordInFocus(words.bufferedWord, atCursor)
                 .ifBlank { textEditor.wordBeforeCursor()?.word.orEmpty() }
-        if (original.isBlank()) return
+        if (inFocus.isBlank()) return
+        // The whole of "что-то", also where the keyboard has only the "то" in focus because it knows
+        // no such word: that is what is being taught, and "то" must not be removed for it (email,
+        // 2027-01-01).
+        val original = textEditor.hyphenatedWhole(inFocus) ?: inFocus
         lastAutocorrect = null
         suggestionCycleIndex = -1
         undoHistory.breakCoalescing()
@@ -1762,7 +1766,7 @@ class KeyboardViewModel(
             autocorrectPreferences.settings.value.autoCapitalizeEnabled,
             known = autocorrectIndex.isKnown(original),
         )
-        when (vocabulary.toggle(original, spelling, putBack = original == revertedWord)) {
+        when (vocabulary.toggle(original, spelling, putBack = inFocus == revertedWord)) {
             PersonalVocabulary.Toggle.UNLEARNED -> showBanner("$original unlearned")
             PersonalVocabulary.Toggle.RESTORED -> {
                 showBanner("$original is back in the dictionary", durationMs = 1200)
@@ -2091,7 +2095,7 @@ class KeyboardViewModel(
 
     private fun commitTypedText(rawText: String) {
         if (rawText.isEmpty()) return
-        dismissStoreUpdate()
+        dismissUpdate()
         // Typing means the user isn't pasting the clip just copied.
         dismissClipOffer()
         cancelBlockSuggestion()
@@ -2236,7 +2240,7 @@ class KeyboardViewModel(
      * before a hyphen stays a finished word, as in a language without such words. True when opened.
      */
     private fun openHyphen(): Boolean {
-        if (!autocorrectIndex.hasHyphenatedWords || words.isBufferNotEmpty || transliterating()) return false
+        if (words.isBufferNotEmpty || transliterating()) return false
         val head = dev.omakey.core.input.HyphenatedWords
             .headsBefore(textEditor.textBeforeCursor(CONTEXT_CHARS), profile::isWordChar)
             .firstOrNull(autocorrectIndex::startsHyphenated) ?: return false
@@ -2574,6 +2578,10 @@ class KeyboardViewModel(
         // not "astI"). Read off the text, since the buffer is exactly what's missing.
         val before = textEditor.textBeforeCursor(typed.length + 1)
         if (dev.omakey.core.input.WordFragment.isTail(before, typed, profile::isWordChar)) return null
+        // The end of a hyphenated word taught a moment ago, which was typed as words of their own.
+        if (before.length > typed.length && before.first() == dev.omakey.core.input.HyphenatedWords.HYPHEN &&
+            textEditor.hyphenatedWhole(typed)?.let(autocorrectIndex::isKnown) == true
+        ) return null
         val settings = autocorrectPreferences.settings.value
         // A learned word with a saved spelling ("bibek" → "Bibek", "iphone" → "iPhone") is written
         // that way once finished, before a full stop too. Recorded as an autocorrect, so backspace

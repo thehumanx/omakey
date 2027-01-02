@@ -670,11 +670,14 @@ class AutocorrectIndex(
     }
 
     /** Whether words of the language start with [head] and a hyphen ("кто" → "кто-то"), also when
-     * [head] lacks an accent ("la" → "là-bas"). Always false where the model has no such words. */
+     * [head] lacks an accent ("la" → "là-bas"). Where the model has no such words, only the user's
+     * own count. */
     fun startsHyphenated(head: String): Boolean {
         val languageModel = model ?: return false
-        if (!hasHyphenatedWords || head.isEmpty()) return false
+        if (head.isEmpty()) return false
         val lower = (profile.splitClitic(head)?.second ?: head).toLookupForm(profile.casing)
+        if (personal.matching(lower + HYPHEN, limit = 1).isNotEmpty()) return true
+        if (!hasHyphenatedWords) return false
         fun starts(text: String) = !languageModel.prefixRange(text + HYPHEN).isEmpty() ||
             profile.respellings.keys.any { it.startsWith(text + HYPHEN) }
         if (starts(lower)) return true

@@ -143,8 +143,8 @@ data class KeyboardUiState(
     val snippetOffer: SnippetOffer? = null,
     /** Text copied a moment ago, offered as a paste chip (see KeyboardViewModel.offerRecentClip). */
     val clipOffer: ClipOffer? = null,
-    /** An update is waiting in the Play Store. See KeyboardViewModel.offerStoreUpdate. */
-    val storeUpdateOffered: Boolean = false,
+    /** An update is waiting. See KeyboardViewModel.offerUpdate. */
+    val updateOffer: UpdateOffer? = null,
     /** A fix for the word before the one just finished. See KeyboardViewModel.acceptWordFix. */
     val wordFix: WordFix? = null,
     /** A long-pressed suggestion the strip is asking about ("Never suggest …?"), or null. */
@@ -211,3 +211,12 @@ fun KeyboardUiState.showsCandidatesOnKeys(accessibleMode: Boolean): Boolean =
  * access are drawn in front of an open panel, so it can be open without showing. */
 fun KeyboardUiState.panelShowing(id: String): Boolean =
     activeExtensionId == id && !languagePickerOpen && !quickAccessOpen
+
+/** What the update chip on the bar is for. */
+enum class UpdateOffer {
+    /** A newer omakey in the Play Store (Play build only). */
+    APP,
+
+    /** A newer version of an installed language pack. */
+    LANGUAGE_PACK,
+}

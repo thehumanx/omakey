@@ -7,10 +7,14 @@ import dev.omakey.core.locale.KeyboardLocale
 import dev.omakey.core.locale.LocalePreferences
 import dev.omakey.core.locale.LocaleRegistry
 import dev.omakey.core.pack.PackDownloader
+import dev.omakey.core.pack.PackIndex
 import dev.omakey.core.pack.PackIndexEntry
 import dev.omakey.core.pack.PackInstaller
 import dev.omakey.core.pack.PackManifest
 import dev.omakey.core.pack.PackLoader
+import dev.omakey.core.pack.PackUpdates
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import java.io.File
 
 /**
@@ -33,6 +37,20 @@ class LanguagePacks private constructor(context: Context) {
 
     val registry = LocaleRegistry()
 
+    /** The pack index this app was built with, and the one fetched since, if any ([PackUpdates]). */
+    private val published = runCatching { context.assets.open(PackUpdates.ASSET).use { it.readBytes().decodeToString() } }
+        .map(PackUpdates::parse).getOrDefault(emptyList())
+    @Volatile private var fetched: List<PackIndexEntry> = emptyList()
+
+    private val _updates = MutableStateFlow<List<PackIndexEntry>>(emptyList())
+
+    /** Installed packs with a newer version, whether the language is on or off. */
+    val updates: StateFlow<List<PackIndexEntry>> = _updates
+
+    private fun refreshUpdates() {
+        _updates.value = PackUpdates.waiting(published + fetched, installedVersions(), BuildConfig.VERSION_CODE)
+    }
+
     init {
         installer.cleanUp()
         val failures = mutableMapOf<String, String>()
@@ -44,10 +62,21 @@ class LanguagePacks private constructor(context: Context) {
             }
         }
         failures.forEach { (id, reason) -> Log.w(TAG, "Skipping language pack $id: $reason") }
+        refreshUpdates()
     }
 
     /** The signed index of downloadable packs. Network; call off the main thread. */
-    fun fetchIndex() = downloader.fetchIndex()
+    fun fetchIndex(): PackIndex = downloader.fetchIndex().also {
+        fetched = it.packs
+        refreshUpdates()
+    }
+
+    /** Installs the newest version of [known]'s pack: the list is fetched first, since [known] may
+     * be from when this app was built. Only on the user's tap. Network; call off the main thread. */
+    fun update(known: PackIndexEntry, preferences: LocalePreferences, onProgress: (Float) -> Unit): KeyboardLocale {
+        fetchIndex()
+        return downloadAndInstall(updates.value.firstOrNull { it.id == known.id } ?: known, preferences, onProgress)
+    }
 
     fun installedVersions(): Map<String, String> = installer.installedVersions()
 
@@ -75,14 +104,18 @@ class LanguagePacks private constructor(context: Context) {
         preferences.setEnabled(preferences.settings.value.enabledIds - id)
         registry.unregister(id)
         installer.uninstall(id)
+        refreshUpdates()
     }
 
     private fun installAndEnable(zip: File, sha256: String?, preferences: LocalePreferences): KeyboardLocale {
+        val before = installedVersions().keys
         val locale = installer.install(zip, sha256)
         registry.register(locale)
-        // Downloading a language is a clear enough statement of intent to switch it on.
+        refreshUpdates()
+        // Downloading a language is a clear enough statement of intent to switch it on. Updating
+        // one that is switched off is not.
         val enabled = preferences.settings.value.enabledIds
-        if (locale.id !in enabled) preferences.setEnabled(enabled + locale.id)
+        if (locale.id !in enabled && locale.id !in before) preferences.setEnabled(enabled + locale.id)
         return locale
     }
 

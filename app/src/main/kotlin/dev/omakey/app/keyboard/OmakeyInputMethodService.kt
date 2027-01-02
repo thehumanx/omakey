@@ -546,7 +546,8 @@ class OmakeyInputMethodService :
         // Re-read on every open: the keyboard can come up over the lock screen (a reply from a
         // notification), where secret snippets must not be offered.
         keyboardViewModel?.setDeviceLocked(isDeviceLocked())
-        if (!restarting) offerStoreUpdate()
+        // One chip at a time: a pack's waits while one for the app itself is due.
+        if (!restarting && !offerStoreUpdate()) offerPackUpdate()
         if (::subtypeSync.isInitialized) subtypeSync.onInputViewStarted()
         // Only listens for clipboard changes while the keyboard is actually on screen — see the
         // comment in onCreate() for why this isn't registered for the whole service lifetime.
@@ -669,7 +670,7 @@ class OmakeyInputMethodService :
 
     override fun onFinishInputView(finishingInput: Boolean) {
         super.onFinishInputView(finishingInput)
-        keyboardViewModel?.dismissStoreUpdate()
+        keyboardViewModel?.dismissUpdate()
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
         clipboardManager.removePrimaryClipChangedListener(clipboardListener)
     }
@@ -816,25 +817,43 @@ class OmakeyInputMethodService :
     /**
      * The keyboard opened: shows the update chip if one is due, and asks Play once a day. An answer
      * is used the next time the keyboard opens, so the chip never pops in while someone is typing.
+     * Returns whether the chip was due.
      */
-    private fun offerStoreUpdate() {
-        val stored = storeUpdatePreferences ?: return
+    private fun offerStoreUpdate(): Boolean {
+        val stored = storeUpdatePreferences ?: return false
         val installed = dev.omakey.app.BuildConfig.VERSION_CODE
         val now = System.currentTimeMillis()
-        if (dev.omakey.core.update.StoreUpdateNotice.shouldOffer(stored.state.value, installed, now)) {
-            keyboardViewModel?.offerStoreUpdate { visibleMs, tapped ->
+        val due = dev.omakey.core.update.StoreUpdateNotice.shouldOffer(stored.state.value, installed, now)
+        if (due) {
+            keyboardViewModel?.offerUpdate(UpdateOffer.APP) { visibleMs, tapped ->
                 stored.save(
                     dev.omakey.core.update.StoreUpdateNotice.afterShown(stored.state.value, visibleMs, tapped, System.currentTimeMillis()),
                 )
                 if (tapped) dev.omakey.app.settings.openPlayListing(this)
             }
         }
-        if (storeUpdateCheck?.isActive == true || !dev.omakey.core.update.StoreUpdateNotice.checkDue(stored.state.value, now)) return
+        if (storeUpdateCheck?.isActive == true || !dev.omakey.core.update.StoreUpdateNotice.checkDue(stored.state.value, now)) return due
         storeUpdateCheck = serviceScope.launch {
             val found = dev.omakey.app.update.StoreUpdate.check(applicationContext)
             stored.save(
                 dev.omakey.core.update.StoreUpdateNotice.afterCheck(stored.state.value, installed, found, System.currentTimeMillis()),
             )
+        }
+        return due
+    }
+
+    private val packUpdatePreferences by lazy(LazyThreadSafetyMode.NONE) { dev.omakey.core.pack.PackUpdatePreferences(applicationContext) }
+
+    /** The keyboard opened: says so if a language in use has a newer pack ([dev.omakey.core.pack.PackUpdates]). */
+    private fun offerPackUpdate() {
+        val enabled = localePreferences.settings.value.enabledIds
+        val updates = dev.omakey.app.languages.LanguagePacks.get(this).updates.value.filter { it.id in enabled }
+        if (!dev.omakey.core.pack.PackUpdateNotice.shouldOffer(packUpdatePreferences.state.value, updates)) return
+        keyboardViewModel?.offerUpdate(UpdateOffer.LANGUAGE_PACK) { visibleMs, tapped ->
+            packUpdatePreferences.save(
+                dev.omakey.core.pack.PackUpdateNotice.afterShown(packUpdatePreferences.state.value, updates, visibleMs, tapped),
+            )
+            if (tapped) openSetting("page:LANGUAGES")
         }
     }
 
@@ -906,6 +925,7 @@ class OmakeyInputMethodService :
         if (::typingSlips.isInitialized) typingSlips.close()
         if (::perAppPreferences.isInitialized) perAppPreferences.close()
         storeUpdatePreferences?.close()
+        packUpdatePreferences.close()
         serviceScope.cancel()
         super.onDestroy()
     }

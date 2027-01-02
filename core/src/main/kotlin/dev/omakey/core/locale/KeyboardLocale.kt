@@ -104,6 +104,7 @@ sealed interface ModelSource {
     /** Under `core/src/main/assets`, stored uncompressed so it can be memory-mapped. */
     data class Asset(val name: String) : ModelSource
 
-    /** An absolute path inside the app's private storage, written by the pack installer. */
-    data class File(val path: String) : ModelSource
+    /** An absolute path inside the app's private storage, written by the pack installer. [version]
+     * is the pack's: an update keeps the path, and only a language that differs is loaded again. */
+    data class File(val path: String, val version: String = "") : ModelSource
 }

@@ -18,12 +18,13 @@ class LocaleRegistry(
 
     operator fun get(id: String): KeyboardLocale? = _available.value.firstOrNull { it.id == id }
 
-    /** Adds [locale], replacing an earlier version with the same id — a pack update. Throws
+    /** Adds [locale], replacing an earlier version with the same id, in its place — a pack update. Throws
      * [IllegalArgumentException] if its layouts are invalid, in which case nothing changes. */
     @Synchronized
     fun register(locale: KeyboardLocale) {
         layouts.registerAll((listOf(locale.letterLayout) + locale.extraLayouts + locale.letterLayoutChoices).distinctBy { it.id })
-        _available.value = _available.value.filter { it.id != locale.id } + locale
+        val known = _available.value
+        _available.value = if (known.any { it.id == locale.id }) known.map { if (it.id == locale.id) locale else it } else known + locale
     }
 
     /** Removes an installed language. Bundled ones stay: there is nothing to uninstall. */

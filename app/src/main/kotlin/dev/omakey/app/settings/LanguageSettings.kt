@@ -65,7 +65,9 @@ import java.io.File
  *   re-enabling English behind the user's back would be worse than refusing.
  * - Installed packs can be removed, and show their data licence and sources.
  * - "Get more languages" fetches the signed index — only when tapped; nothing here touches the
- *   network on its own — and offers each pack not installed, or newer than the installed one.
+ *   network on its own — and offers each pack not installed.
+ * - A pack with a newer version says so under its language, with its Update button. Known from the
+ *   list the app was built with ([dev.omakey.core.pack.PackUpdates]), so without the network.
  * - "Install from file" takes a pack from storage, after a warning: there's no signed checksum to
  *   hold it to, so it is only as trustworthy as wherever it came from.
  */
@@ -74,6 +76,7 @@ import java.io.File
 internal fun LanguagesSection(localePreferences: LocalePreferences, languagePacks: LanguagePacks) {
     val settings by localePreferences.settings.collectAsState()
     val available by languagePacks.registry.available.collectAsState()
+    val updates by languagePacks.updates.collectAsState()
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
@@ -89,20 +92,22 @@ internal fun LanguagesSection(localePreferences: LocalePreferences, languagePack
         installedVersions = languagePacks.installedVersions()
     }
 
-    fun install(entry: PackIndexEntry) {
+    fun install(entry: PackIndexEntry, isUpdate: Boolean = false) {
         progress[entry.id] = 0f
         message = null
         scope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
-                    languagePacks.downloadAndInstall(entry, localePreferences) { fraction -> progress[entry.id] = fraction }
+                    val onProgress = { fraction: Float -> progress[entry.id] = fraction }
+                    if (isUpdate) languagePacks.update(entry, localePreferences, onProgress)
+                    else languagePacks.downloadAndInstall(entry, localePreferences, onProgress)
                 }
             }
             progress.remove(entry.id)
             refreshInstalled()
             message = result.fold(
-                onSuccess = { "${it.nativeName} is installed and on." },
-                onFailure = { "Couldn't install ${entry.nativeName}: ${it.message}" },
+                onSuccess = { if (isUpdate) "${it.nativeName} is up to date." else "${it.nativeName} is installed and on." },
+                onFailure = { "Couldn't ${if (isUpdate) "update" else "install"} ${entry.nativeName}: ${it.message}" },
             )
         }
     }
@@ -174,6 +179,9 @@ internal fun LanguagesSection(localePreferences: LocalePreferences, languagePack
                             }
                         }
                     }
+                    updates.firstOrNull { it.id == locale.id }?.let { update ->
+                        PackUpdateRow(update, progress[locale.id]) { install(update, isUpdate = true) }
+                    }
                     if (installed != null) {
                         val manifest = remember(installed) { languagePacks.manifestOf(locale.id) }
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -223,19 +231,19 @@ internal fun LanguagesSection(localePreferences: LocalePreferences, languagePack
         IndexState.LOADED -> {
             val offers = index?.packs.orEmpty().filter { entry ->
                 val installed = installedVersions[entry.id]
-                installed == null || isNewerPackVersion(entry.packVersion, installed)
+                // One that can be updated has its button with the language, above.
+                installed == null || (isNewerPackVersion(entry.packVersion, installed) && updates.none { it.id == entry.id })
             }
             if (offers.isEmpty()) {
                 SettingsRowLayout(
                     title = "You have every language",
-                    description = "All up to date.",
+                    description = if (updates.isEmpty()) "All up to date." else null,
                     leading = { dev.omakey.app.design.IconTile(OmakeyIcons.Check) },
                     horizontalPadding = 0.dp,
                 )
             }
             offers.forEach { entry ->
                 val fraction = progress[entry.id]
-                val isUpdate = installedVersions[entry.id] != null
                 val compatible = entry.packFormat == PackManifest.FORMAT && entry.minAppVersionCode <= BuildConfig.VERSION_CODE
                 SettingsRowLayout(
                     title = entry.nativeName,
@@ -249,7 +257,7 @@ internal fun LanguagesSection(localePreferences: LocalePreferences, languagePack
                     below = if (fraction == null) null else { { OmakeyProgress(fraction, Modifier.padding(top = 8.dp)) } },
                     trailing = if (!compatible) RowTrailing.None else RowTrailing.Custom {
                         OmakeyButton(
-                            text = if (isUpdate) "Update" else "Get",
+                            text = "Get",
                             onClick = { install(entry) },
                             enabled = fraction == null,
                             kind = ButtonKind.Tonal,
@@ -317,6 +325,31 @@ internal fun LanguagesSection(localePreferences: LocalePreferences, languagePack
             onDismiss = { pendingFile = null },
         )
     }
+}
+
+/** "Update ready", with the button that gets it, or how far along it is ([fraction]). */
+@Composable
+private fun PackUpdateRow(update: PackIndexEntry, fraction: Float?, onUpdate: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.weight(1f)) {
+            Text("Update ready", style = Omakey.type.row, color = Omakey.colors.ink)
+            Text(
+                if (fraction == null) "${"%.1f".format(update.sizeBytes / 1_000_000.0)} MB" else "Downloading",
+                style = Omakey.type.body,
+                color = Omakey.colors.muted,
+            )
+            if (fraction != null) OmakeyProgress(fraction, Modifier.padding(top = 8.dp))
+        }
+        if (fraction == null) OmakeyButton("Update", onUpdate, kind = ButtonKind.Primary, height = 40.dp)
+    }
+}
+
+/** The Languages row's second line on the home list while the packs of [languages] have updates. */
+internal fun packUpdateSummary(languages: List<String>): String? = when (languages.size) {
+    0 -> null
+    1 -> "Update ready for ${languages[0]}"
+    2 -> "Updates ready for ${languages[0]} and ${languages[1]}"
+    else -> "${languages.size} updates ready"
 }
 
 private enum class IndexState { NOT_FETCHED, LOADING, LOADED, FAILED }

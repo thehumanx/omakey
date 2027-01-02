@@ -7,15 +7,15 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The "Update available" chip: where it shows, what takes it away, and what it reports. When it is
- * due is `StoreUpdateNoticeTest`. */
-class StoreUpdateChipTest {
+/** The update chip: where it shows, what takes it away, and what it reports. When it is due is
+ * `StoreUpdateNoticeTest` and `PackUpdatesTest`. */
+class UpdateChipTest {
     private val board = KeyboardHarness()
     private val gone = mutableListOf<Pair<Long, Boolean>>()
     @After fun close() = board.close()
 
-    private val shown get() = board.vm.uiState.value.storeUpdateOffered
-    private fun offer() = board.vm.offerStoreUpdate { visibleMs, tapped -> gone += visibleMs to tapped }
+    private val shown get() = board.vm.uiState.value.updateOffer != null
+    private fun offer() = board.vm.offerUpdate(UpdateOffer.LANGUAGE_PACK) { visibleMs, tapped -> gone += visibleMs to tapped }
 
     @Test fun `typing takes it away and says how long it was up`() {
         offer()
@@ -32,8 +32,8 @@ class StoreUpdateChipTest {
 
     @Test fun `a tap is reported once`() {
         offer()
-        board.vm.dismissStoreUpdate(tapped = true)
-        board.vm.dismissStoreUpdate()
+        board.vm.dismissUpdate(tapped = true)
+        board.vm.dismissUpdate()
         assertFalse(shown)
         assertEquals(listOf(true), gone.map { it.second })
     }
@@ -61,5 +61,21 @@ class StoreUpdateChipTest {
         board.vm.offerRecentClip("copied", board.nowMs)
         offer(); assertFalse(shown)
         assertTrue(gone.isEmpty())
+    }
+
+    @Test fun `an app update takes the place of a pack's, which was hardly seen`() {
+        offer()
+        board.vm.offerUpdate(UpdateOffer.APP) { _, _ -> }
+        assertEquals(UpdateOffer.APP, board.vm.uiState.value.updateOffer)
+        assertEquals(1, gone.size)
+        assertFalse(gone.single().second)
+    }
+
+    @Test fun `Settings names the languages`() {
+        assertEquals(null, dev.omakey.app.settings.packUpdateSummary(emptyList()))
+        assertEquals("Update ready for Russian", dev.omakey.app.settings.packUpdateSummary(listOf("Russian")))
+        assertEquals("Updates ready for Russian and French", dev.omakey.app.settings.packUpdateSummary(listOf("Russian", "French")))
+        assertEquals("3 updates ready", dev.omakey.app.settings.packUpdateSummary(listOf("Russian", "French", "Polish")))
+        assertEquals(dev.omakey.app.settings.SettingsTarget.Page(dev.omakey.app.settings.SettingsPage.LANGUAGES), dev.omakey.app.settings.settingsTarget("page:LANGUAGES"))
     }
 }
